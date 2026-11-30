@@ -62,5 +62,5 @@ Branch `windows-p9-loading`. Spec: `p8-sidebar-and-loading-plan.md`, section P9 
 - A real scan on a real PC: the spinning ring, the 2 s hint timer, and whether the engine's measuring events name the item being
   measured. If a measuring event has no running names, there is no hint for that phase. The Mac falls back to "measuring sizes".
 - Narrow windows with a long subtitle: the subtitle and its ring sit in a horizontal stack and do not wrap.
-- The tour uses `window.SelectPlaceAsync` and `VerifyNavigation` through `GoAsync`, which P8 replaces. Whoever merges second
-  needs to keep `ScreenshotTour.Loading.cs` calling the new navigation helpers.
+- P8 (the custom sidebar) is merged into this branch from origin/windows with no conflicts. The P9 tour steps go through P8's
+  `GoAsync`, and the merged commit's CI run (light, dark, hc shots) is the check that both work together.
