@@ -150,7 +150,17 @@ internal sealed partial class ScreenshotTour
     {
         HealthReport? report = health.Report;
         health.Tab = HealthTab.Tools;
+
+        // Checking again with results on screen: the results stay, a small ring after "Checking…".
         health.State = PlaceState.Loading;
+        await window.WaitForRenderAsync();
+        Require(!LoadingStatesOnScreen().Contains("Checking your tools…"), "health: checking again replaced the results with a loading state");
+        await ShotAsync("health-checking-again", suffix);
+
+        // The first check: nothing to show yet, one loading state.
+        health.Report = null;
+        await window.WaitForRenderAsync();
+        RequireLoadingState("health", "Checking your tools…");
         await ShotAsync("health-loading", suffix);
         health.State = PlaceState.NotChecked;
         await ShotAsync("health-notchecked", suffix);

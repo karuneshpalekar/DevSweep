@@ -23,7 +23,7 @@ internal static class HomeView
         TextBlock cleanableLabel = Ui.Secondary(string.Empty);
         Button review = Ui.Button(string.Empty, () => model.Go("cleanup"), accent: true);
         Button scan = Ui.Button("Scan now", () => _ = scanModel.ScanAsync(), accent: true);
-        UIElement progress = ScanProgressView.Build(scanModel, subs, compact: true);
+        UIElement progress = ScanStatusView.Inline(scanModel, subs);
         var changes = new StackPanel();
         TextBlock changesTitle = Ds.SectionTitle(string.Empty);
         var attention = new StackPanel();

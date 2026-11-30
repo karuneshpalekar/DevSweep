@@ -35,13 +35,15 @@ internal static class ProjectsView
             }
         };
 
+        // Refreshing with projects on screen keeps them; a small ring after the subtitle ("· refreshing") says it is looking again.
+        StackPanel subtitleLine = Ds.BusySubtitle(subtitle, out ProgressRing refreshing);
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         var top = new Border
         {
             Padding = new Thickness(Tokens.PageGutter, Tokens.Space6, Tokens.PageGutter, Tokens.Space2),
-            Child = Ui.V(Tokens.Space3, Ds.PageHeader("Projects", subtitle, refresh), tabs),
+            Child = Ui.V(Tokens.Space3, Ds.PageHeader("Projects", subtitleLine, refresh), tabs),
         };
         var bodyHost = new Border();
         Grid.SetRow(bodyHost, 1);
@@ -66,6 +68,7 @@ internal static class ProjectsView
             }
 
             subtitle.Text = vm.Subtitle;
+            Ui.Show(refreshing, vm.State == PlaceState.Loading && vm.Report is not null);
             Ui.Show(tabs, vm.State != PlaceState.Unavailable);
             Ui.Show(refresh, vm.State is PlaceState.Ready or PlaceState.Failed || (vm.State == PlaceState.Loading && vm.Report is not null));
 
@@ -92,7 +95,7 @@ internal static class ProjectsView
                         vm.RestartNeeded ? null : FlowButtons.Build(vm.CanEnable ? Ui.Button("Turn on Projects", vm.Enable, "Turn on Projects", accent: true) : null, Ui.Button("Open Settings", () => model.Go("settings"), "Open Settings, Modules")))),
                     vm.RestartNeeded ? Ds.Banner(BannerKind.Info, "Projects is switched on. DevSweep applies it the next time it starts: close it from the tray (Quit) and open it again.", "Restart to finish") : null)),
                 "failed" => Padded(Ds.Banner(BannerKind.Critical, "Projects couldn't load: " + vm.Error, "Projects", "Try again", () => _ = vm.LoadAsync())),
-                "loading" => Padded(Ds.Card(Ds.Skeleton(5))),
+                "loading" => Padded(new LoadingState("Looking for your projects…", "Finding the Git repos on this PC and your projects on GitHub.").Root),
                 nameof(ProjectsTab.Cleanup) => ProjectTabs.Cleanup(model, vm, bodySubs, window),
                 nameof(ProjectsTab.Accounts) => ProjectTabs.Accounts(model, vm, bodySubs, window),
                 nameof(ProjectsTab.Activity) => ProjectTabs.Activity(model, vm, bodySubs),

@@ -30,7 +30,7 @@ All in `DevSweep.App.Design`. Every interactive control gets an automation name.
 | `Ds.CommandBar(filters, search, actions...)` | filter chips at the start, search and actions at the end, wraps when narrow |
 | `Ds.Chip`, `Ds.Segmented`, `Ds.Tabs` | filter chips, a segmented control, tabs (the system `SelectorBar`) |
 | `Ds.EmptyState(glyph, title, text, buttons...)` | nothing here yet |
-| `Ds.Skeleton(rows)` | loading placeholder; pulses only when motion is on |
+| `new LoadingState(title, status, large?)`, `Ds.Ring(size)`, `Ds.BusySubtitle(text, out ring)` | the one loading state (P9): centred ring, title, one status line, optional calm hint (`SetHint`); a refresh with content on screen keeps it and shows a small ring after the subtitle. No skeletons. |
 | `Ds.Banner(kind, text, title?, actionLabel?, action?)` | info, warning, critical (the system `InfoBar`) |
 | `SheetFrame(width)` | dialog frame: heading, subheading, scrolling `Body`, footer with a message and `Buttons` |
 | `FlowButtons.Build(buttons...)` | a row of buttons that wraps |

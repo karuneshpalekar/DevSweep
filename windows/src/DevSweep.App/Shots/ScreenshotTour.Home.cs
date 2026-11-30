@@ -87,7 +87,6 @@ internal sealed partial class ScreenshotTour
         await ShotAsync("home-scanning-first", suffix);
 
         ShowSample(null, SampleData.Changes);
-        model.Scan.Checks.Clear();
         await window.WaitForRenderAsync();
         Log.Write("home: states checked (blocked folders banner, rule errors banner, first scan, not scanned, scanning, wide layout, compact sidebar, next scan in the subtitle)");
     }

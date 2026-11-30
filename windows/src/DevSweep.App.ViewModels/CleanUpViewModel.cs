@@ -175,7 +175,13 @@ public sealed partial class CleanUpViewModel : ObservableObject
                 return _scan.IsScanning ? "Scanning · " + _scan.Status : "Not scanned yet";
             }
 
-            return _all.Count == 0 ? "Nothing to clean" : $"{Words.Items(_all.Count)} · {SizeLabels.Size(_scan.TotalBytes)} can be cleaned";
+            // The Mac: the results stay on screen while a new scan runs, and the subtitle says so.
+            if (_all.Count == 0)
+            {
+                return _scan.IsScanning ? "Scanning again…" : "Nothing to clean";
+            }
+
+            return $"{Words.Items(_all.Count)} · {SizeLabels.Size(_scan.TotalBytes)} can be cleaned" + (_scan.IsScanning ? " · scanning again" : string.Empty);
         }
     }
 

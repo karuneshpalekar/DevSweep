@@ -129,20 +129,65 @@ public sealed class ShellTests
 public sealed class ScanAndCleanUpTests
 {
     [Fact]
-    public void Progress_events_list_running_checks_and_what_they_found()
+    public void Progress_events_give_one_status_line()
     {
         var scan = new ScanViewModel(new SampleBackend());
         scan.OnProgress(new ScanProgress(ScanPhase.Checking, 0, 3, "npm", false, ["npm cache"]));
+        Assert.Equal("Checking 1 of 3 · npm cache", scan.Status);
         scan.OnProgress(new ScanProgress(ScanPhase.Checking, 0, 3, "gradle", false, ["npm cache", "Gradle caches"]));
+        Assert.Equal("Checking 1 of 3 · npm cache, Gradle caches", scan.Status);
         scan.OnProgress(new ScanProgress(ScanPhase.Checking, 1, 3, "npm", true, ["Gradle caches"]));
         scan.OnProgress(new ScanProgress(ScanPhase.Measuring, 1, 2, "npm", true, []));
-        Assert.Equal(2, scan.Checks.Count);
-        CheckProgressViewModel npm = scan.Checks.Single(c => c.Id == "npm");
-        Assert.Equal("npm cache", npm.Title);
-        Assert.False(npm.IsRunning);
-        Assert.Equal("1 item found", npm.State);
-        Assert.Equal("Gradle caches", scan.Checks.Single(c => c.Id == "gradle").Title);
         Assert.Equal("Measuring sizes · 1 of 2", scan.Status);
+        Assert.Null(scan.OldestRunning);
+    }
+
+    [Fact]
+    public void A_check_running_for_20_seconds_gets_the_calm_hint()
+    {
+        DateTimeOffset now = new(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
+        var scan = new ScanViewModel(new SampleBackend()) { Clock = () => now };
+        scan.IsScanning = true;
+        scan.OnProgress(new ScanProgress(ScanPhase.Checking, 0, 60, "docker", false, ["Docker"]));
+        now = now.AddSeconds(5);
+        scan.OnProgress(new ScanProgress(ScanPhase.Checking, 0, 60, "npm", false, ["Docker", "npm cache"]));
+        Assert.Equal("Docker", scan.OldestRunning);
+        Assert.Equal(now.AddSeconds(-5), scan.OldestRunningSince);
+        Assert.Null(scan.StallHint);
+
+        // Still under 20 s for Docker.
+        now = now.AddSeconds(14);
+        scan.Tick();
+        Assert.Null(scan.StallHint);
+
+        now = now.AddSeconds(6);
+        scan.Tick();
+        Assert.Equal("Still on Docker after 25 s. Big folders take a while to measure; anything still going after a minute is listed with the size counted so far.", scan.StallHint);
+
+        // Docker finishes: npm cache is now the oldest (started 20 s ago).
+        scan.OnProgress(new ScanProgress(ScanPhase.Checking, 1, 60, "docker", true, ["npm cache"]));
+        Assert.Equal("npm cache", scan.OldestRunning);
+        Assert.StartsWith("Still on npm cache after 20 s.", scan.StallHint, StringComparison.Ordinal);
+
+        // A new phase starts the clock again; the scan ending clears everything.
+        scan.OnProgress(new ScanProgress(ScanPhase.Measuring, 0, 16, "x", false, ["Chrome cache"]));
+        Assert.Equal("Chrome cache", scan.OldestRunning);
+        Assert.Null(scan.StallHint);
+        scan.IsScanning = false;
+        Assert.Null(scan.OldestRunning);
+        Assert.Null(scan.StallHint);
+    }
+
+    [Fact]
+    public void Scanning_again_keeps_the_results_and_says_so_in_the_subtitle()
+    {
+        (MainViewModel model, _) = Scanned();
+        string before = model.CleanUp.Subtitle;
+        model.Scan.IsScanning = true;
+        Assert.Equal(before + " · scanning again", model.CleanUp.Subtitle);
+        Assert.NotEmpty(model.CleanUp.Groups);
+        model.Scan.IsScanning = false;
+        Assert.Equal(before, model.CleanUp.Subtitle);
     }
 
     [Fact]

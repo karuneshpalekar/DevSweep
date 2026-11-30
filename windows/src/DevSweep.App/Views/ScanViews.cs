@@ -1,4 +1,5 @@
 using System.Globalization;
+using DevSweep.App.Design;
 using DevSweep.App.Toolkit;
 using DevSweep.App.ViewModels;
 using DevSweep.App.ViewModels.Text;
@@ -28,38 +29,69 @@ internal static class ScanButtons
     }
 }
 
-/// <summary>What the scan is doing: the running checks and what each found.</summary>
-internal static class ScanProgressView
+/// <summary>
+/// What the scan is doing, the Mac's way: one status line and, when a check takes long, a calm hint. No list of checks and no progress
+/// bar (each check's result is in the scan report: Settings, Troubleshooting, Copy scan report).
+/// </summary>
+internal static class ScanStatusView
 {
-    public static UIElement Build(ScanViewModel scan, Subscriptions subs, bool compact)
+    /// <summary>How often the slow-check hint looks at the clock while a scan runs.</summary>
+    private static readonly TimeSpan HintTick = TimeSpan.FromSeconds(2);
+
+    /// <summary>The first scan, nothing to show yet: a large ring, "Scanning…", the status line and the hint (the Mac's NotScannedView).</summary>
+    public static LoadingState FirstScan(ScanViewModel scan, Subscriptions subs)
     {
-        var bar = new ProgressBar { Minimum = 0, Maximum = 1, Width = compact ? 360 : double.NaN, HorizontalAlignment = HorizontalAlignment.Left };
-        AutomationProperties.SetName(bar, "Scan progress");
+        var state = new LoadingState("Scanning…", scan.Status, large: true, minHeight: 420);
+        subs.On(scan, nameof(ScanViewModel.Status), () => state.SetStatus(scan.Status));
+        subs.On(scan, nameof(ScanViewModel.StallHint), () => state.SetHint(scan.StallHint));
+        KeepHintCurrent(scan, subs);
+        return state;
+    }
+
+    /// <summary>A scan running with something else on screen (Home): a small ring, "Scanning · status", and the hint under it.</summary>
+    public static UIElement Inline(ScanViewModel scan, Subscriptions subs)
+    {
         TextBlock status = Ui.Secondary(string.Empty);
-        status.MaxLines = 2;
-        var checks = new StackPanel { Spacing = 4 };
-        StackPanel panel = Ui.V(8, status, bar, compact ? null : checks);
+        status.MaxLines = 1;
+        status.TextTrimming = TextTrimming.CharacterEllipsis;
+        status.VerticalAlignment = VerticalAlignment.Center;
+        AutomationProperties.SetLiveSetting(status, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        TextBlock hintText = Ui.Text(string.Empty);
+        var hint = new Border { Style = Ui.Style("DsWarningBox"), Child = hintText, MaxWidth = 560, HorizontalAlignment = HorizontalAlignment.Left };
+        StackPanel panel = Ui.V(Tokens.Space2, Ui.H(Tokens.Space2, Ds.Ring(LoadingState.Small), status), hint);
         subs.On(scan, null, () =>
         {
             Ui.Show(panel, scan.IsScanning);
-            bar.Value = scan.Progress;
             status.Text = "Scanning · " + scan.Status;
+            hintText.Text = scan.StallHint ?? string.Empty;
+            Ui.Show(hint, scan.StallHint is not null);
         });
-        if (!compact)
+        KeepHintCurrent(scan, subs);
+        return panel;
+    }
+
+    /// <summary>Looks at the clock every couple of seconds while scanning. Not in screenshot mode: the tour moves the clock itself.</summary>
+    private static void KeepHintCurrent(ScanViewModel scan, Subscriptions subs)
+    {
+        if (Motion.Screenshots)
         {
-            subs.OnCollection(scan.Checks, () =>
-            {
-                checks.Children.Clear();
-                foreach (CheckProgressViewModel check in scan.Checks.Take(12))
-                {
-                    TextBlock state = Ui.Caption(check.State);
-                    subs.On(check, null, () => state.Text = check.State);
-                    checks.Children.Add(Ui.Row(Ui.H(8, check.IsRunning ? new ProgressRing { Width = 14, Height = 14, IsActive = true } : Ui.Icon("", 12), Ui.Text(check.Title, maxLines: 1)), state));
-                }
-            });
+            return;
         }
 
-        return panel;
+        var timer = new DispatcherTimer { Interval = HintTick };
+        timer.Tick += (_, _) => scan.Tick();
+        subs.On(scan, nameof(ScanViewModel.IsScanning), () =>
+        {
+            if (scan.IsScanning)
+            {
+                timer.Start();
+            }
+            else
+            {
+                timer.Stop();
+            }
+        });
+        subs.Add(timer.Stop);
     }
 }
 

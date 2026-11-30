@@ -21,7 +21,7 @@ internal enum BannerKind
 internal static class Ds
 {
     /// <summary>The page's title, a one-line status under it, and the page's main actions at the end.</summary>
-    public static Grid PageHeader(string title, TextBlock subtitle, params UIElement?[] actions)
+    public static Grid PageHeader(string title, UIElement subtitle, params UIElement?[] actions)
     {
         TextBlock heading = Ui.Text(title, "DsTitle", 1);
         AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level1);
@@ -92,38 +92,36 @@ internal static class Ds
     }
 
     /// <summary>
-    /// A loading placeholder shaped like <paramref name="rows"/> list rows; pulses gently while motion is on, and is still when it is off.
-    /// Hidden from screen readers (the real content announces itself).
+    /// The system progress ring at one of three sizes (<see cref="LoadingState.Large"/>, <see cref="LoadingState.Normal"/>,
+    /// <see cref="LoadingState.Small"/>). It stops spinning when Windows animation effects are off; in screenshot mode it is drawn as a
+    /// still arc so every shot is the same.
     /// </summary>
-    public static UIElement Skeleton(int rows = 4)
+    public static ProgressRing Ring(double size = LoadingState.Small)
     {
-        var panel = new StackPanel { Spacing = Tokens.Space4, Padding = Tokens.Pad(Tokens.Space3) };
-        AutomationProperties.SetAccessibilityView(panel, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
-        for (int i = 0; i < rows; i++)
+        var ring = new ProgressRing { IsActive = true, Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };
+        if (Motion.Screenshots)
         {
-            var title = new Border { Style = Ui.Style("DsSkeleton"), Width = 160 + ((i * 37) % 80), HorizontalAlignment = HorizontalAlignment.Left };
-            var line = new Border { Style = Ui.Style("DsSkeleton"), Height = 8, Width = 260 + ((i * 53) % 120), HorizontalAlignment = HorizontalAlignment.Left };
-            panel.Children.Add(Ui.V(Tokens.Space2, title, line));
+            ring.IsIndeterminate = false;
+            ring.Minimum = 0;
+            ring.Maximum = 100;
+            ring.Value = 30;
         }
 
-        bool alive = false;
-        panel.Loaded += (_, _) =>
-        {
-            alive = true;
-            Pulse(panel, () => alive, false);
-        };
-        panel.Unloaded += (_, _) => alive = false;
-        return panel;
+        AutomationProperties.SetAccessibilityView(ring, AccessibilityView.Raw);
+        return ring;
     }
 
-    private static void Pulse(UIElement element, Func<bool> alive, bool up)
+    /// <summary>
+    /// A page subtitle with a small ring after it, shown while the page refreshes and keeps its content (the Mac's "· scanning again"
+    /// with a small spinner). The caller shows and hides <paramref name="ring"/>.
+    /// </summary>
+    public static StackPanel BusySubtitle(TextBlock subtitle, out ProgressRing ring)
     {
-        if (!Motion.Enabled || !alive())
-        {
-            return;
-        }
-
-        Motion.Run(900, Ease.InOut, t => element.Opacity = up ? 0.55 + (0.45 * t) : 1 - (0.45 * t), () => Pulse(element, alive, !up));
+        ArgumentNullException.ThrowIfNull(subtitle);
+        ring = Ring(LoadingState.Small);
+        ring.Visibility = Visibility.Collapsed;
+        subtitle.VerticalAlignment = VerticalAlignment.Center;
+        return Ui.H(Tokens.Space2, subtitle, ring);
     }
 
     /// <summary>One line of a checklist: a green tick for something that was checked, an amber warning for something to know.</summary>
@@ -312,6 +310,98 @@ internal static class Ds
             Grid.SetRow((FrameworkElement)right, stacked ? 1 : 0);
         };
         return grid;
+    }
+}
+
+/// <summary>
+/// The one loading state (the Mac's <c>NotScannedView</c> while it works): a centred ring, a title ("Scanning…", "Looking for your
+/// projects…"), one status line and an optional calm hint under it. Used where a place loads for the first time and has nothing to show
+/// yet; a refresh with content on screen keeps the content and shows a small ring in the header instead (<see cref="Ds.BusySubtitle"/>).
+/// </summary>
+internal sealed class LoadingState
+{
+    /// <summary>A first scan (the Mac's large spinner).</summary>
+    public const double Large = 40;
+
+    /// <summary>Other places loading for the first time.</summary>
+    public const double Normal = 28;
+
+    /// <summary>Beside a subtitle or a line of text.</summary>
+    public const double Small = 16;
+
+    /// <summary>The automation id of every loading state (the screenshot tour looks for it).</summary>
+    public const string Id = "DsLoadingState";
+
+    private readonly TextBlock _hintText;
+
+    public LoadingState(string title, string status = "", bool large = false, double minHeight = 320)
+    {
+        Ring = Ds.Ring(large ? Large : Normal);
+        Ring.HorizontalAlignment = HorizontalAlignment.Center;
+        Title = Ui.Text(title, "DsSubtitle");
+        Title.TextAlignment = TextAlignment.Center;
+        Title.HorizontalAlignment = HorizontalAlignment.Center;
+        Status = Ui.Secondary(status);
+        Status.TextAlignment = TextAlignment.Center;
+        Status.HorizontalAlignment = HorizontalAlignment.Center;
+        Status.MaxWidth = 520;
+        Status.MaxLines = 2;
+        AutomationProperties.SetLiveSetting(Status, AutomationLiveSetting.Polite);
+        Ui.Show(Status, status.Length > 0);
+
+        FontIcon icon = Ui.Tint(Ui.Icon(Icons.Clock, 14), "SystemFillColorCautionBrush");
+        icon.VerticalAlignment = VerticalAlignment.Top;
+        icon.Margin = new Thickness(0, 3, 0, 0);
+        _hintText = Ui.Text(string.Empty);
+        var hintRow = new Grid { ColumnSpacing = Tokens.Space2 };
+        hintRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        hintRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(_hintText, 1);
+        hintRow.Children.Add(icon);
+        hintRow.Children.Add(_hintText);
+        Hint = new Border
+        {
+            Style = Ui.Style("DsWarningBox"),
+            Child = hintRow,
+            MaxWidth = 520,
+            Margin = new Thickness(0, Tokens.Space3, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        AutomationProperties.SetLiveSetting(Hint, AutomationLiveSetting.Polite);
+        Ui.Show(Hint, false);
+
+        StackPanel stack = Ui.V(Tokens.Space3, Ring, Title, Status, Hint);
+        stack.HorizontalAlignment = HorizontalAlignment.Center;
+        stack.VerticalAlignment = VerticalAlignment.Center;
+        stack.Padding = Tokens.Pad(Tokens.Space6);
+        Root = new Grid { MinHeight = minHeight };
+        Root.Children.Add(stack);
+        AutomationProperties.SetAutomationId(Root, Id);
+        AutomationProperties.SetName(Root, title);
+    }
+
+    public Grid Root { get; }
+
+    public ProgressRing Ring { get; }
+
+    public TextBlock Title { get; }
+
+    public TextBlock Status { get; }
+
+    public Border Hint { get; }
+
+    public void SetStatus(string text)
+    {
+        Status.Text = text;
+        Ui.Show(Status, text.Length > 0);
+    }
+
+    /// <summary>Shows the calm hint under the status, or hides it with null.</summary>
+    public void SetHint(string? text)
+    {
+        _hintText.Text = text ?? string.Empty;
+        AutomationProperties.SetName(Hint, text ?? string.Empty);
+        Ui.Show(Hint, text is { Length: > 0 });
     }
 }
 
