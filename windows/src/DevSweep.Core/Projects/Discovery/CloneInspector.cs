@@ -26,11 +26,18 @@ public sealed record LocalClone
     /// <summary>git's HEAD/index times (a checkout or staging counts as activity).</summary>
     public DateTimeOffset? GitActivity { get; init; }
 
-    public required RemovalSafety Safety { get; init; }
+    /// <summary>What removing it would lose; null while <see cref="SafetyPending"/> (never treated as safe).</summary>
+    public RemovalSafety? Safety { get; init; }
+
+    /// <summary>Found, but the removal-safety check has not finished yet (the list shows a small ring).</summary>
+    public bool SafetyPending { get; init; }
+
+    /// <summary>Found, but not measured yet and not in the size cache.</summary>
+    public bool SizePending { get; init; }
 
     public bool InCloudFolder { get; init; }
 
-    public bool HasRemote => Safety.HasRemote;
+    public bool HasRemote => Safety?.HasRemote == true;
 }
 
 /// <summary>
