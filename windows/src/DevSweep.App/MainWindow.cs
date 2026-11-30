@@ -19,16 +19,25 @@ using Windows.Storage.Streams;
 namespace DevSweep.App;
 
 /// <summary>
-/// The one window: Mica backdrop, content in the title bar, a NavigationView with the places
-/// Core's modules provide, and a sheet layer (Welcome, Review) inside the window so keyboard
-/// focus stays in it and screenshots capture it.
+/// The one window: Mica backdrop, content in the title bar (the sidebar toggle, the logo, the theme button), DevSweep's own
+/// <see cref="Sidebar"/> with the places Core's modules provide beside the page (over it on a narrow window), and a sheet layer
+/// (Welcome, Review) inside the window so keyboard focus stays in it and screenshots capture it.
 /// </summary>
 internal sealed partial class MainWindow : Window
 {
     private readonly MainViewModel _model;
     private readonly Grid _root = new();
-    private readonly NavigationView _nav = new();
+    private readonly Grid _body = new();
+    private readonly ColumnDefinition _sidebarColumn = new() { Width = new GridLength(Sidebar.PaneWidth) };
+    private readonly Border _sidebarHost = new();
+    private readonly Grid _sidebarScrim = new() { Visibility = Visibility.Collapsed, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
+    private readonly Border _pageFrame = new();
     private readonly Border _page = new() { RenderTransform = new TranslateTransform() };
+    private Sidebar _sidebar = null!;
+    private Button _sidebarButton = new();
+    private bool _sidebarWanted = true;
+    private bool _narrow;
+    private bool _overlayOpen;
     private readonly Grid _sheetLayer = new() { Visibility = Visibility.Collapsed };
     private readonly Border _sheet = new() { MaxWidth = 720, Margin = new Thickness(24), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly Subscriptions _windowSubs = new();
@@ -73,9 +82,9 @@ internal sealed partial class MainWindow : Window
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         Grid titleBar = BuildTitleBar();
         _root.Children.Add(titleBar);
-        BuildNavigation();
-        Grid.SetRow(_nav, 1);
-        _root.Children.Add(_nav);
+        BuildBody();
+        Grid.SetRow(_body, 1);
+        _root.Children.Add(_body);
 
         var scrim = new Grid { Style = Ui.Style("DsScrim") };
         _sheet.Style = Ui.Style("DsSheet");
@@ -94,8 +103,17 @@ internal sealed partial class MainWindow : Window
         _windowSubs.On(model.Projects, nameof(ProjectsViewModel.Sheet), UpdateSheet);
         _windowSubs.On(model.SettingsPage, nameof(SettingsViewModel.Appearance), ApplyTheme);
         _root.ActualThemeChanged += (_, _) => ApplyCaptionColors();
-        _root.Loaded += (_, _) => UpdateCaptionInset();
-        _root.SizeChanged += (_, _) => UpdateCaptionInset();
+        _root.Loaded += (_, _) =>
+        {
+            UpdateCaptionInset();
+            UpdateTitleBarRegions();
+        };
+        _root.SizeChanged += (_, _) =>
+        {
+            UpdateCaptionInset();
+            DispatcherQueue.TryEnqueue(UpdateTitleBarRegions);
+        };
+        _themeButton.SizeChanged += (_, _) => UpdateTitleBarRegions();
         Closed += (_, _) =>
         {
             _windowSubs.Dispose();
@@ -237,18 +255,11 @@ internal sealed partial class MainWindow : Window
     }
 
 
-    /// <summary>True when the navigation shows this place as selected (the built-in Settings item included).</summary>
-    public bool IsSelected(string id)
-    {
-        NameSettingsItem();
-        return _nav.SelectedItem is { } selected && ((selected is NavigationViewItem { Tag: string tag } && tag == id) || (id == "settings" && ReferenceEquals(selected, _nav.SettingsItem)));
-    }
+    /// <summary>True when the sidebar shows this place as the selected row.</summary>
+    public bool IsSelected(string id) => _sidebar.IsSelected(id);
 
-    /// <summary>What the navigation has selected, for failure messages.</summary>
-    public string DescribeSelection()
-        => _nav.SelectedItem is { } selected
-            ? $"{selected.GetType().Name}, tag '{(selected as FrameworkElement)?.Tag}', is the settings item: {ReferenceEquals(selected, _nav.SettingsItem)}, content '{(selected as NavigationViewItem)?.Content}'"
-            : "nothing";
+    /// <summary>What the sidebar has selected, for failure messages.</summary>
+    public string DescribeSelection() => _sidebar.Describe();
 
     /// <summary>Clicks the title bar's theme button the way UI Automation does (smoke test); returns false when it cannot be invoked.</summary>
     public bool ClickThemeButton()
@@ -261,6 +272,9 @@ internal sealed partial class MainWindow : Window
         new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(_themeButton).Invoke();
         return true;
     }
+
+    /// <summary>Clicks the title bar's sidebar button the way UI Automation does (tests).</summary>
+    public void ClickSidebarButton() => new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(_sidebarButton).Invoke();
 
     /// <summary>Waits until layout has run and two frames have been drawn.</summary>
     public async Task WaitForRenderAsync(int extraMilliseconds = 150)
@@ -450,14 +464,39 @@ internal sealed partial class MainWindow : Window
 
     public void ResizeTo(int width, int height) => AppWindow.Resize(new SizeInt32(width, height));
 
+    /// <summary>Lets the window get narrower than its usual minimum (the tour's check of the sidebar over the page); false restores the minimum.</summary>
+    public void AllowSmallWindow(bool allow)
+    {
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.PreferredMinimumWidth = allow ? 600 : _minimumSize.Width;
+            presenter.PreferredMinimumHeight = allow ? 500 : _minimumSize.Height;
+        }
+    }
+
     public SizeInt32 WindowSize => AppWindow.Size;
 
     private Grid BuildTitleBar()
     {
-        var bar = new Grid { Padding = new Thickness(Tokens.Space4, 0, 0, 0), ColumnSpacing = Tokens.Space1 };
+        var bar = new Grid { Padding = new Thickness(Tokens.Space2, 0, 0, 0), ColumnSpacing = Tokens.Space1 };
+        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         bar.ColumnDefinitions.Add(_captionInset);
+
+        // The Mac's sidebar toggle, left of the app title: hides and shows the sidebar (opens it over the page on a narrow window).
+        _sidebarButton = new Button
+        {
+            Content = Ui.Icon(Icons.SidebarToggle, 14),
+            Width = 36,
+            Height = 32,
+            Padding = new Thickness(0),
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderThickness = new Thickness(0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        _sidebarButton.Click += (_, _) => SetPaneOpen(!PaneOpen);
+        bar.Children.Add(_sidebarButton);
 
         UIElement logo;
         if (AppAssets.HasLogo)
@@ -474,6 +513,8 @@ internal sealed partial class MainWindow : Window
         AutomationProperties.SetName(logo, "DevSweep logo");
         StackPanel title = Ui.H(Tokens.Space3, logo, Ui.Text("DevSweep", "DsCaption"));
         title.VerticalAlignment = VerticalAlignment.Center;
+        title.Margin = new Thickness(Tokens.Space1, 0, 0, 0);
+        Grid.SetColumn(title, 1);
         bar.Children.Add(title);
 
         _themeIcon = Ui.Icon(Icons.Auto, 14);
@@ -488,7 +529,7 @@ internal sealed partial class MainWindow : Window
             VerticalAlignment = VerticalAlignment.Center,
         };
         _themeButton.Click += (_, _) => _model.SettingsPage.CycleAppearance();
-        Grid.SetColumn(_themeButton, 1);
+        Grid.SetColumn(_themeButton, 2);
         bar.Children.Add(_themeButton);
         if (_screenshots)
         {
@@ -502,7 +543,7 @@ internal sealed partial class MainWindow : Window
             caption.VerticalAlignment = VerticalAlignment.Center;
             caption.HorizontalAlignment = HorizontalAlignment.Right;
             caption.IsHitTestVisible = false;
-            Grid.SetColumn(caption, 2);
+            Grid.SetColumn(caption, 3);
             bar.Children.Add(caption);
         }
 
@@ -517,352 +558,176 @@ internal sealed partial class MainWindow : Window
         _captionInset.Width = new GridLength(inset > 0 ? inset + Tokens.Space1 : 144);
     }
 
-    private void BuildNavigation()
+    /// <summary>
+    /// The buttons in the title bar take clicks: everything else in it drags the window (SetTitleBar), so their rectangles are marked as
+    /// pass-through for the non-client input.
+    /// </summary>
+    private void UpdateTitleBarRegions()
     {
-        _nav.IsBackButtonVisible = NavigationViewBackButtonVisible.Collapsed;
-        // The built-in Settings item sits in the standard bottom-left spot (there is no second Settings button in the title bar).
-        _nav.IsSettingsVisible = true;
-        _nav.PaneDisplayMode = NavigationViewPaneDisplayMode.Left;
-        _nav.IsPaneToggleButtonVisible = true;
-        _nav.OpenPaneLength = 256;
-        _nav.Content = _page;
-        // The free-space card sits above the places; it and the footer hide when the pane is compact.
-        _paneHeader = SidebarView.Header(_model.Sidebar, _windowSubs);
-        _nav.PaneHeader = _paneHeader;
-        // The update card, the attention cards and the status line may never push the places out of view: they scroll inside a box
-        // whose height is what is left once the header and the places (and History and Settings) have their room.
-        _paneFooter = new ScrollViewer
-        {
-            Content = FooterContent(),
-            MaxHeight = 190,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-        };
-        _nav.PaneFooter = _paneFooter;
-        _nav.SizeChanged += (_, _) =>
-        {
-            _paneFooter.MaxHeight = Math.Max(96, _nav.ActualHeight - PaneReserved);
-            UpdateFold();
-        };
-        _nav.PaneClosing += (_, _) => SetPaneParts(false);
-        _nav.PaneOpening += (_, _) => SetPaneParts(true);
-        AutomationProperties.SetName(_nav, "DevSweep places");
-        foreach (Place place in _model.Places)
-        {
-            var item = new NavigationViewItem
-            {
-                Content = SidebarView.ItemContent(place.Title, place.Id, _model.Sidebar, _windowSubs),
-                HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Tag = place.Id,
-                Icon = new FontIcon { Glyph = Icons.ForPlace(place.Id, place.Glyph) },
-            };
-            AutomationProperties.SetName(item, place.Title);
-            if (SidebarSubRows.Has(place.Id))
-            {
-                _sections.Add(place.Id);
-            }
-
-            if (place.Id == "settings")
-            {
-                continue; // the built-in Settings item
-            }
-
-            if (place.Id == "history")
-            {
-                _nav.FooterMenuItems.Add(item);
-            }
-            else
-            {
-                _nav.MenuItems.Add(item);
-            }
-        }
-
-        foreach (string placeId in _sections)
-        {
-            System.ComponentModel.INotifyPropertyChanged source = placeId switch
-            {
-                "cleanup" => _model.CleanUp,
-                "projects" => _model.Projects,
-                _ => _model.Health,
-            };
-            _windowSubs.On(source, null, RenderSectionRows);
-        }
-
-        _windowSubs.OnCollection(_model.CleanUp.Filters, RenderSectionRows);
-        _windowSubs.On(_model.Scan, nameof(ScanViewModel.HasScanned), RenderSectionRows);
-
-        _nav.SelectionChanged += (_, e) =>
-        {
-            if (TraceNavigation)
-            {
-                Log.Write($"selection changed: settings={e.IsSettingsSelected}, item tag '{(e.SelectedItem as FrameworkElement)?.Tag}', model is on '{_model.Current}'");
-            }
-
-            if (e.IsSettingsSelected)
-            {
-                _model.Go("settings");
-            }
-            else if (e.SelectedItem is NavigationViewItem { Tag: string id })
-            {
-                _model.Go(id);
-            }
-        };
-        _nav.Loaded += (_, _) =>
-        {
-            NameSettingsItem();
-            SyncSelection();
-        };
-    }
-
-    /// <summary>Places that have rows (Clean up, Projects, Health), when they are turned on.</summary>
-    private readonly HashSet<string> _sections = new(StringComparer.Ordinal);
-
-    /// <summary>The open section's rows, at the top of the pane footer, just under the places (the user's choice: WinUI keeps its list
-    /// of places at a fixed height, so rows nested under a place would push other places out of sight on a short window).</summary>
-    private readonly StackPanel _sectionRows = new() { Spacing = 2 };
-
-    private readonly TextBlock _sectionTitle = new();
-
-    private readonly Dictionary<string, Action<SubRow>> _rowUpdates = new(StringComparer.Ordinal);
-
-    private UIElement? _sectionPanel;
-
-    private UIElement? _footerCards;
-
-    private string? _shownSection;
-
-    /// <summary>Folds the update card and alerts into one line (rows win on a short window, as the user chose).</summary>
-    private Action<bool> _foldFooter = _ => { };
-
-    /// <summary>The person clicked the folded line: show the cards in full on this section.</summary>
-    private bool _footerPinned;
-
-    private bool _footerFolded;
-
-    private double _cardsHeight;
-
-    private UIElement FooterContent()
-    {
-        (UIElement cards, Action<bool> fold) = SidebarView.FoldableFooter(_model, _windowSubs, UpdateCard.Build(_model.Background.Updates, _windowSubs), () =>
-        {
-            _footerPinned = true;
-            UpdateFold();
-        });
-        _foldFooter = fold;
-        _footerCards = cards;
-        _sectionTitle.Margin = new Thickness(Tokens.Space3, Tokens.Space1, Tokens.Space3, 0);
-        _sectionTitle.Style = Ui.Style("DsCaption");
-        _sectionRows.Margin = new Thickness(Tokens.Space1, 0, Tokens.Space1, 0);
-        _sectionPanel = Ui.V(Tokens.Space1, _sectionTitle, _sectionRows);
-        _sectionPanel.Visibility = Visibility.Collapsed;
-        return Ui.V(Tokens.Space2, _sectionPanel, cards);
-    }
-
-    /// <summary>Builds or updates the open section's rows (rebuilt only when the section or its rows change, so nothing flickers).</summary>
-    private void RenderSectionRows()
-    {
-        if (_sectionPanel is null)
+        if (_root.XamlRoot is null)
         {
             return;
         }
 
-        string? section = _sections.Contains(_model.Current) ? _model.Current : null;
-        IReadOnlyList<SubRow> list = section is null ? [] : SidebarSubRows.For(_model, section);
-        if (section != _shownSection || !list.Select(r => r.Tag).SequenceEqual(_rowUpdates.Keys))
+        double scale = _root.XamlRoot.RasterizationScale;
+        var rects = new List<RectInt32>();
+        foreach (FrameworkElement button in new FrameworkElement[] { _sidebarButton, _themeButton })
         {
-            bool newSection = section != _shownSection;
-            _shownSection = section;
-            _sectionRows.Children.Clear();
-            _rowUpdates.Clear();
-            foreach (SubRow row in list)
+            if (button.ActualWidth <= 0 || button.Visibility != Visibility.Visible)
             {
-                (UIElement content, Action<SubRow> update) = SidebarSubRows.Content(row);
-                string tag = row.Tag;
-                // A plain button: compact, with the system's own eased hover and pressed fills and keyboard focus.
-                var item = new Button
-                {
-                    Content = content,
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                    Padding = new Thickness(0),
-                    BorderThickness = new Thickness(0),
-                    Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-                };
-                item.Click += (_, _) => _model.Go(SidebarSubRows.Open(_model, tag));
-                AutomationProperties.SetName(item, row.Title);
-                _sectionRows.Children.Add(item);
-                _rowUpdates[tag] = update;
+                continue;
             }
 
-            _sectionTitle.Text = section is null ? string.Empty : _model.Places.First(p => p.Id == section).Title.ToUpperInvariant();
-            Motion.Reveal(_sectionPanel, list.Count > 0);
-            if (newSection && list.Count > 0)
-            {
-                Motion.FadeIn(_sectionRows);
-            }
-
-            UpdateFold();
+            Rect b = button.TransformToVisual(_root).TransformBounds(new Rect(0, 0, button.ActualWidth, button.ActualHeight));
+            rects.Add(new RectInt32((int)Math.Round(b.X * scale), (int)Math.Round(b.Y * scale), (int)Math.Round(b.Width * scale), (int)Math.Round(b.Height * scale)));
         }
 
-        foreach (SubRow row in list)
+        try
         {
-            _rowUpdates[row.Tag](row);
+            Microsoft.UI.Input.InputNonClientPointerSource.GetForWindowId(AppWindow.Id).SetRegionRects(Microsoft.UI.Input.NonClientRegionKind.Passthrough, [.. rects]);
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or ArgumentException or InvalidOperationException)
+        {
+            Log.Write("title bar: could not mark the buttons as pass-through: " + ex.Message);
         }
     }
 
-    /// <summary>Rows win on a short window: the cards fold into one line when rows and cards together don't fit the footer.</summary>
-    private void UpdateFold()
+    /// <summary>The sidebar beside the page (a fixed column), or over it on a narrow window; the page sits on the layer fill with a rounded corner.</summary>
+    private void BuildBody()
     {
-        if (_paneFooter is null)
+        _sidebar = new Sidebar(_model, _windowSubs) { Picked = () => SetOverlay(false) };
+        _body.ColumnDefinitions.Add(_sidebarColumn);
+        _body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        _pageFrame.Style = Ui.Style("DsPageSurface");
+        _pageFrame.Child = _page;
+        Grid.SetColumn(_pageFrame, 1);
+        _body.Children.Add(_pageFrame);
+        Grid.SetColumnSpan(_sidebarScrim, 2);
+        _sidebarScrim.Tapped += (_, _) => SetOverlay(false);
+        _body.Children.Add(_sidebarScrim);
+        _sidebarHost.Child = _sidebar.Root;
+        _sidebarHost.HorizontalAlignment = HorizontalAlignment.Left;
+        _body.Children.Add(_sidebarHost);
+        _body.SizeChanged += (_, _) => LayOutSidebar();
+        LayOutSidebar();
+    }
+
+    /// <summary>Docked (a 250 px column, shown or hidden by the toggle) at 800 px and up; below that hidden, and opened over the page.</summary>
+    private void LayOutSidebar()
+    {
+        bool narrow = _body.ActualWidth > 0 && _body.ActualWidth < Sidebar.NarrowBelow;
+        if (narrow != _narrow)
+        {
+            _narrow = narrow;
+            _overlayOpen = false;
+        }
+
+        if (_narrow)
+        {
+            _sidebarColumn.Width = new GridLength(0);
+            Grid.SetColumnSpan(_sidebarHost, 2);
+            _sidebarHost.Style = Ui.Style("DsSidebarOverlay");
+            Ui.Show(_sidebarHost, _overlayOpen);
+            Ui.Show(_sidebarScrim, _overlayOpen);
+        }
+        else
+        {
+            _sidebarColumn.Width = new GridLength(_sidebarWanted ? Sidebar.PaneWidth : 0);
+            Grid.SetColumnSpan(_sidebarHost, 1);
+            _sidebarHost.Style = Ui.Style("DsSidebarDocked");
+            Ui.Show(_sidebarHost, _sidebarWanted);
+            Ui.Show(_sidebarScrim, false);
+        }
+
+        string label = PaneOpen ? "Hide the sidebar" : "Show the sidebar";
+        AutomationProperties.SetName(_sidebarButton, label);
+        Ui.Tip(_sidebarButton, label);
+    }
+
+    private void SetOverlay(bool open)
+    {
+        if (!_narrow || _overlayOpen == open)
         {
             return;
         }
 
-        // With rows the footer keeps its full height, so a short folded footer doesn't leave a gap above the places.
-        _paneFooter.MinHeight = _shownSection is not null && _rowUpdates.Count > 0 ? _paneFooter.MaxHeight : 0;
-        if (_shownSection is null || _rowUpdates.Count == 0)
+        _overlayOpen = open;
+        LayOutSidebar();
+        if (open)
         {
-            FoldFooter(false);
-            return;
-        }
-
-        if (!_footerFolded && _footerCards is FrameworkElement { ActualHeight: > 0 } cards)
-        {
-            _cardsHeight = cards.ActualHeight;
-        }
-
-        double rowsHeight = 28 + (_rowUpdates.Count * 34);
-        FoldFooter(!_footerPinned && rowsHeight + _cardsHeight > _paneFooter.MaxHeight);
-    }
-
-    private void FoldFooter(bool folded)
-    {
-        _footerFolded = folded;
-        _foldFooter(folded);
-    }
-
-    /// <summary>How the footer's room was shared out, for the tour log.</summary>
-    public string DescribeRoom()
-        => $"footer {_paneFooter?.ActualHeight ?? 0:0} of at most {_paneFooter?.MaxHeight ?? 0:0} px, cards {_cardsHeight:0} px, {_rowUpdates.Count} rows, folded: {_footerFolded}, pinned: {_footerPinned}";
-
-    /// <summary>The rows shown for a section right now (tests and the screenshot tour).</summary>
-    public IReadOnlyList<string> SubRowTags(string placeId)
-        => _shownSection == placeId && _sectionPanel is { Visibility: Visibility.Visible } ? [.. _rowUpdates.Keys] : [];
-
-    /// <summary>Room the header, the hamburger, the four places and History and Settings need; the pane footer gets what is left.</summary>
-    private const double PaneReserved = 400;
-
-    private UIElement? _paneHeader;
-    private ScrollViewer? _paneFooter;
-
-    private void SetPaneParts(bool open)
-    {
-        if (_paneHeader is not null)
-        {
-            _paneHeader.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        }
-
-        if (_paneFooter is not null)
-        {
-            _paneFooter.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            Motion.FadeIn(_sidebarHost);
         }
     }
 
-    /// <summary>Opens or collapses the pane (the hamburger does the same); screenshots use it for the compact sidebar and for a wide Home.</summary>
+    /// <summary>Shows or hides the sidebar (the title bar's toggle does the same); on a narrow window it opens over the page.</summary>
     public void SetPaneOpen(bool open)
     {
-        _nav.IsPaneOpen = open;
-        SetPaneParts(open);
-    }
-
-    public bool PaneOpen => _nav.IsPaneOpen;
-
-    private void NameSettingsItem()
-    {
-        if (_nav.SettingsItem is NavigationViewItem settings)
+        if (_narrow)
         {
-            settings.Tag = "settings";
-            AutomationProperties.SetName(settings, "Settings");
-        }
-    }
-
-    /// <summary>The navigation item for a place (the built-in Settings item included); null when it does not exist (yet).</summary>
-    private NavigationViewItem? NavItem(string id)
-    {
-        if (id == "settings")
-        {
-            NameSettingsItem();
-            return _nav.SettingsItem as NavigationViewItem;
-        }
-
-        return _nav.MenuItems.Concat(_nav.FooterMenuItems).OfType<NavigationViewItem>().FirstOrDefault(i => (string)i.Tag == id);
-    }
-
-    /// <summary>Makes the navigation highlight the current place when something other than a click changed it (a toast, the tray).</summary>
-    private void SyncSelection(int retries = 3)
-    {
-        string id = _model.Current;
-        if (NavItem(id) is not { } target)
-        {
-            if (TraceNavigation)
-            {
-                Log.Write($"sync: no navigation item for '{id}' yet");
-            }
-
+            SetOverlay(open);
             return;
         }
 
-        if (IsSelected(id))
+        if (_sidebarWanted == open)
         {
             return;
         }
 
-        _nav.SelectedItem = target;
-        if (TraceNavigation)
+        _sidebarWanted = open;
+        LayOutSidebar();
+        if (open)
         {
-            Log.Write($"sync: asked for '{id}', navigation now has {DescribeSelection()}");
-        }
-
-        // The navigation can ignore a selection made while it is busy with the previous one; ask again once it is idle.
-        if (!IsSelected(id) && retries > 0)
-        {
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                if (_model.Current == id)
-                {
-                    SyncSelection(retries - 1);
-                }
-            });
+            Motion.FadeIn(_sidebarHost);
         }
     }
 
-    /// <summary>Logs how the navigation follows the model (smoke test).</summary>
-    public bool TraceNavigation { get; set; }
+    /// <summary>True while the sidebar is on screen (docked, or open over the page).</summary>
+    public bool PaneOpen => _narrow ? _overlayOpen : _sidebarWanted;
+
+    /// <summary>True when the window is narrow enough for the sidebar to open over the page.</summary>
+    public bool SidebarIsOverlay => _narrow;
+
+    /// <summary>The sub-rows shown under a section right now (tests and the screenshot tour).</summary>
+    public IReadOnlyList<string> SubRowTags(string placeId) => _sidebar.SubRowTags(placeId);
+
+    /// <summary>The place whose row paints the accent fill (the settled highlight); null when none or several do.</summary>
+    public string? HighlightedPlace => _sidebar.HighlightedPlace;
+
+    /// <summary>The sub-row with the quiet fill in a section; null when none.</summary>
+    public string? HighlightedSubRow(string placeId) => _sidebar.HighlightedSubRow(placeId);
+
+    /// <summary>Where a sidebar row (a place id, or a sub-row tag) is in the window; null when it is not there or not laid out.</summary>
+    public Rect? SidebarRowBounds(string key)
+        => _sidebar.Row(key) is { ActualHeight: > 0 } row ? row.TransformToVisual(_root).TransformBounds(new Rect(0, 0, row.ActualWidth, row.ActualHeight)) : null;
+
+    /// <summary>How the sidebar is laid out, for the tour log.</summary>
+    public string DescribeRoom() => _sidebar.Describe();
+
+    /// <summary>Logs how the sidebar follows the model (smoke test).</summary>
+    public bool TraceNavigation
+    {
+        get => _sidebar.Trace;
+        set => _sidebar.Trace = value;
+    }
 
     /// <summary>
-    /// Opens a place by selecting its navigation item: the same path a click takes (SelectionChanged, then the model, then the page).
-    /// Throws when the item does not exist or the page did not change.
+    /// Opens a place by invoking its sidebar row: the same path a click takes (the model, then the page, then the sidebar follows).
+    /// Throws when the row does not exist or the page did not change.
     /// </summary>
     public async Task SelectPlaceAsync(string id)
     {
-        NavigationViewItem item = NavItem(id) ?? throw new InvalidOperationException($"There is no navigation item for '{id}'.");
-        if (ReferenceEquals(_nav.SelectedItem, item))
-        {
-            _nav.SelectedItem = null;
-        }
-
-        _nav.SelectedItem = item;
+        _sidebar.Click(id);
         await WaitForRenderAsync();
         if (_model.Current != id)
         {
-            throw new InvalidOperationException($"Selecting '{id}' in the navigation opened '{_model.Current}'.");
+            throw new InvalidOperationException($"Clicking '{id}' in the sidebar opened '{_model.Current}'.");
         }
     }
 
     /// <summary>
-    /// Every place must have a navigation item that is really on screen: laid out (height and width above zero), inside the
-    /// window, and not scrolled or clipped out of its pane; and no item may exist for a place that is not offered.
-    /// Returns what is wrong (empty when all is well).
+    /// Every place must have a sidebar row that is really on screen: laid out (height and width above zero), inside the window, and not
+    /// scrolled or clipped out of the sidebar; and no row may exist for a place that is not offered. When the sidebar is hidden on
+    /// purpose (the toggle), its toggle button must be on screen instead. Returns what is wrong (empty when all is well).
     /// </summary>
     public IReadOnlyList<string> VerifyNavigation(IEnumerable<string> expected)
     {
@@ -871,11 +736,21 @@ internal sealed partial class MainWindow : Window
         double windowWidth = _root.ActualWidth;
         double windowHeight = _root.ActualHeight;
         string[] ids = [.. expected];
+        if (!PaneOpen)
+        {
+            if (_sidebarButton.ActualHeight <= 0 || _sidebarButton.Visibility != Visibility.Visible)
+            {
+                problems.Add("the sidebar is hidden and its toggle button is not on screen");
+            }
+
+            return problems;
+        }
+
         foreach (string id in ids)
         {
-            if (NavItem(id) is not { } item)
+            if (_sidebar.Row(id) is not { } item)
             {
-                problems.Add($"{id}: no navigation item");
+                problems.Add($"{id}: no sidebar row");
                 continue;
             }
 
@@ -888,7 +763,7 @@ internal sealed partial class MainWindow : Window
             Rect bounds = item.TransformToVisual(_root).TransformBounds(new Rect(0, 0, item.ActualWidth, item.ActualHeight));
             if (bounds.Left < -0.5 || bounds.Top < -0.5 || bounds.Right > windowWidth + 0.5 || bounds.Bottom > windowHeight + 0.5)
             {
-                problems.Add($"{id}: outside the window (item {bounds.Left:0},{bounds.Top:0} to {bounds.Right:0},{bounds.Bottom:0}; window {windowWidth:0} x {windowHeight:0})");
+                problems.Add($"{id}: outside the window (row {bounds.Left:0},{bounds.Top:0} to {bounds.Right:0},{bounds.Bottom:0}; window {windowWidth:0} x {windowHeight:0})");
             }
 
             for (DependencyObject? parent = VisualTreeHelper.GetParent(item); parent is not null; parent = VisualTreeHelper.GetParent(parent))
@@ -898,34 +773,23 @@ internal sealed partial class MainWindow : Window
                     Rect inViewer = item.TransformToVisual(viewer).TransformBounds(new Rect(0, 0, item.ActualWidth, item.ActualHeight));
                     if (inViewer.Top < -0.5 || inViewer.Bottom > viewer.ActualHeight + 0.5)
                     {
-                        problems.Add($"{id}: scrolled or clipped out of its pane (item {inViewer.Top:0} to {inViewer.Bottom:0} in a viewer {viewer.ActualHeight:0} high)");
+                        problems.Add($"{id}: scrolled or clipped out of the sidebar (row {inViewer.Top:0} to {inViewer.Bottom:0} in a viewer {viewer.ActualHeight:0} high)");
                     }
                 }
             }
         }
 
-        string[] present = [.. _nav.MenuItems.Concat(_nav.FooterMenuItems).OfType<NavigationViewItem>().Select(i => (string)i.Tag)];
-        foreach (string extra in present.Except(ids))
+        foreach (string extra in _sidebar.RowIds.Except(ids))
         {
-            problems.Add($"{extra}: has a navigation item but is not an offered place");
+            problems.Add($"{extra}: has a sidebar row but is not an offered place");
         }
 
         return problems;
     }
 
-    /// <summary>One line for the logs: each item's id and where it is.</summary>
+    /// <summary>One line for the logs: each row's id and where it is.</summary>
     public string DescribeNavigation(IEnumerable<string> ids)
-        => string.Join("; ", ids.Select(id =>
-        {
-            NavigationViewItem? item = NavItem(id);
-            if (item is null || item.ActualHeight <= 0)
-            {
-                return $"{id} MISSING";
-            }
-
-            Rect b = item.TransformToVisual(_root).TransformBounds(new Rect(0, 0, item.ActualWidth, item.ActualHeight));
-            return $"{id} y={b.Top:0}..{b.Bottom:0}";
-        }));
+        => string.Join("; ", ids.Select(id => SidebarRowBounds(id) is { } b ? $"{id} y={b.Top:0}..{b.Bottom:0}" : $"{id} MISSING"));
 
     private void ShowPage()
     {
@@ -934,12 +798,8 @@ internal sealed partial class MainWindow : Window
         string id = _model.Current;
         if (TraceNavigation)
         {
-            Log.Write($"show page '{id}'; navigation has {DescribeSelection()}");
+            Log.Write($"show page '{id}'; sidebar {DescribeSelection()}");
         }
-
-        SyncSelection();
-        _footerPinned = false;
-        RenderSectionRows();
 
         bool changed = _shownPage is not null && _shownPage != id;
         _shownPage = id;
@@ -981,7 +841,7 @@ internal sealed partial class MainWindow : Window
         if (kind is null)
         {
             // Closing: the sheet fades out with its last content, then goes (as the Mac's sheets do).
-            _nav.IsEnabled = true;
+            _sidebar.IsEnabled = true;
             if (_sheetLayer.Visibility == Visibility.Visible && Motion.Enabled)
             {
                 _sheetLayer.IsHitTestVisible = false;
@@ -1011,7 +871,7 @@ internal sealed partial class MainWindow : Window
         };
         bool open = kind is not null;
         Ui.Show(_sheetLayer, open);
-        _nav.IsEnabled = !open;
+        _sidebar.IsEnabled = !open;
         if (open)
         {
             _sheetMotion = Motion.Run(Motion.SwapMs, Ease.InOut, t => _sheetLayer.Opacity = t);
@@ -1037,7 +897,12 @@ internal sealed partial class MainWindow : Window
             return;
         }
 
-        if (_sheetKind is not null && _sheetKind.StartsWith("projects:", StringComparison.Ordinal))
+        if (_overlayOpen)
+        {
+            SetOverlay(false);
+            e.Handled = true;
+        }
+        else if (_sheetKind is not null && _sheetKind.StartsWith("projects:", StringComparison.Ordinal))
         {
             if (!SheetBusy)
             {

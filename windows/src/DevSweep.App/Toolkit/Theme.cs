@@ -22,6 +22,8 @@ internal static class Theme
               <Thickness x:Key="DsHoverBorderThickness">0</Thickness>
               <x:Double x:Key="DsElevationZ">24</x:Double>
               <SolidColorBrush x:Key="DsSelectedBorderBrush" Color="{ThemeResource SystemAccentColor}" />
+              <SolidColorBrush x:Key="DsNavSelectedFill" Color="{ThemeResource SystemAccentColorDark1}" />
+              <SolidColorBrush x:Key="DsNavSelectedText" Color="#FFFFFFFF" />
             </ResourceDictionary>
             <ResourceDictionary x:Key="Dark">
               <Thickness x:Key="DsBadgeBorderThickness">0</Thickness>
@@ -29,6 +31,8 @@ internal static class Theme
               <Thickness x:Key="DsHoverBorderThickness">0</Thickness>
               <x:Double x:Key="DsElevationZ">24</x:Double>
               <SolidColorBrush x:Key="DsSelectedBorderBrush" Color="{ThemeResource SystemAccentColor}" />
+              <SolidColorBrush x:Key="DsNavSelectedFill" Color="{ThemeResource SystemAccentColorLight2}" />
+              <SolidColorBrush x:Key="DsNavSelectedText" Color="#FF000000" />
             </ResourceDictionary>
             <ResourceDictionary x:Key="HighContrast">
               <Thickness x:Key="DsBadgeBorderThickness">1</Thickness>
@@ -36,6 +40,8 @@ internal static class Theme
               <Thickness x:Key="DsHoverBorderThickness">1</Thickness>
               <x:Double x:Key="DsElevationZ">0</x:Double>
               <SolidColorBrush x:Key="DsSelectedBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+              <SolidColorBrush x:Key="DsNavSelectedFill" Color="{ThemeResource SystemColorHighlightColor}" />
+              <SolidColorBrush x:Key="DsNavSelectedText" Color="{ThemeResource SystemColorHighlightTextColor}" />
             </ResourceDictionary>
           </ResourceDictionary.ThemeDictionaries>
 
@@ -169,15 +175,117 @@ internal static class Theme
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="Padding" Value="12,8" />
           </Style>
-          <Style x:Key="DsSubRow" TargetType="Border">
+          <!-- The sidebar (P8): rows, the accent row and its sliding highlight, sub-rows with their quiet fill. -->
+          <Style x:Key="DsNavRow" TargetType="Border">
             <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="{ThemeResource DsHoverBorderThickness}" />
             <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="Padding" Value="10,0" />
           </Style>
-          <Style x:Key="DsSubRowSelected" TargetType="Border">
+          <Style x:Key="DsNavRowHover" TargetType="Border">
             <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="{ThemeResource DsHoverBorderThickness}" />
             <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="Padding" Value="10,0" />
+          </Style>
+          <Style x:Key="DsNavRowPressed" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="{ThemeResource DsHoverBorderThickness}" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="10,0" />
+          </Style>
+          <Style x:Key="DsNavRowSelected" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource DsNavSelectedFill}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource DsNavSelectedFill}" />
+            <Setter Property="BorderThickness" Value="{ThemeResource DsHoverBorderThickness}" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="10,0" />
+          </Style>
+          <Style x:Key="DsNavSubRow" TargetType="Border">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="{ThemeResource DsHoverBorderThickness}" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Padding" Value="10,0" />
+          </Style>
+          <Style x:Key="DsNavSubRowHover" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="{ThemeResource DsHoverBorderThickness}" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Padding" Value="10,0" />
+          </Style>
+          <Style x:Key="DsNavSubRowPressed" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="{ThemeResource DsHoverBorderThickness}" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Padding" Value="10,0" />
+          </Style>
+          <Style x:Key="DsNavSubRowSelected" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource DsSelectedBorderBrush}" />
+            <Setter Property="BorderThickness" Value="{ThemeResource DsHoverBorderThickness}" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Padding" Value="10,0" />
+          </Style>
+          <Style x:Key="DsNavHighlight" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource DsNavSelectedFill}" />
+            <Setter Property="CornerRadius" Value="6" />
+          </Style>
+          <Style x:Key="DsNavSubHighlight" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+            <Setter Property="CornerRadius" Value="5" />
+          </Style>
+          <Style x:Key="DsNavTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+          </Style>
+          <Style x:Key="DsNavTitleSelected" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{ThemeResource DsNavSelectedText}" />
+          </Style>
+          <Style x:Key="DsNavSubTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+          </Style>
+          <Style x:Key="DsNavSubTitleSelected" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+          </Style>
+          <Style x:Key="DsNavBadge" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+          </Style>
+          <Style x:Key="DsNavBadgeSelected" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{ThemeResource DsNavSelectedText}" />
+          </Style>
+          <Style x:Key="DsNavIcon" TargetType="FontIcon">
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+          </Style>
+          <Style x:Key="DsNavIconSelected" TargetType="FontIcon">
+            <Setter Property="Foreground" Value="{ThemeResource DsNavSelectedText}" />
+          </Style>
+          <Style x:Key="DsSidebarDocked" TargetType="Border">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+          </Style>
+          <Style x:Key="DsSidebarOverlay" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource SurfaceStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,1,0" />
+          </Style>
+          <Style x:Key="DsPageSurface" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource LayerFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1,1,0,0" />
+            <Setter Property="CornerRadius" Value="8,0,0,0" />
           </Style>
           <Style x:Key="DsRowHover" TargetType="Border">
             <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
