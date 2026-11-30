@@ -403,7 +403,7 @@ internal static class HealthPanels
             panel.Children.Add(Header(vm, "Package managers", subtitle));
             if (packages is null)
             {
-                panel.Children.Add(Ds.Skeleton(3));
+                panel.Children.Add(new LoadingState("Checking package managers…", "Asking winget, Scoop and Chocolatey what is installed and what is outdated.", minHeight: 160).Root);
                 return Frame(panel);
             }
 

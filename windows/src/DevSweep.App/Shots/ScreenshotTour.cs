@@ -29,6 +29,9 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
 
     public async Task<int> RunAsync()
     {
+        // A fixed clock, so the slow-check hint shows only when the tour moves it (cleanup-scanning-slow).
+        model.Scan.Clock = () => SampleData.Now;
+        RequireNoSkeletons();
         model.Scan.Show(new ScanResult(SampleData.Findings, SampleData.Report), SampleData.Changes, SampleData.Now);
         await model.Health.LoadAsync();
         await model.Projects.LoadAsync();
@@ -392,6 +395,7 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
     /// </summary>
     private async Task ProjectsTourAsync(string suffix)
     {
+        await ProjectsLoadingAsync(suffix);
         ProjectsViewModel vm = model.Projects;
         vm.Tab = ProjectsTab.Projects;
         vm.Filter = ProjectFilter.All;
@@ -581,45 +585,10 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
         vm.Tab = ProjectsTab.Projects;
     }
 
-    /// <summary>Home while a scan runs (the cleanable number gives way to the progress).</summary>
-    private async Task HomeScanningAsync(string suffix)
-    {
-        var scan = model.Scan;
-        string[] titles = ["npm cache"];
-        scan.IsScanning = true;
-        scan.OnProgress(new ScanProgress(ScanPhase.Checking, 21, 50, "check-1", true, titles));
-        await ShotAsync("home-scanning", suffix);
-        scan.IsScanning = false;
-        scan.Status = SampleData.Report.Summary;
-        scan.Checks.Clear();
-    }
-
-    /// <summary>The scan progress panel, fed with progress events the way a real scan sends them.</summary>
-    private async Task ScanningAsync(string suffix)
-    {
-        await GoAsync("cleanup");
-        var scan = model.Scan;
-        scan.Checks.Clear();
-        scan.IsScanning = true;
-        string[] titles = ["npm cache", "Gradle caches", "Browser caches", "Leftovers of removed apps", "Idle project dependencies", "WSL and Docker disks"];
-        for (int i = 0; i < titles.Length; i++)
-        {
-            scan.OnProgress(new ScanProgress(ScanPhase.Checking, i, 50, "check-" + i, false, titles[..(i + 1)]));
-        }
-
-        scan.OnProgress(new ScanProgress(ScanPhase.Checking, 1, 50, "check-0", true, titles[1..]));
-        scan.OnProgress(new ScanProgress(ScanPhase.Measuring, 1, 8, "check-0", true, []));
-        scan.OnProgress(new ScanProgress(ScanPhase.Checking, 21, 50, "check-1", true, titles[2..]));
-        scan.OnProgress(new ScanProgress(ScanPhase.Checking, 21, 50, "check-5", false, titles[2..]));
-        await ShotAsync("scanning", suffix);
-        scan.IsScanning = false;
-        scan.Status = SampleData.Report.Summary;
-        scan.Checks.Clear();
-    }
-
     /// <summary>Projects in high contrast: the list, a panel, a sheet, the GitHub card, search with no result and the other three tabs.</summary>
     private async Task ProjectsHighContrastAsync()
     {
+        await ProjectsLoadingAsync("highcontrast");
         ProjectsViewModel vm = model.Projects;
         vm.Tab = ProjectsTab.Projects;
         vm.Filter = ProjectFilter.All;
@@ -684,6 +653,9 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
             model.CleanUp.Inspect(model.CleanUp.All.First(f => f.Id == "chrome-cache"));
             await ShotAsync("inspector-blocked", "highcontrast");
             model.CleanUp.Inspected = null;
+            await ScanningAsync("highcontrast");
+            await GoAsync("home");
+            await HomeScanningAsync("highcontrast");
             await GoAsync("history");
             await ShotAsync("history", "highcontrast");
             if (model.Places.Any(p => p.Id == "projects"))

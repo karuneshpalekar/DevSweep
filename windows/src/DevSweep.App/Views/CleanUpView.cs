@@ -24,11 +24,20 @@ internal static class CleanUpView
         var list = new StackPanel { Spacing = Tokens.Space6 };
         var groupLinks = new List<(HyperlinkButton Link, RiskGroup Group)>();
 
+        // The first scan shows one loading state (ring, "Scanning…", one status line, the slow-check hint); a scan with results on screen
+        // keeps them and shows a small ring after the subtitle ("· scanning again"). No list of checks, as on the Mac.
+        LoadingState firstScan = ScanStatusView.FirstScan(model.Scan, subs);
+        StackPanel subtitleLine = Ds.BusySubtitle(subtitle, out ProgressRing scanningAgain);
+        UIElement commands = Ds.CommandBar(filters, search);
         StackPanel page = Ui.V(Tokens.Space4,
-            Ds.PageHeader("Clean up", subtitle, ScanButtons.Build(model.Scan, subs)),
-            Ds.CommandBar(filters, search),
-            ScanProgressView.Build(model.Scan, subs, compact: false),
+            Ds.PageHeader("Clean up", subtitleLine, ScanButtons.Build(model.Scan, subs)),
+            commands,
             list);
+        subs.On(model.Scan, null, () =>
+        {
+            Ui.Show(scanningAgain, model.Scan.IsScanning && model.Scan.HasScanned);
+            Ui.Show(commands, model.Scan.HasScanned);
+        });
 
         var column = new Grid();
         column.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -58,10 +67,10 @@ internal static class CleanUpView
         subs.On(vm, nameof(CleanUpViewModel.Subtitle), () => subtitle.Text = vm.Subtitle);
         subs.OnCollection(vm.Filters, () => RenderFilters(vm, filters));
         subs.On(vm, nameof(CleanUpViewModel.SelectedKind), () => RenderFilters(vm, filters));
-        subs.OnCollection(vm.Groups, () => RenderList(model, vm, list, subs, groupLinks));
+        subs.OnCollection(vm.Groups, () => RenderList(model, vm, list, subs, groupLinks, firstScan));
         // The scan report is not shown on this page; Settings, Troubleshooting has "Copy scan report".
-        subs.On(model.Scan, nameof(ScanViewModel.Report), () => RenderList(model, vm, list, subs, groupLinks));
-        subs.On(model.Scan, nameof(ScanViewModel.IsScanning), () => RenderList(model, vm, list, subs, groupLinks));
+        subs.On(model.Scan, nameof(ScanViewModel.Report), () => RenderList(model, vm, list, subs, groupLinks, firstScan));
+        subs.On(model.Scan, nameof(ScanViewModel.IsScanning), () => RenderList(model, vm, list, subs, groupLinks, firstScan));
         subs.On(vm, nameof(CleanUpViewModel.SelectedCount), () =>
         {
             foreach ((HyperlinkButton link, RiskGroup group) in groupLinks)
@@ -94,14 +103,14 @@ internal static class CleanUpView
         Ui.Fill(filters, FlowButtons.Build([.. chips]));
     }
 
-    private static void RenderList(MainViewModel model, CleanUpViewModel vm, StackPanel list, Subscriptions subs, List<(HyperlinkButton Link, RiskGroup Group)> groupLinks)
+    private static void RenderList(MainViewModel model, CleanUpViewModel vm, StackPanel list, Subscriptions subs, List<(HyperlinkButton Link, RiskGroup Group)> groupLinks, LoadingState firstScan)
     {
         list.Children.Clear();
         groupLinks.Clear();
         if (!model.Scan.HasScanned)
         {
             list.Children.Add(model.Scan.IsScanning
-                ? Ds.Card(Ds.Skeleton(5))
+                ? firstScan.Root
                 : Ds.Card(Ds.EmptyState(Icons.CleanUp, "Not scanned yet", "Scan to see what's safe to clean on this PC. Nothing changes until you review and confirm.", Ui.Button("Scan now", () => _ = model.Scan.ScanAsync(), accent: true))));
             return;
         }

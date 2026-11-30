@@ -42,7 +42,9 @@ internal static class HealthView
         }, "Health tabs");
         var body = new StackPanel { Spacing = Tokens.Space4 };
         var rows = new Dictionary<string, ListRow>(StringComparer.Ordinal);
-        StackPanel page = Ui.V(Tokens.Space4, Ds.PageHeader("Health", subtitle, refresh), tabs, body);
+        // Checking again with results on screen keeps them; a small ring after the subtitle says it is checking.
+        StackPanel subtitleLine = Ds.BusySubtitle(subtitle, out ProgressRing checking);
+        StackPanel page = Ui.V(Tokens.Space4, Ds.PageHeader("Health", subtitleLine, refresh), tabs, body);
 
         var panel = new SidePanel(Ds.PageScroll(page), (key, panelSubs) => HealthPanels.Build(model, key, panelSubs, window), "Health details")
         {
@@ -61,6 +63,7 @@ internal static class HealthView
         void Header()
         {
             subtitle.Text = vm.CheckedText;
+            Ui.Show(checking, vm.State == PlaceState.Loading && vm.Report is not null);
             for (int i = 0; i < tabs.Items.Count && i < vm.Tabs.Count; i++)
             {
                 HealthTab tab = vm.Tabs[i];
@@ -177,8 +180,8 @@ internal static class HealthView
                 body.Children.Add(Ds.Card(Ds.EmptyState(Icons.Shield, "Not checked yet", "DevSweep finds every Node, Python, Java and database on this PC and whether each is still supported, looks for files that look like secrets, and shows what's listening.",
                     Ui.Button("Check now", () => _ = vm.LoadAsync(), accent: true))));
                 return;
-            case PlaceState.Loading:
-                body.Children.Add(Ds.Card(Ds.Skeleton(6)));
+            case PlaceState.Loading when vm.Report is null:
+                body.Children.Add(new LoadingState("Checking your tools…", "Finding Node, Python, Java, .NET and databases, files that look like secrets, and what's listening.").Root);
                 return;
             case PlaceState.Failed:
                 body.Children.Add(Ds.Banner(BannerKind.Critical, vm.Error ?? "Something went wrong.", "Health couldn't finish", "Try again", () => _ = vm.LoadAsync()));

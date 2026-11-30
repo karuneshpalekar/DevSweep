@@ -201,11 +201,6 @@ internal static class Theme
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="VerticalAlignment" Value="Center" />
           </Style>
-          <Style x:Key="DsSkeleton" TargetType="Border">
-            <Setter Property="Background" Value="{ThemeResource ControlStrongFillColorDisabledBrush}" />
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="Height" Value="12" />
-          </Style>
           <Style x:Key="DsSegmentTrack" TargetType="Border">
             <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
             <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />

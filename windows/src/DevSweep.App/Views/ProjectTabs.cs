@@ -59,6 +59,7 @@ internal static class ProjectTabs
         var progress = new ProgressBar { IsIndeterminate = true, Visibility = Visibility.Collapsed };
         TextBlock status = Ui.Secondary(string.Empty);
         TextBlock summary = Ui.Secondary(string.Empty);
+        StackPanel summaryLine = Ds.BusySubtitle(summary, out ProgressRing measuring);
         var listHost = new Border();
         var noticeHost = new Border();
 
@@ -67,7 +68,7 @@ internal static class ProjectTabs
         page.Children.Add(noticeHost);
         page.Children.Add(progress);
         page.Children.Add(status);
-        page.Children.Add(summary);
+        page.Children.Add(summaryLine);
         page.Children.Add(listHost);
         page.Children.Add(Ui.Caption("Sizes are measured exactly. Only fully pushed projects with no uncommitted changes, stashes or other worktrees are safe to remove; they go to the Recycle Bin (or DevSweep's quarantine), are recorded in History, and download again into the same folder."));
 
@@ -89,12 +90,17 @@ internal static class ProjectTabs
             AutomationProperties.SetName(removeAll, (string)removeAll.Content);
             removeAll.IsEnabled = vm.BusyId is null;
             bool removing = vm.BusyId == "all";
-            Ui.Show(progress, removing || vm.IsMeasuringIdle);
+            Ui.Show(progress, removing);
             status.Text = vm.RemoveAllStatus;
             Ui.Show(status, vm.RemoveAllStatus.Length > 0);
+            // Measuring again keeps the list and puts a small ring after the summary; the first measurement shows the loading state.
+            Ui.Show(measuring, vm.IsMeasuringIdle && result is not null);
+            Ui.Show(summaryLine, result is not null || !vm.IsMeasuringIdle);
             if (result is null)
             {
-                listHost.Child = vm.IsMeasuringIdle ? Ds.Card(Ds.Skeleton(3)) : null;
+                listHost.Child = vm.IsMeasuringIdle
+                    ? new LoadingState("Measuring your idle projects…", "Each one is measured exactly and checked against GitHub.", minHeight: 240).Root
+                    : null;
                 return;
             }
 
