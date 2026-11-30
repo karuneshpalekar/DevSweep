@@ -150,6 +150,12 @@ public sealed record Project
     /// <summary>What removing it would lose; null when it is not on disk.</summary>
     public RemovalSafety? Safety { get; init; }
 
+    /// <summary>On disk, and the removal-safety check is still running (the list shows a small ring; never treated as safe).</summary>
+    public bool SafetyPending { get; init; }
+
+    /// <summary>On disk, and its size is still being measured.</summary>
+    public bool SizePending { get; init; }
+
     public DateTimeOffset? LastOpened { get; init; }
 
     /// <summary>The newest of the last commit, the last push on GitHub and git's own HEAD/index times.</summary>
@@ -206,7 +212,7 @@ public sealed record Project
 
             if (Safety is not { } s)
             {
-                return ("Not checked", StatusLevel.Attention);
+                return SafetyPending ? ("Checking…", StatusLevel.Info) : ("Not checked", StatusLevel.Attention);
             }
 
             if (s.State is SafetyState.Unknown or SafetyState.NotChecked)

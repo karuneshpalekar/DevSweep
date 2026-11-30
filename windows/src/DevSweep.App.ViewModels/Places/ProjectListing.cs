@@ -92,18 +92,21 @@ public static class ProjectListing
     }
 
     /// <summary>"8 on this PC · 2.94 GB" under the page title (WSL projects have no measured size and are left out of the total).</summary>
-    public static string Subtitle(IReadOnlyList<Project> projects, bool loaded, bool loading)
+    /// <remarks>While a refresh runs the list stays and the subtitle ends in "· Checking…" (or <paramref name="busy"/>, e.g. "Measuring sizes…").</remarks>
+    public static string Subtitle(IReadOnlyList<Project> projects, bool loaded, bool loading, string? busy = null)
     {
+        ArgumentNullException.ThrowIfNull(projects);
         if (!loaded)
         {
             return loading ? "Looking…" : "Not loaded yet";
         }
 
         List<Project> local = [.. projects.Where(p => p.OnDisk)];
-        string refreshing = loading ? " · refreshing" : string.Empty;
+        string refreshing = loading ? " · " + (busy ?? "Checking…") : string.Empty;
+        string atLeast = local.Exists(p => p.SizePending || (!p.LocalSizeComplete && !p.IsWsl)) ? "at least " : string.Empty;
         return local.Count == 0
             ? "No projects on this PC" + refreshing
-            : string.Create(CultureInfo.InvariantCulture, $"{local.Count} on this PC · {SizeText.Format(local.Sum(p => p.LocalSize))}") + refreshing;
+            : string.Create(CultureInfo.InvariantCulture, $"{local.Count} on this PC · {atLeast}{SizeText.Format(local.Sum(p => p.LocalSize))}") + refreshing;
     }
 
     /// <summary>"3d ago", "2mo ago": the short form the rows use.</summary>

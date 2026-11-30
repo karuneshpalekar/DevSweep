@@ -27,7 +27,9 @@ public sealed class ProjectStore
     public const int MaxActivity = 500;
 
     private readonly Lock _lock = new();
+    private readonly Lock _cacheLock = new();
     private ProjectsState _state = new();
+    private ProjectsCache? _cache;
 
     public ProjectStore(string? path = null)
     {
@@ -138,6 +140,78 @@ public sealed class ProjectStore
 
             return s with { Known = known };
         });
+    }
+
+    /// <summary><c>projects-cache.json</c> next to <see cref="FilePath"/>: the last list and the measured sizes.</summary>
+    public string CachePath => Path.Join(Path.GetDirectoryName(FilePath) ?? ".", "projects-cache.json");
+
+    /// <summary><c>projects-timings.log</c> next to <see cref="FilePath"/>: one line per refresh with how long each stage took.</summary>
+    public string TimingsPath => Path.Join(Path.GetDirectoryName(FilePath) ?? ".", "projects-timings.log");
+
+    /// <summary>The cache (read from disk once); empty when there is none or it can't be read.</summary>
+    public ProjectsCache Cache
+    {
+        get
+        {
+            lock (_cacheLock)
+            {
+                return _cache ??= ReadCache();
+            }
+        }
+    }
+
+    /// <summary>Applies a change to the cache and saves it. A cache that can't be written is only slower next time.</summary>
+    public ProjectsCache UpdateCache(Func<ProjectsCache, ProjectsCache> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        lock (_cacheLock)
+        {
+            _cache = change(_cache ?? ReadCache());
+            try
+            {
+                AtomicFile.Write(CachePath, JsonSerializer.SerializeToUtf8Bytes(_cache, ProjectsCacheJsonContext.Default.ProjectsCache));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Only a cache.
+            }
+
+            return _cache;
+        }
+    }
+
+    /// <summary>Adds a line to the timings log (the last 200 lines are kept).</summary>
+    public void LogTiming(string line)
+    {
+        lock (_cacheLock)
+        {
+            try
+            {
+                string text = string.Create(CultureInfo.InvariantCulture, $"{DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm:ss}Z {line}");
+                List<string> lines = File.Exists(TimingsPath) ? [.. File.ReadLines(TimingsPath).TakeLast(199)] : [];
+                lines.Add(text);
+                Directory.CreateDirectory(Path.GetDirectoryName(TimingsPath) ?? ".");
+                File.WriteAllLines(TimingsPath, lines);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Logging must never stop a refresh.
+            }
+        }
+    }
+
+    private ProjectsCache ReadCache()
+    {
+        try
+        {
+            return File.Exists(CachePath)
+                ? (JsonSerializer.Deserialize(File.ReadAllBytes(CachePath), ProjectsCacheJsonContext.Default.ProjectsCache) ?? new ProjectsCache()).Normalised()
+                : new ProjectsCache();
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return new ProjectsCache();
+        }
     }
 
     public KnownRepo? Known(string nameWithOwner)

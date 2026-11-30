@@ -403,6 +403,18 @@ public static class SampleData
     /// <summary>The Projects sample: every state the page shows (a safe repo, unpushed commits, no remote, GitHub only, OneDrive, LFS, WSL, another host).</summary>
     public static ProjectsSnapshot Projects { get; } = ProjectsWith(GitHubStatus.SignedIn);
 
+    /// <summary>
+    /// A refresh half way (P10): the clones are found, the first three are checked, the others still show a small ring, and two sizes are
+    /// still being measured.
+    /// </summary>
+    public static ProjectsSnapshot ProjectsPending { get; } = Projects with
+    {
+        Projects = [.. Projects.Projects.Select((p, i) => p.OnDisk && !p.IsWsl && i >= 3
+            ? p with { Safety = null, SafetyPending = true, SizePending = i % 3 == 0, LocalSize = i % 3 == 0 ? 0 : p.LocalSize }
+            : p)],
+        Timings = new ProjectsScanTimings { FirstRows = TimeSpan.FromMilliseconds(180), Repos = Projects.Projects.Count(p => p.OnDisk) },
+    };
+
     /// <summary>The same machine with GitHub not set up (the GitHub CLI missing, or no account signed in): every local clone is still listed.</summary>
     public static ProjectsSnapshot ProjectsWith(GitHubStatus status)
     {

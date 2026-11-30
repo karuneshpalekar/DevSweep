@@ -21,6 +21,12 @@ internal static class ProjectListTab
 {
     private const double RowHeight = 62;
 
+    /// <summary>How long typing in the search box pauses before the list is filtered.</summary>
+    public const int SearchDelayMs = 120;
+
+    /// <summary>The automation id of a row's small ring while its safety check is still running.</summary>
+    public const string PendingStatusId = "ProjectPendingStatus";
+
     private sealed record RowTag(ListRow Row, string Id);
 
     /// <summary>For tests and the screenshot tour: how many projects the list has and how many rows are built right now.</summary>
@@ -57,7 +63,17 @@ internal static class ProjectListTab
         var search = new TextBox { PlaceholderText = "Search projects", Width = 230, Padding = new Thickness(30, 5, 8, 6) };
         AutomationProperties.SetName(search, "Search projects");
         Ui.Tip(search, "Search by name, owner or description (Ctrl+F)");
-        search.TextChanged += (_, _) => vm.Search = search.Text;
+        // Typing filters after a short pause (120 ms), so a burst of keys filters once.
+        Microsoft.UI.Dispatching.DispatcherQueueTimer debounce = search.DispatcherQueue.CreateTimer();
+        debounce.Interval = TimeSpan.FromMilliseconds(SearchDelayMs);
+        debounce.IsRepeating = false;
+        debounce.Tick += (_, _) => vm.Search = search.Text;
+        subs.Add(debounce.Stop);
+        search.TextChanged += (_, _) =>
+        {
+            debounce.Stop();
+            debounce.Start();
+        };
         var focusSearch = new KeyboardAccelerator { Key = VirtualKey.F, Modifiers = VirtualKeyModifiers.Control };
         focusSearch.Invoked += (_, e) =>
         {
@@ -285,6 +301,15 @@ internal static class ProjectListTab
         {
             state = Ui.Button("Download", () => vm.OpenSheet(ProjectSheet.Clone, project), $"Download {project.NameWithOwner}");
         }
+        else if (project.SafetyPending && project.Safety is null && !project.IsWsl)
+        {
+            // Still being checked: a small ring, never a tag that could be read as an answer.
+            var pending = new Border { Child = Ds.Ring(LoadingState.Small), HorizontalAlignment = HorizontalAlignment.Right, Padding = new Thickness(0, 0, Tokens.Space3, 0) };
+            AutomationProperties.SetAutomationId(pending, PendingStatusId);
+            AutomationProperties.SetName(pending, "Checking whether it's safe to remove");
+            Ui.Tip(pending, "Checking whether everything in it is on the remote…");
+            state = pending;
+        }
         else
         {
             (string statusText, Tone tone, string tooltip) = ProjectsViewModel.Safety(project);
@@ -299,7 +324,9 @@ internal static class ProjectListTab
 
         // Size and when it was last used.
         string size = project.OnDisk
-            ? project.IsWsl ? string.Empty : (project.LocalSizeComplete ? string.Empty : "at least ") + SizeLabels.Size(project.LocalSize)
+            ? project.IsWsl ? string.Empty
+                : project.SizePending && project.LocalSize == 0 ? "measuring…"
+                : (project.LocalSizeComplete ? string.Empty : "at least ") + SizeLabels.Size(project.LocalSize)
             : project.RemoteKB > 0 ? SizeText.Format(project.RemoteKB * 1024) : string.Empty;
         TextBlock sizeText = Ui.Secondary(size);
         sizeText.TextAlignment = TextAlignment.Right;

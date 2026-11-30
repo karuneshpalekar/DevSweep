@@ -530,6 +530,7 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
     private async Task ProjectsTourAsync(string suffix)
     {
         await ProjectsLoadingAsync(suffix);
+        await ProjectsStagedAsync(suffix);
         ProjectsViewModel vm = model.Projects;
         vm.Tab = ProjectsTab.Projects;
         vm.Filter = ProjectFilter.All;
@@ -566,21 +567,21 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
         Microsoft.UI.Xaml.Controls.TextBox box = window.Find<Microsoft.UI.Xaml.Controls.TextBox>("Search projects") ?? throw new InvalidOperationException("projects: the search box is not on screen.");
         int all = vm.Visible.Count;
         box.Text = "PAY";
-        await window.WaitForRenderAsync();
+        await window.WaitForRenderAsync(ProjectListTab.SearchDelayMs + 250);
         Require(vm.Search == "PAY" && vm.Visible.Count == 1 && vm.Visible[0].NameWithOwner == "acme/payments", $"projects: typing PAY gave {vm.Visible.Count} projects (search '{vm.Search}')");
         Require(ProjectListTab.ListStats?.Invoke() is { Count: 1 }, "projects: the list on screen did not follow the search");
         await ShotAsync("projects-search", suffix);
         box.Text = "design";
-        await window.WaitForRenderAsync();
+        await window.WaitForRenderAsync(ProjectListTab.SearchDelayMs + 250);
         Require(vm.Visible.Count == 1 && vm.Visible[0].Name == "design-system", "projects: searching a description/name failed");
         box.Text = "storefront";
-        await window.WaitForRenderAsync();
+        await window.WaitForRenderAsync(ProjectListTab.SearchDelayMs + 250);
         Require(vm.Visible.Count == 1 && vm.Visible[0].Name == "web-shop", "projects: searching the description failed");
         box.Text = "zzz-nothing";
-        await window.WaitForRenderAsync();
+        await window.WaitForRenderAsync(ProjectListTab.SearchDelayMs + 250);
         await ShotAsync("projects-search-none", suffix);
         box.Text = string.Empty;
-        await window.WaitForRenderAsync();
+        await window.WaitForRenderAsync(ProjectListTab.SearchDelayMs + 250);
         Require(vm.Visible.Count == all, "projects: clearing the search did not bring everything back");
         Log.Write($"projects: search filters the list ({all} projects, PAY gives 1, nothing gives 0) through the search box");
 
@@ -723,6 +724,7 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
     private async Task ProjectsHighContrastAsync()
     {
         await ProjectsLoadingAsync("highcontrast");
+        await ProjectsStagedAsync("highcontrast");
         ProjectsViewModel vm = model.Projects;
         vm.Tab = ProjectsTab.Projects;
         vm.Filter = ProjectFilter.All;
