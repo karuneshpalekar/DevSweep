@@ -13,6 +13,9 @@ internal static class Icons
     public const string History = "";
     public const string Settings = "";
 
+    /// <summary>The title bar button that hides and shows the sidebar (GlobalNavigationButton).</summary>
+    public const string SidebarToggle = "\uE700";
+
     /// <summary>The navigation glyph for a place; <paramref name="fallback"/> when the id is not known.</summary>
     public static string ForPlace(string id, string fallback) => id switch
     {

@@ -57,6 +57,17 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
             Log.Write("sidepanel: FAILED " + ex.Message);
         }
 
+        try
+        {
+            await SidebarMotionAsync();
+            await NarrowSidebarAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            panelFailure ??= ex;
+            Log.Write("sidebar: FAILED " + ex.Message);
+        }
+
 
         // The title bar's theme button does the switching, exactly as a click does (System, Light, Dark, System).
         foreach ((AppearanceMode mode, string suffix) in new[] { (AppearanceMode.Light, "light"), (AppearanceMode.Dark, "dark") })
@@ -87,15 +98,21 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
         return _saved;
     }
 
-    /// <summary>Opens a place by selecting its navigation item (what a click does) and checks every place's item is on screen.</summary>
     /// <summary>
-    /// The open section's rows in the sidebar (the Mac's sidebar; on Windows a small group just under the places): Health shows
-    /// its tabs, picking one opens that tab, other sections show none.
+    /// The open section's rows in the sidebar, as on the Mac: Clean up's kinds directly under Clean up (shot "sidebar-cleanup"), then Health's
+    /// tabs directly under Health (between Health and History), the accent highlight on the current row, picking a row opens that tab,
+    /// other sections show none.
     /// </summary>
     private async Task SidebarSubRowsAsync(string suffix)
     {
         IReadOnlyList<string> cleanup = window.SubRowTags("cleanup");
+        IReadOnlyList<string> kinds = [.. SidebarSubRows.For(model, "cleanup").Select(r => r.Tag)];
         Log.Write($"sidebar: Clean up shows {cleanup.Count} rows ({string.Join(", ", cleanup)}); {window.DescribeRoom()}");
+        Require(kinds.Count > 1 && cleanup.SequenceEqual(kinds), $"sidebar: Clean up should show its kinds [{string.Join(", ", kinds)}] under it; it shows [{string.Join(", ", cleanup)}]");
+        RequireUnder("cleanup", cleanup);
+        RequireHighlight("cleanup");
+        await ShotAsync("sidebar-cleanup", suffix);
+
         await GoAsync("health");
         IReadOnlyList<string> shown = window.SubRowTags("health");
         IReadOnlyList<string> rows = [.. SidebarSubRows.For(model, "health").Select(r => r.Tag)];
@@ -115,6 +132,8 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
             throw new InvalidOperationException("Only the open section shows its rows in the sidebar.");
         }
 
+        RequireUnder("health", shown);
+        RequireHighlight("health");
         HealthTab before = model.Health.Tab;
         string place = SidebarSubRows.Open(model, rows[^1]);
         await window.WaitForRenderAsync();
@@ -123,10 +142,120 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
             throw new InvalidOperationException($"Picking {rows[^1]} in the sidebar did not open that tab.");
         }
 
+        Require(window.HighlightedSubRow("health") == rows[^1], $"sidebar: the quiet highlight is on '{window.HighlightedSubRow("health") ?? "no row"}', not on {rows[^1]}");
         await ShotAsync("sidebar-subrows", suffix);
-        Log.Write($"sidebar: picking {rows[^1]} opens its tab");
+        Log.Write($"sidebar: picking {rows[^1]} opens its tab and the quiet highlight moves to it");
         model.Health.Tab = before;
         await GoAsync("cleanup");
+    }
+
+    /// <summary>A section's sub-rows sit directly under its row (below its bottom, above the next place's top) and are indented.</summary>
+    private void RequireUnder(string placeId, IReadOnlyList<string> tags)
+    {
+        Windows.Foundation.Rect section = window.SidebarRowBounds(placeId) ?? throw new InvalidOperationException($"sidebar: {placeId} has no row on screen");
+        string? next = model.Places.SkipWhile(p => p.Id != placeId).Skip(1).Select(p => p.Id).FirstOrDefault();
+        double limit = next is not null && window.SidebarRowBounds(next) is { } below ? below.Top : double.MaxValue;
+        double indent = double.MaxValue;
+        foreach (string tag in tags)
+        {
+            Windows.Foundation.Rect row = window.SidebarRowBounds(tag) ?? throw new InvalidOperationException($"sidebar: {tag} is not on screen");
+            Require(row.Top >= section.Bottom - 0.5 && row.Bottom <= limit + 0.5, $"sidebar: {tag} is at y={row.Top:0}..{row.Bottom:0}, not between {placeId} (bottom {section.Bottom:0}) and {next} (top {limit:0})");
+            indent = Math.Min(indent, row.Left - section.Left);
+        }
+
+        Require(indent >= 8, $"sidebar: {placeId}'s rows are indented {indent:0} px, not about 12");
+        Log.Write($"sidebar: {placeId}'s {tags.Count} rows sit directly under it (y={section.Bottom:0} to {(limit == double.MaxValue ? "end" : limit.ToString("0", System.Globalization.CultureInfo.InvariantCulture))}), indented {indent:0} px");
+    }
+
+    /// <summary>The accent highlight has landed on the current place's row (and only there).</summary>
+    private void RequireHighlight(string placeId)
+        => Require(window.HighlightedPlace == placeId && window.IsSelected(placeId), $"sidebar: the accent is on '{window.HighlightedPlace ?? "no row"}', not on '{placeId}' ({window.DescribeSelection()})");
+
+    /// <summary>
+    /// The sidebar with motion on, as a person sees it: moving from Clean up to Health closes Clean up's kinds first, then the highlight
+    /// slides and Health's tabs open; picking another tab slides the quiet highlight. Everything must settle on the right rows.
+    /// </summary>
+    private async Task SidebarMotionAsync()
+    {
+        if (!model.Places.Any(p => p.Id == "health") || !model.Places.Any(p => p.Id == "cleanup"))
+        {
+            Log.Write("sidebar motion: Clean up or Health is off; skipped");
+            return;
+        }
+
+        await GoAsync("cleanup");
+        Require(window.SubRowTags("cleanup").Count > 1, "sidebar motion: Clean up's kinds are not open");
+        Motion.Force = true;
+        try
+        {
+            await window.SelectPlaceAsync("health");
+            Require(window.IsSelected("health"), "sidebar motion: Health is not the selected row right after the click");
+            await WaitForMotionAsync();
+            await window.WaitForRenderAsync();
+            RequireHighlight("health");
+            Require(window.SubRowTags("cleanup").Count == 0 && window.SubRowTags("health").Count > 1, $"sidebar motion: after the move Clean up shows [{string.Join(", ", window.SubRowTags("cleanup"))}] and Health [{string.Join(", ", window.SubRowTags("health"))}]");
+            RequireUnder("health", window.SubRowTags("health"));
+
+            HealthTab before = model.Health.Tab;
+            HealthTab other = model.Health.Tabs.First(t => t != before);
+            model.Health.Tab = other;
+            Require(Motion.RunningCount > 0, "sidebar motion: the sub-row highlight did not slide");
+            await WaitForMotionAsync();
+            Require(window.HighlightedSubRow("health") == "health:" + other, $"sidebar motion: the quiet highlight is on '{window.HighlightedSubRow("health") ?? "no row"}', not on health:{other}");
+            model.Health.Tab = before;
+            await WaitForMotionAsync();
+            await window.SelectPlaceAsync("home");
+            await WaitForMotionAsync();
+            RequireHighlight("home");
+            Log.Write("sidebar motion: ok, Clean up's rows closed, the highlight slid to Health, its tabs opened under it, the tab highlight slid, and back to Home");
+        }
+        finally
+        {
+            Motion.Force = null;
+        }
+
+        await GoAsync("home");
+    }
+
+    /// <summary>
+    /// A window under 800 px: the sidebar starts hidden, the title bar's toggle opens it over the page, and picking a place closes it. The
+    /// smallest window DevSweep allows is wider, so the tour lowers the minimum for this check only.
+    /// </summary>
+    private async Task NarrowSidebarAsync()
+    {
+        string[] ids = [.. model.Places.Select(p => p.Id)];
+        window.AllowSmallWindow(true);
+        try
+        {
+            window.ResizeTo(760, 680);
+            await window.WaitForRenderAsync();
+            if (!window.SidebarIsOverlay)
+            {
+                Log.Write($"sidebar: narrow: the window is {window.WindowSize.Width} x {window.WindowSize.Height} ({window.Root.ActualWidth:0} px of content), not narrow; the overlay was not checked");
+                return;
+            }
+
+            Require(!window.PaneOpen, "sidebar: on a narrow window the sidebar should start hidden");
+            await GoAsync("home");
+            await ShotAsync("sidebar-closed", "narrow");
+            window.ClickSidebarButton();
+            await window.WaitForRenderAsync();
+            Require(window.PaneOpen, "sidebar: the toggle did not open the sidebar over the page");
+            IReadOnlyList<string> problems = window.VerifyNavigation(ids);
+            Require(problems.Count == 0, "sidebar: over the page: " + string.Join("; ", problems));
+            await ShotAsync("sidebar-overlay", "narrow");
+            await window.SelectPlaceAsync("cleanup");
+            Require(!window.PaneOpen, "sidebar: picking a place should close the sidebar that is over the page");
+            Log.Write($"sidebar: narrow window ({window.Root.ActualWidth:0} px) ok: hidden at first, the toggle opens it over the page, picking a place closes it");
+        }
+        finally
+        {
+            window.AllowSmallWindow(false);
+            window.ResizeTo(1280, 840);
+            await window.WaitForRenderAsync();
+        }
+
+        await GoAsync("home");
     }
 
     private async Task GoAsync(string id)
@@ -136,6 +265,11 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
         if (problems.Count > 0)
         {
             throw new InvalidOperationException($"The navigation is wrong on {id}: " + string.Join("; ", problems));
+        }
+
+        if (window.PaneOpen && !Motion.Enabled)
+        {
+            RequireHighlight(id);
         }
     }
 

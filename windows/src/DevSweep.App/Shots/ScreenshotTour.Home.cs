@@ -46,15 +46,17 @@ internal sealed partial class ScreenshotTour
         RequireText(window.Find<Button>("Rescan"), "the refresh button");
         await ShotAsync("home-blocked", suffix);
 
-        // Wide layout (Since last week left, Needs attention right) and the compact sidebar.
-        window.SetPaneOpen(false);
+        // Wide layout (Since last week left, Needs attention right) with the sidebar hidden by the title bar's toggle.
+        window.ClickSidebarButton();
         await window.WaitForRenderAsync();
+        Require(!window.PaneOpen, "sidebar: the title bar's toggle did not hide the sidebar");
         await ShotAsync("home-wide", suffix);
         await GoAsync("cleanup");
         await ShotAsync("sidebar-compact", suffix);
         await GoAsync("home");
-        window.SetPaneOpen(true);
+        window.ClickSidebarButton();
         await window.WaitForRenderAsync();
+        Require(window.PaneOpen, "sidebar: the title bar's toggle did not show the sidebar again");
         Require(model.Sidebar.CountFor("cleanup").Length > 0 && model.Sidebar.Cards.Count is > 0 and <= SidebarViewModel.MaxCards, "sidebar: no size on Clean up or no attention cards");
         await ShotAsync("sidebar-wide", suffix);
 
