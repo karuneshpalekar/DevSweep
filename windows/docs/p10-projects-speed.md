@@ -61,11 +61,30 @@ Branch `windows-p10-projects-speed`. Spec: `p10-projects-speed-plan.md` (D1 cach
 
 ## Stage timings seen in CI
 
-(filled in below from the run)
+Accuracy test on the GitHub Windows runner (run 46423882082, 40 real clones, 3 with 4,000 extra files, no GitHub):
+
+| Refresh | First rows | Safety done | GitHub | Sizes done | Measured / from cache |
+|---|---|---|---|---|---|
+| First (nothing cached) | 0.01 s | 12.62 s | skipped | 12.71 s | 40 / 0 |
+| Second (nothing changed) | 0.01 s | 10.91 s | skipped | 10.92 s | 0 / 40 |
+| One folder changed | 0.01 s | 10.51 s | skipped | 10.51 s | 1 / 39 |
+
+Stage A reached the caller 48 ms after the start; the first folder walk began at 12.6 s, after every check. Before P10 the first row
+appeared only after all of it. The safety checks (about 8 git processes per clone, 4 to 8 clones at once on the runner's 4 cores) are
+now the slowest stage; they fill in row by row behind the list. The app shows the cached list before any of this starts.
 
 ## What the screenshots show
 
-(filled in below)
+Looked at `projects-cached-checking` and `projects-pending-status` in light, dark and high contrast (branch `windows-screenshots`,
+`windows-p10-projects-speed/`):
+
+- Cached: the full list with its status tags, sizes and ages, the filters and counts, and the subtitle "11 on this PC · 10.1 GB ·
+  Checking…" with a small ring after it. No loading state. (In light, the first-run question card is also above the list.)
+- Pending: the same rows, same order; web-shop, inventory-api, payments and the WSL row keep their tags; scratch-notes, some-lib and
+  landing-page show a small blue ring where the tag goes; landing-page's size reads "measuring…"; the subtitle says "at least 5.7 GB ·
+  Checking…". In high contrast the tags are outlined and the rings use the highlight colour.
+- The tour log: "the cached list stays on screen with '· Checking…'; 5 rows show a pending ring" (light; 7 in dark and high contrast,
+  where more rows fit), search through the box still filters with the 120 ms delay, and the contrast check: 0 offenders.
 
 ## Not verified
 

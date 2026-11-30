@@ -148,8 +148,8 @@ public sealed class StagedScanTests(ITestOutputHelper output) : IDisposable
         ProjectsSnapshot snapshot = await service.ScanAsync(new ProjectsScanOptions { ExtraRoots = [code], IncludeGitHub = false }, Ct);
         Assert.Contains(snapshot.Projects, p => p.LocalPath == gone);
 
-        // Gone behind DevSweep's back (File Explorer): the cached list must not show it on this PC.
-        Directory.Delete(gone, recursive: true);
+        // Moved away behind DevSweep's back (File Explorer): the cached list must not show it on this PC.
+        Directory.Move(gone, Path.Join(_git.Root, "moved-away"));
         ProjectsSnapshot cached = Service(new CountingMeasurer()).CachedSnapshot()!;
         Assert.NotNull(cached);
         Assert.Contains(cached.Projects, p => p.LocalPath == keep);
