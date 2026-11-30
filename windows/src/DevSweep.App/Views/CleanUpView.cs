@@ -80,6 +80,7 @@ internal static class CleanUpView
         });
         subs.On(vm, nameof(CleanUpViewModel.Inspected), () => panel.Select(vm.Inspected?.Id));
         subs.On(vm, nameof(CleanUpViewModel.SelectedCount), () => Ui.Show(bar, model.Scan.HasScanned && vm.All.Count > 0));
+        subs.On(model.Scan, null, () => Ui.Show(bar, model.Scan.HasScanned && vm.All.Count > 0));
         return panel.Root;
     }
 
