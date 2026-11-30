@@ -1,6 +1,6 @@
 # Plan: a Mac-like sidebar (P8) and proper loading states (P9)
 
-Status: **approved 2026-11-30: D1 custom Mac-style sidebar, D2 loading like the Mac, D3 sidebar toggle (recommended)**. From the user's report with a photo of 0.2.0 on their PC:
+Status: **P8 and P9 merged 2026-11-30.** Approved 2026-11-30: D1 custom Mac-style sidebar, D2 loading like the Mac, D3 sidebar toggle (recommended)**. From the user's report with a photo of 0.2.0 on their PC:
 "This sidebar is totally weird, nothing like Mac", "the loaders are ugly", "Clean up's loader shows a checklist;
 it should be a proper one".
 
