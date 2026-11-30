@@ -1,6 +1,6 @@
 # Plan: Projects as fast and responsive as the Mac (P10)
 
-Status: **approved 2026-11-30: D1 cache + staged, D2 sizes in the background (recommended)**. User report: "The project feature feels very slow and non
+Status: **merged 2026-11-30.** Approved: D1 cache + staged, D2 sizes in the background (recommended)**. User report: "The project feature feels very slow and non
 responsive compared to that of Mac."
 
 ## 1. Why it is slow today (from the code)
