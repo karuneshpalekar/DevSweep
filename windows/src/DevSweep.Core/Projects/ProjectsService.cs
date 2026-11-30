@@ -30,10 +30,25 @@ public sealed record ProjectsScanOptions
     /// <summary>Ask GitHub for each account's repositories (needs the accounts feature).</summary>
     public bool IncludeGitHub { get; init; } = true;
 
-    /// <summary>Clones inspected at once.</summary>
-    public int Parallelism { get; init; } = 4;
+    /// <summary>Clones checked at once (stage B).</summary>
+    public int Parallelism { get; init; } = Math.Clamp(Environment.ProcessorCount, 4, 8);
+
+    /// <summary>Measure the folders' sizes (stage D); without it, sizes come only from the cache.</summary>
+    public bool MeasureSizes { get; init; } = true;
+
+    /// <summary>Use sizes measured earlier when the folder has not changed.</summary>
+    public bool UseSizeCache { get; init; } = true;
+
+    /// <summary>The first measurement of a folder stops after this ("at least N").</summary>
+    public TimeSpan QuickSizeLimit { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>Folders that ran out of time are measured again with this limit, two at a time.</summary>
+    public TimeSpan FullSizeLimit { get; init; } = TimeSpan.FromSeconds(60);
 
     public IProgress<string>? Progress { get; init; }
+
+    /// <summary>A snapshot after each stage, and as rows fill in (P10: the list on screen is updated in place).</summary>
+    public IProgress<ProjectsScanUpdate>? Updates { get; init; }
 }
 
 /// <summary>Per-account numbers for the Accounts tab.</summary>
@@ -73,6 +88,9 @@ public sealed record ProjectsSnapshot
     public IReadOnlyDictionary<string, GitIdentity> Identities { get; init; } = new Dictionary<string, GitIdentity>();
 
     public TimeSpan Elapsed { get; init; }
+
+    /// <summary>How long each stage of the refresh took (null for a list read from the cache).</summary>
+    public ProjectsScanTimings? Timings { get; init; }
 
     public DateTimeOffset Date { get; init; }
 
@@ -166,98 +184,75 @@ public sealed class ProjectsService
         => [.. (options?.Roots ?? ProjectFinder.DefaultRoots(_environment, Store.State.ProjectRoots, Store.State.WorkspaceRoot ?? Path.Join(Profile, "Code")))
             .Concat(options?.ExtraRoots ?? []).Distinct(StringComparer.OrdinalIgnoreCase)];
 
-    public async Task<ProjectsSnapshot> ScanAsync(ProjectsScanOptions? options = null, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Refreshes the list in stages (P10): the clones on this PC first (no git, no walk), then each one's safety check in parallel
+    /// while GitHub is asked for every account, then the sizes that are not in the cache. <see cref="ProjectsScanOptions.Updates"/>
+    /// gets a snapshot after each stage; the returned snapshot is the finished one.
+    /// </summary>
+    public Task<ProjectsSnapshot> ScanAsync(ProjectsScanOptions? options = null, CancellationToken cancellationToken = default)
+        => new ProjectsScan(this, options ?? new ProjectsScanOptions()).RunAsync(cancellationToken);
+
+    /// <summary>
+    /// The list saved by the last refresh, to show the moment Projects opens; null when there is none. A project whose folder is gone
+    /// (removed here or elsewhere) is shown as removed, never as present.
+    /// </summary>
+    public ProjectsSnapshot? CachedSnapshot()
     {
-        options ??= new ProjectsScanOptions();
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        var messages = new List<string>();
-        IReadOnlyList<string> roots = Roots(options);
-        options.Progress?.Report("Looking for projects");
-        List<string> remembered = [.. Store.State.Known.Where(k => k.RemovedAt is null && k.LastPath is not null).Select(k => k.LastPath!).Concat(Store.State.DeepRepos)];
-        IReadOnlyList<WslDistro> distros = options.IncludeWsl && remembered.Exists(WslDiscovery.IsWslPath)
-            ? await WslDiscovery.ListAsync(Wsl, cancellationToken).ConfigureAwait(false)
-            : [];
-        var running = distros.Where(d => d.Running).Select(d => d.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        List<string> wslPaths = [.. remembered.Where(p => WslDiscovery.IsWslPath(p) && WslDiscovery.DistroOf(p) is { } d && running.Contains(d)).Distinct(StringComparer.OrdinalIgnoreCase)];
-        remembered.RemoveAll(WslDiscovery.IsWslPath);
-        FinderResult search = await Task.Run(() => ProjectFinder.Find(roots, remembered, cancellationToken: cancellationToken), cancellationToken).ConfigureAwait(false);
-        var inspector = new CloneInspector(Git, Measurer, RemoteUrls.SshAliasesFromProfile(Profile));
-        using var gate = new SemaphoreSlim(Math.Max(1, options.Parallelism));
-        LocalClone[] local = await Task.WhenAll(search.Repos.Select(async repo =>
+        ProjectsCache cache = Store.Cache;
+        if (!cache.HasList)
         {
-            await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-            try
-            {
-                options.Progress?.Report("Checking " + repo.Path);
-                return await inspector.InspectAsync(repo, cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                gate.Release();
-            }
-        })).ConfigureAwait(false);
-
-        local = [.. local, .. await Task.Run(() => WslClones(wslPaths), cancellationToken).ConfigureAwait(false)];
-        RememberClones(local.Where(c => !WslDiscovery.IsWslPath(c.Path)));
-        if (Git.Program is null)
-        {
-            messages.Add("git isn't installed, so projects could not be checked (Git for Windows: winget install Git.Git).");
+            return null;
         }
 
-        GitHubAccounts? accounts = null;
-        var remote = new List<RemoteRepo>();
-        if (Features.Accounts && options.IncludeGitHub)
-        {
-            options.Progress?.Report("Asking GitHub");
-            accounts = await GitHubCli.AccountsAsync(cancellationToken).ConfigureAwait(false);
-            if (accounts.Message is { } m)
-            {
-                messages.Add(m);
-            }
-
-            foreach (GitHubAccount account in accounts.Accounts)
-            {
-                (GitHubToken? token, string? error) = await GitHubCli.TokenAsync(account.Login, cancellationToken).ConfigureAwait(false);
-                if (token is null)
-                {
-                    messages.Add($"Couldn't list {account.Login}'s repositories: {error}");
-                    continue;
-                }
-
-                try
-                {
-                    remote.AddRange(await Api.ListReposAsync(token, cancellationToken).ConfigureAwait(false));
-                }
-                catch (GitHubApiException ex)
-                {
-                    messages.Add($"Couldn't list {account.Login}'s repositories: {ex.Message}");
-                }
-            }
-
-            IReadOnlyList<RemoteRepo> merged = GitHubApi.MergeAccounts(remote);
-            remote = [.. merged];
-            Store.Update(s => s with
-            {
-                Known = s.Known.Select(k => merged.FirstOrDefault(r => r.NameWithOwner.Equals(k.NameWithOwner, StringComparison.OrdinalIgnoreCase)) is { } r
-                    ? k with { Account = r.Account, IsPrivate = r.IsPrivate, RemoteKB = r.DiskUsageKB }
-                    : k).ToList(),
-            });
-        }
-
-        IReadOnlyList<Project> projects = ProjectMerger.Merge(local, remote, Store.State);
+        List<string> gone = [.. cache.Projects
+            .Where(p => p.LocalPath is { } path && !p.IsWsl && !path.StartsWith(@"\\", StringComparison.Ordinal)
+                && Detectors.FileProbe.Stat(Path.Join(path, ".git")) is null)
+            .Select(p => p.Id)];
+        IReadOnlyList<Project> projects = ProjectMerger.MarkRemoved(cache.Projects, gone);
         return new ProjectsSnapshot
         {
-            Projects = projects,
-            Accounts = accounts,
-            Search = search,
+            Projects = [.. projects.Select(p => p with { SafetyPending = false, SizePending = p.SizePending && p.LocalSize == 0 })],
+            Accounts = cache.Accounts,
+            Search = cache.Search ?? new FinderResult(),
             DeepSearch = Store.State.LastDeepSearch,
-            Wsl = distros,
-            Messages = messages,
+            Wsl = cache.Wsl,
             Features = Features,
             Identities = Store.State.Identities,
-            Elapsed = clock.Elapsed,
-            Date = DateTimeOffset.UtcNow,
+            Date = cache.Date,
         };
+    }
+
+    /// <summary>
+    /// Checks one folder again (after a download, a publish or a push): the clone on its own, joined with what GitHub said about it
+    /// (<paramref name="remote"/>, else what is remembered). Null when the folder is not a git repository. The cache is updated too.
+    /// </summary>
+    public async Task<Project?> InspectProjectAsync(string folder, RemoteRepo? remote = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(folder);
+        string path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        if (Detectors.FileProbe.Stat(Path.Join(path, ".git")) is not { } git)
+        {
+            return null;
+        }
+
+        var repo = new FoundRepo(path, git.IsCloudPlaceholder);
+        var inspector = new CloneInspector(Git, Measurer, RemoteUrls.SshAliasesFromProfile(Profile));
+        LocalClone clone = await inspector.CheckAsync(repo, inspector.Discover(repo), cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (clone.SizePending)
+        {
+            WalkResult size = await Task.Run(() => inspector.MeasureSize(path, TimeSpan.FromSeconds(5), cancellationToken), cancellationToken).ConfigureAwait(false);
+            clone = clone with { Size = size.Bytes, SizeComplete = size.Complete, SizePending = false };
+        }
+
+        RememberClones([clone]);
+        Project? project = ProjectMerger.Merge([clone], remote is null ? Array.Empty<RemoteRepo>() : [remote], Store.State)
+            .FirstOrDefault(p => string.Equals(p.LocalPath, path, StringComparison.OrdinalIgnoreCase));
+        if (project is not null)
+        {
+            Store.UpdateCache(c => c.HasList ? c with { Projects = [.. ProjectMerger.Upsert(c.Projects, project)] } : c);
+        }
+
+        return project;
     }
 
     /// <summary>
@@ -396,7 +391,23 @@ public sealed class ProjectsService
     {
         ArgumentNullException.ThrowIfNull(project);
         cleaner ??= DefaultCleaner(project.LocalPath);
-        return new ProjectRemover(Checker, cleaner, Store).RemoveAsync(project, acknowledgeLoss, cancellationToken);
+        return RemoveAndForgetAsync(project, cleaner, acknowledgeLoss, cancellationToken);
+    }
+
+    /// <summary>Removes, then marks the project removed in the cache at once, so the next time Projects opens it is not shown as present.</summary>
+    private async Task<RemoveResult> RemoveAndForgetAsync(Project project, Cleaner cleaner, bool acknowledgeLoss, CancellationToken cancellationToken)
+    {
+        RemoveResult result = await new ProjectRemover(Checker, cleaner, Store).RemoveAsync(project, acknowledgeLoss, cancellationToken).ConfigureAwait(false);
+        if (result.Succeeded)
+        {
+            Store.UpdateCache(c => c with
+            {
+                Projects = c.HasList ? [.. ProjectMerger.MarkRemoved(c.Projects, [project.Id])] : c.Projects,
+                Sizes = new Dictionary<string, CachedSize>(c.Sizes.Where(x => !string.Equals(x.Key, project.LocalPath, StringComparison.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase),
+            });
+        }
+
+        return result;
     }
 
     public Task<PublishPreview> PreviewPublishAsync(PublishRequest request, CancellationToken cancellationToken = default)
@@ -518,7 +529,7 @@ public sealed class ProjectsService
     /// WSL repositories are listed read-only: their <c>origin</c> is read from the repository's config file over the 9P share, and nothing else
     /// (no size, no git, no removal: Windows git on a Linux file system is unreliable and slow, and a stopped distribution must stay stopped).
     /// </summary>
-    private List<LocalClone> WslClones(IEnumerable<string> paths)
+    internal List<LocalClone> WslClones(IEnumerable<string> paths)
     {
         IReadOnlySet<string> aliases = RemoteUrls.SshAliasesFromProfile(Profile);
         var clones = new List<LocalClone>();
@@ -556,7 +567,7 @@ public sealed class ProjectsService
         return clones;
     }
 
-    private void RememberClones(IEnumerable<LocalClone> local)
+    internal void RememberClones(IEnumerable<LocalClone> local)
     {
         List<LocalClone> github = local.Where(c => c.Slug is not null).ToList();
         if (github.Count == 0)

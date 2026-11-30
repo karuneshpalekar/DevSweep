@@ -171,6 +171,23 @@ public sealed class SampleBackend : IDevSweepBackend, IHealthSource, IProjectsSo
     Task<ProjectsReport> IProjectsSource.LoadAsync(CancellationToken cancellationToken)
         => Task.FromResult(new ProjectsReport(SampleData.Projects, SampleData.Activity));
 
+    /// <summary>A folder checked again: the sample project that lives there, or a fresh safe clone of <paramref name="remote"/>.</summary>
+    Task<Project?> IProjectsSource.InspectAsync(string folder, RemoteRepo? remote, CancellationToken cancellationToken)
+    {
+        Project? known = SampleData.Projects.Projects.FirstOrDefault(p => string.Equals(p.LocalPath, folder, StringComparison.OrdinalIgnoreCase));
+        if (known is not null || remote is null)
+        {
+            return Task.FromResult(known);
+        }
+
+        return Task.FromResult<Project?>(DevSweep.Core.Projects.Discovery.ProjectMerger.FromRemote(remote) with
+        {
+            LocalPath = folder,
+            LocalSize = 12 * SampleData.MB,
+            Safety = new RemovalSafety { State = SafetyState.Safe, Path = folder, Inspected = true, HasRemote = true, CheckedAt = SampleData.Now },
+        });
+    }
+
     Task<IdleCleanupResult> IProjectsSource.IdleAsync(ProjectsSnapshot snapshot, int days, CancellationToken cancellationToken)
         => Task.FromResult(IdleCleanup.List(snapshot.Projects, days, SampleData.Now));
 

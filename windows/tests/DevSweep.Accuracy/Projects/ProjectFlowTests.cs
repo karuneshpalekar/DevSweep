@@ -204,9 +204,9 @@ public sealed class ProjectFlowTests(ITestOutputHelper output) : IDisposable
             FinderResult found = ProjectFinder.Find([root.Root], cancellationToken: Ct);
             FoundRepo repoFound = Assert.Single(found.Repos);
             LocalClone clone = await new CloneInspector(GitCli.Default).InspectAsync(repoFound, cancellationToken: Ct);
-            output.WriteLine($"{clone.Safety.State}: {clone.Safety.Headline}; size {clone.Size}");
-            Assert.Equal(SafetyState.NotChecked, clone.Safety.State);
-            Assert.StartsWith("In OneDrive, not checked", clone.Safety.Headline, StringComparison.Ordinal);
+            output.WriteLine($"{clone.Safety!.State}: {clone.Safety.Headline}; size {clone.Size}");
+            Assert.Equal(SafetyState.NotChecked, clone.Safety!.State);
+            Assert.StartsWith("In OneDrive, not checked", clone.Safety!.Headline, StringComparison.Ordinal);
             Assert.True(clone.InCloudFolder);
             Assert.Equal(0, root.FetchDataRequests);
             Assert.Equal(0, CloudSyncRoot.GetInfo(Path.Join(repo, "big-asset.bin")).OnDiskDataSize);

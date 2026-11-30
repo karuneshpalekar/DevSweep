@@ -64,6 +64,11 @@ internal static class ProjectsCommand
 
         Console.Out.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"{snapshot.Projects.Count} projects ({snapshot.Projects.Count(p => p.OnDisk)} on this PC) in {snapshot.Elapsed.TotalSeconds:0.0} s; searched {string.Join(", ", snapshot.Search.Searched)}"));
+        if (snapshot.Timings is { } timings)
+        {
+            Console.Out.WriteLine("stages: " + timings.Line);
+        }
+
         foreach (Project p in snapshot.Projects)
         {
             Console.Out.WriteLine(string.Create(CultureInfo.InvariantCulture,

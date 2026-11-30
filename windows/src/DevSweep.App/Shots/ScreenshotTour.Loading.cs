@@ -3,6 +3,7 @@ using DevSweep.App.Toolkit;
 using DevSweep.App.ViewModels;
 using DevSweep.App.ViewModels.Places;
 using DevSweep.App.ViewModels.Sample;
+using DevSweep.App.Views;
 using DevSweep.Core.Scanning;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -125,6 +126,54 @@ internal sealed partial class ScreenshotTour
         await window.WaitForRenderAsync();
         Log.Write($"loading: Projects checked in {suffix} (one loading state while looking for the first time)");
     }
+
+    /// <summary>
+    /// P10: Projects opening with the list saved last time while it checks again (the list stays, the subtitle ends in "· Checking…" with a
+    /// small ring, no loading state), then half way through a refresh: rows still being checked show a small ring instead of a status tag.
+    /// </summary>
+    private async Task ProjectsStagedAsync(string suffix)
+    {
+        ProjectsViewModel vm = model.Projects;
+        await GoAsync("projects");
+        vm.Tab = ProjectsTab.Projects;
+        vm.Filter = ProjectFilter.All;
+        vm.Search = string.Empty;
+        vm.AccountFilter = null;
+        vm.SelectedId = null;
+        vm.Dismiss();
+        vm.CloseSheet();
+
+        vm.Report = new ProjectsReport(SampleData.Projects, SampleData.Activity);
+        vm.ShowingCached = true;
+        vm.State = PlaceState.Loading;
+        vm.Refreshing = ProjectsRefresh.Checking;
+        await window.WaitForRenderAsync();
+        Require(LoadingStatesOnScreen().Count == 0, "projects: the cached list was replaced by a loading state while checking");
+        Require(vm.Subtitle.EndsWith(" · Checking…", StringComparison.Ordinal), $"projects: the subtitle while checking is '{vm.Subtitle}'");
+        Require(TextsOnScreen().Contains(vm.Subtitle), "projects: the '· Checking…' subtitle is not on screen");
+        Require(ProjectListTab.ListStats?.Invoke() is { Count: > 0, Realized: > 0 }, "projects: the cached list is not on screen while checking");
+        Require(PendingRingsOnScreen() == 0, "projects: the cached list shows pending rings");
+        await ShotAsync("projects-cached-checking", suffix);
+
+        vm.Report = new ProjectsReport(SampleData.ProjectsPending, SampleData.Activity);
+        vm.ShowingCached = false;
+        await window.WaitForRenderAsync();
+        int pending = SampleData.ProjectsPending.Projects.Count(p => p.SafetyPending);
+        int rings = PendingRingsOnScreen();
+        Require(rings > 0 && rings <= pending, $"projects: {rings} rows show a pending ring, {pending} are pending");
+        Require(ProjectListTab.ListStats?.Invoke() is { } stats && stats.Count == SampleData.ProjectsPending.Projects.Count, "projects: the list changed size while rows were pending");
+        await ShotAsync("projects-pending-status", suffix);
+        Log.Write($"projects staged: the cached list stays on screen with '· Checking…'; {rings} rows show a pending ring ({suffix})");
+
+        vm.Report = new ProjectsReport(SampleData.Projects, SampleData.Activity);
+        vm.Refreshing = ProjectsRefresh.None;
+        vm.State = PlaceState.Ready;
+        await window.WaitForRenderAsync();
+    }
+
+    /// <summary>Rows whose safety check is still running (a small ring in place of the status tag).</summary>
+    private int PendingRingsOnScreen()
+        => Visible(window.Root).Count(e => e is FrameworkElement f && AutomationProperties.GetAutomationId(f) == ProjectListTab.PendingStatusId);
 
     /// <summary>Two checks running: "Checking 22 of 60 · Large files in Downloads, Docker images".</summary>
     private static void FeedChecks(ScanViewModel scan)

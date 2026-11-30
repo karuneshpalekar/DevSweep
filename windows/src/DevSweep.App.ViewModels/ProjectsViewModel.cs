@@ -35,6 +35,18 @@ public enum ProjectSheet
     AddAccount,
 }
 
+/// <summary>What a refresh with a list on screen is doing (the small ring after the subtitle).</summary>
+public enum ProjectsRefresh
+{
+    None,
+
+    /// <summary>Looking for clones, checking each one and asking GitHub.</summary>
+    Checking,
+
+    /// <summary>Everything is checked; sizes are still being measured.</summary>
+    Measuring,
+}
+
 /// <summary>"Find all repos on this PC": not run, asking first, running, or finished.</summary>
 public enum DeepSearchState
 {
@@ -52,13 +64,33 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
 {
     public static readonly IReadOnlyList<(int Days, string Title)> IdleChoices = [(7, "1 week"), (14, "2 weeks"), (21, "3 weeks"), (30, "1 month"), (60, "2 months"), (90, "3 months")];
 
+    private readonly HashSet<string> _removedDuringRefresh = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Project> _changedDuringRefresh = new(StringComparer.OrdinalIgnoreCase);
     private Action? _cancelDeep;
+    private IReadOnlyList<Project>? _visible;
+    private bool _loading;
+    private bool _refreshQueued;
+    private int _generation;
 
     [ObservableProperty]
     public partial PlaceState State { get; set; } = source is null ? PlaceState.Unavailable : PlaceState.NotChecked;
 
     [ObservableProperty]
     public partial ProjectsTab Tab { get; set; }
+
+    /// <summary>What the refresh running with a list on screen is doing; None when nothing runs.</summary>
+    [ObservableProperty]
+    public partial ProjectsRefresh Refreshing { get; set; }
+
+    /// <summary>True while the list on screen is the one saved last time and has not been checked again yet.</summary>
+    [ObservableProperty]
+    public partial bool ShowingCached { get; set; }
+
+    /// <summary>How many refreshes ran (each one checks every project; actions update one row and do not count).</summary>
+    public int LoadCount { get; private set; }
+
+    /// <summary>Whether a refresh is running (another one asked now is queued, never run at the same time).</summary>
+    public bool IsLoading => _loading;
 
     [ObservableProperty]
     public partial ProjectsReport? Report { get; set; }
@@ -172,7 +204,7 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
     public IReadOnlyList<Project> All => Report?.Snapshot.Projects ?? [];
 
     /// <summary>What the list shows now: the Show filter, the account filter and the search applied, in order.</summary>
-    public IReadOnlyList<Project> Visible => ProjectListing.Apply(All, Filter, AccountFilter, Search);
+    public IReadOnlyList<Project> Visible => _visible ??= ProjectListing.Apply(All, Filter, AccountFilter, Search);
 
     public string FilterLabel(ProjectFilter filter) => ProjectListing.Label(All, filter);
 
@@ -181,7 +213,8 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
 
     public bool ShowAccountFilter => Accounts.Count > 1;
 
-    public string Subtitle => ProjectListing.Subtitle(All, Report is not null, State == PlaceState.Loading);
+    public string Subtitle => ProjectListing.Subtitle(All, Report is not null, State == PlaceState.Loading || Refreshing != ProjectsRefresh.None,
+        Refreshing == ProjectsRefresh.Measuring ? "Measuring sizes…" : null);
 
     public GitHubSetup Setup => Report is null ? GitHubSetup.Off : ProjectListing.Setup(Report.Snapshot, source?.Features.Accounts == true);
 
@@ -276,12 +309,15 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
 
     partial void OnStateChanged(PlaceState value) => OnPropertyChanged(nameof(Subtitle));
 
+    partial void OnRefreshingChanged(ProjectsRefresh value) => OnPropertyChanged(nameof(Subtitle));
+
     partial void OnSelectedIdChanged(string? value) => OnPropertyChanged(nameof(Selected));
 
     partial void OnDeepStateChanged(DeepSearchState value) => OnPropertyChanged(nameof(NeedsDeepSearchConsent));
 
     private void ListChanged()
     {
+        _visible = null;
         OnPropertyChanged(nameof(All));
         OnPropertyChanged(nameof(Visible));
         OnPropertyChanged(nameof(Subtitle));
@@ -304,30 +340,209 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
 
     partial void OnIsMeasuringIdleChanged(bool value) => OnPropertyChanged(nameof(IdleSummary));
 
+    /// <summary>
+    /// Refreshes the list (P10, like the Mac and faster on every open after the first): the list saved last time shows at once with
+    /// "Checking…", then each stage of the refresh updates the rows in place (found, checked, GitHub, sizes). The list is never replaced
+    /// by a loading state while a refresh runs. A refresh asked for while one runs is queued and runs after it, never at the same time.
+    /// </summary>
     [RelayCommand]
     public async Task LoadAsync()
     {
-        if (source is null || State == PlaceState.Loading)
+        if (source is null)
         {
             return;
         }
 
+        if (_loading)
+        {
+            _refreshQueued = true;
+            return;
+        }
+
+        _loading = true;
+        _removedDuringRefresh.Clear();
+        _changedDuringRefresh.Clear();
+        int generation = ++_generation;
+        LoadCount++;
         if (!Tabs.Contains(Tab))
         {
             Tab = ProjectsTab.Projects;
         }
 
-        State = PlaceState.Loading;
         try
         {
-            Report = await source.LoadAsync(CancellationToken.None);
+            if (Report is null)
+            {
+                try
+                {
+                    if (await source.CachedAsync(CancellationToken.None) is { } cached && Report is null)
+                    {
+                        Report = cached;
+                        ShowingCached = true;
+                        _ = RefreshIdleAsync();
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+                {
+                    // No cached list: the loading state shows until the clones are found.
+                }
+            }
+
+            State = PlaceState.Loading;
+            Refreshing = ProjectsRefresh.Checking;
+            var sink = new UpdateSink(this, generation);
+            ProjectsReport report = await source.LoadAsync(sink, CancellationToken.None);
+            sink.Close();
+            Apply(report.Snapshot, report.Activity);
+            ShowingCached = false;
             State = PlaceState.Ready;
+            Refreshing = ProjectsRefresh.None;
             await RefreshIdleAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or TimeoutException or HttpRequestException)
         {
             Error = ex.Message;
-            State = PlaceState.Failed;
+            if (Report is null)
+            {
+                State = PlaceState.Failed;
+            }
+            else
+            {
+                // Keep what is on screen and say what went wrong.
+                State = PlaceState.Ready;
+                Notice = new Notice(NoticeKind.Error, "Couldn't check your projects again: " + ex.Message);
+            }
+        }
+        finally
+        {
+            Refreshing = ProjectsRefresh.None;
+            _loading = false;
+            if (_refreshQueued)
+            {
+                _refreshQueued = false;
+                _ = LoadAsync();
+            }
+        }
+    }
+
+    /// <summary>A stage of the running refresh finished: its snapshot replaces the list, rows keep their place, actions taken meanwhile stay applied.</summary>
+    private void OnScanUpdate(ProjectsScanUpdate update, int generation)
+    {
+        if (generation != _generation || !_loading)
+        {
+            return;
+        }
+
+        Apply(update.Snapshot, Report?.Activity ?? []);
+        if (update.Stage != ProjectsScanStage.Discovered)
+        {
+            ShowingCached = false;
+        }
+
+        if (State != PlaceState.Loading)
+        {
+            State = PlaceState.Loading;
+        }
+
+        Refreshing = update.Snapshot.Timings is { Checked: true } ? ProjectsRefresh.Measuring : ProjectsRefresh.Checking;
+    }
+
+    private void Apply(ProjectsSnapshot snapshot, IReadOnlyList<ActivityEntry> activity)
+    {
+        IReadOnlyList<Project> projects = ProjectMerger.MarkRemoved(snapshot.Projects, _removedDuringRefresh);
+        foreach (Project changed in _changedDuringRefresh.Values)
+        {
+            projects = ProjectMerger.Upsert(projects, changed);
+        }
+
+        Report = new ProjectsReport(snapshot with { Projects = projects }, activity);
+    }
+
+    /// <summary>Applies the refresh's updates on the thread the refresh was started from, in order; nothing after the refresh ended.</summary>
+    private sealed class UpdateSink(ProjectsViewModel owner, int generation) : IProgress<ProjectsScanUpdate>
+    {
+        private readonly SynchronizationContext? _context = SynchronizationContext.Current;
+        private volatile bool _closed;
+
+        public void Close() => _closed = true;
+
+        public void Report(ProjectsScanUpdate value)
+        {
+            if (_context is null)
+            {
+                Deliver(value);
+            }
+            else
+            {
+                _context.Post(_ => Deliver(value), null);
+            }
+        }
+
+        private void Deliver(ProjectsScanUpdate value)
+        {
+            if (!_closed)
+            {
+                owner.OnScanUpdate(value, generation);
+            }
+        }
+    }
+
+    /// <summary>Takes projects off this PC in the list at once (the Mac <c>markRemoved</c>); a running refresh keeps them off.</summary>
+    private void MarkRemovedHere(List<string> ids)
+    {
+        if (ids.Count == 0 || Report is not { } report)
+        {
+            return;
+        }
+
+        if (_loading)
+        {
+            _removedDuringRefresh.UnionWith(ids);
+            foreach (string id in ids)
+            {
+                _changedDuringRefresh.Remove(id);
+            }
+        }
+
+        Report = report with { Snapshot = report.Snapshot with { Projects = ProjectMerger.MarkRemoved(report.Snapshot.Projects, ids) }, Activity = source?.Activity() ?? report.Activity };
+    }
+
+    /// <summary>Puts one re-checked project into the list (after a download, publish, push or fetch); a running refresh keeps it.</summary>
+    private void UpsertHere(Project project)
+    {
+        if (Report is not { } report)
+        {
+            return;
+        }
+
+        if (_loading)
+        {
+            _removedDuringRefresh.Remove(project.Id);
+            _changedDuringRefresh[project.Id] = project;
+        }
+
+        Report = report with { Snapshot = report.Snapshot with { Projects = ProjectMerger.Upsert(report.Snapshot.Projects, project) }, Activity = source?.Activity() ?? report.Activity };
+    }
+
+    /// <summary>Checks one project's folder again and updates only its row.</summary>
+    public async Task RecheckAsync(string folder, RemoteRepo? remote = null)
+    {
+        if (source is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (await source.InspectAsync(folder, remote, CancellationToken.None) is { } fresh)
+            {
+                UpsertHere(fresh);
+                await RefreshIdleAsync();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or TimeoutException)
+        {
+            Notice = new Notice(NoticeKind.Error, "Couldn't check it again: " + ex.Message);
         }
     }
 
@@ -353,13 +568,6 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
         }
     }
 
-    /// <summary>Reloads after an action and keeps the activity trail current.</summary>
-    private async Task ReloadAsync()
-    {
-        State = PlaceState.Ready;
-        await LoadAsync();
-    }
-
     // ---- Words for the rows and the panel ------------------------------------------------------------------------------------------
 
     /// <summary>"Unknown" and "not checked" are never safe.</summary>
@@ -378,7 +586,9 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
 
         if (project.Safety is not { } s)
         {
-            return ("Not checked", Tone.Caution, "Not checked yet, so not safe to remove.");
+            return project.SafetyPending
+                ? ("Checking…", Tone.Neutral, "Checking whether everything in it is on the remote.")
+                : ("Not checked", Tone.Caution, "Not checked yet, so not safe to remove.");
         }
 
         return s.State switch
@@ -511,7 +721,7 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
         {
             if (Idle is not { } idle)
             {
-                return IsMeasuringIdle ? "Measuring exactly…" : string.Empty;
+                return IsMeasuringIdle ? "Measuring…" : string.Empty;
             }
 
             string span = IdleChoices.FirstOrDefault(c => c.Days == idle.Days).Title ?? idle.Days + " days";
@@ -524,7 +734,46 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
 
     public void Dismiss() => Notice = null;
 
-    public void Push(Project project) => Run(() => source?.Push(project, Report?.Snapshot.Accounts), "Opened a window that pushes " + project.Name + ". Press Enter there to start.");
+    public void Push(Project project)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        Run(() => source?.Push(project, Report?.Snapshot.Accounts), "Opened a window that pushes " + project.Name + ". Press Enter there to start.");
+        if (source is not null && project.LocalPath is { } folder && Notice?.Kind == NoticeKind.Info)
+        {
+            _ = WatchPushAsync(project.Id, folder);
+        }
+    }
+
+    /// <summary>After Push opens its window: checks that one repo every few seconds (for up to 3 minutes) and updates its row once the commits are on the remote.</summary>
+    private async Task WatchPushAsync(string id, string folder)
+    {
+        for (int i = 0; i < 45 && source is not null; i++)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(4));
+            if (All.FirstOrDefault(p => p.Id == id) is not { OnDisk: true } project)
+            {
+                return;
+            }
+
+            try
+            {
+                RemovalSafety safety = await source.CheckAsync(project, false, CancellationToken.None);
+                if (safety.UnpushedCommits != (project.Safety?.UnpushedCommits ?? -1) || safety.State != project.Safety?.State)
+                {
+                    UpsertHere(project with { Safety = safety, SafetyPending = false });
+                }
+
+                if (safety.UnpushedCommits == 0)
+                {
+                    return;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or TimeoutException)
+            {
+                return;
+            }
+        }
+    }
 
     public void SignIn() => Run(() => source?.SignIn(Report?.Snapshot.Accounts?.Active?.Login), "Opened GitHub's sign-in in a window. When you're done, press Refresh.");
 
@@ -587,9 +836,12 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
         try
         {
             RemovalSafety safety = await source.CheckAsync(project, fetch: true, CancellationToken.None);
-            ReplaceProject(project.Id, p => p with { Safety = safety });
+            if (All.FirstOrDefault(p => p.Id == project.Id) is { } current)
+            {
+                UpsertHere(current with { Safety = safety, SafetyPending = false });
+            }
+
             Notice = new Notice(NoticeKind.Info, $"Compared {project.Name} with GitHub just now.");
-            Refresh();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or TimeoutException)
         {
@@ -614,13 +866,21 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
         {
             RemoveResult result = await source.RemoveAsync(project, acknowledgeLoss, CancellationToken.None);
             Notice = new Notice(result.Succeeded ? NoticeKind.Success : NoticeKind.Warning,
-                result.Succeeded ? $"Removed {project.Name} from this PC. It's in History, and it stays in this list with Download." : result.Message);
-            if (result.Succeeded && SelectedId == project.Id)
+                !result.Succeeded ? result.Message
+                : project.OnGitHub ? $"Removed {project.Name} from this PC. It's in History, and it stays in this list with Download."
+                : $"Removed {project.Name} from this PC. It's in History, where you can restore it.");
+            if (result.Succeeded)
             {
-                SelectedId = null;
+                if (SelectedId == project.Id)
+                {
+                    SelectedId = null;
+                }
+
+                // The row changes the moment the folder has moved; nothing else is checked again.
+                MarkRemovedHere([project.Id]);
+                await RefreshIdleAsync();
             }
 
-            await ReloadAsync();
             return result.Succeeded;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -646,6 +906,7 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
 
         List<Project> safe = [.. idle.Safe.Select(i => i.Project)];
         BusyId = "all";
+        var removed = new List<string>();
         int done = 0, failed = 0;
         long freed = 0;
         try
@@ -659,6 +920,7 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
                     if (result.Succeeded)
                     {
                         done++;
+                        removed.Add(project.Id);
                         freed += result.Outcome?.Freed ?? project.LocalSize;
                     }
                     else
@@ -679,7 +941,8 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
         {
             BusyId = null;
             RemoveAllStatus = string.Empty;
-            await ReloadAsync();
+            MarkRemovedHere(removed);
+            await RefreshIdleAsync();
         }
     }
 
@@ -698,7 +961,10 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
             if (result.Succeeded)
             {
                 Notice = new Notice(NoticeKind.Success, $"Downloaded {project.Name}" + (result.Path is { } p ? $" into {p}." : "."));
-                await ReloadAsync();
+                if (result.Path is { } folder)
+                {
+                    await RecheckAsync(folder);
+                }
             }
 
             return result;
@@ -726,7 +992,12 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
             if (result.Succeeded)
             {
                 Notice = new Notice(NoticeKind.Success, $"Published {request.Name} to GitHub.");
-                await ReloadAsync();
+                string? before = SelectedId;
+                await RecheckAsync(request.Folder, result.Repo);
+                if (before is not null && Selected is null && All.FirstOrDefault(p => string.Equals(p.LocalPath, request.Folder, StringComparison.OrdinalIgnoreCase)) is { } now)
+                {
+                    SelectedId = now.Id;
+                }
             }
 
             return result;
@@ -754,7 +1025,7 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
             {
                 Notice = new Notice(NoticeKind.Success, $"Added {repo.NameWithOwner}. It's listed under On GitHub, ready to download.");
                 Filter = ProjectFilter.All;
-                await ReloadAsync();
+                UpsertHere(ProjectMerger.FromRemote(repo));
             }
 
             return (repo, error);
@@ -852,7 +1123,7 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
             DeepState = DeepSearchState.Done;
         }
 
-        await ReloadAsync();
+        await LoadAsync();
     }
 
     public void CancelDeepSearch() => _cancelDeep?.Invoke();
@@ -871,16 +1142,6 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
         }
 
         return text;
-    }
-
-    private void ReplaceProject(string id, Func<Project, Project> change)
-    {
-        if (Report is not { } report)
-        {
-            return;
-        }
-
-        Report = report with { Snapshot = report.Snapshot with { Projects = [.. report.Snapshot.Projects.Select(p => p.Id == id ? change(p) : p)] } };
     }
 
     /// <summary>Tells the page the list may have changed (after an action that changed one project).</summary>

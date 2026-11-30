@@ -35,7 +35,7 @@ internal static class ProjectsView
             }
         };
 
-        // Refreshing with projects on screen keeps them; a small ring after the subtitle ("· refreshing") says it is looking again.
+        // Refreshing with projects on screen keeps them (the list saved last time shows at once); a small ring after "· Checking…" says it is looking again.
         StackPanel subtitleLine = Ds.BusySubtitle(subtitle, out ProgressRing refreshing);
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -68,7 +68,7 @@ internal static class ProjectsView
             }
 
             subtitle.Text = vm.Subtitle;
-            Ui.Show(refreshing, vm.State == PlaceState.Loading && vm.Report is not null);
+            Ui.Show(refreshing, (vm.State == PlaceState.Loading || vm.Refreshing != ProjectsRefresh.None) && vm.Report is not null);
             Ui.Show(tabs, vm.State != PlaceState.Unavailable);
             Ui.Show(refresh, vm.State is PlaceState.Ready or PlaceState.Failed || (vm.State == PlaceState.Loading && vm.Report is not null));
 

@@ -104,6 +104,97 @@ public static class ProjectMerger
     }
 
     /// <summary>
+    /// Takes projects off this PC in the list straight away (the Mac <c>markRemoved</c>): a repository on GitHub stays, with no folder
+    /// (so it shows Download); a folder that was only on this PC leaves the list.
+    /// </summary>
+    public static IReadOnlyList<Project> MarkRemoved(IReadOnlyList<Project> projects, IEnumerable<string> ids)
+    {
+        ArgumentNullException.ThrowIfNull(projects);
+        ArgumentNullException.ThrowIfNull(ids);
+        var gone = new HashSet<string>(ids, StringComparer.OrdinalIgnoreCase);
+        if (gone.Count == 0)
+        {
+            return projects;
+        }
+
+        return [.. projects
+            .Where(p => !gone.Contains(p.Id) || p.OnGitHub)
+            .Select(p => gone.Contains(p.Id)
+                ? p with { LocalPath = null, LocalSize = 0, LocalSizeComplete = true, Safety = null, SafetyPending = false, SizePending = false, InCloudFolder = false, OriginUrl = null }
+                : p)];
+    }
+
+    /// <summary>
+    /// Puts one re-checked project into the list without touching the others: a clone (after a download, publish or push) replaces
+    /// the row with its id, keeping what GitHub said about it, and any other row for the same folder (a folder that was "only on this
+    /// PC" and is now published); a repository only on GitHub (added by URL) adds a row or fills in the GitHub side of an existing one.
+    /// </summary>
+    public static IReadOnlyList<Project> Upsert(IReadOnlyList<Project> projects, Project fresh)
+    {
+        ArgumentNullException.ThrowIfNull(projects);
+        ArgumentNullException.ThrowIfNull(fresh);
+        List<Project> list = [.. projects.Where(p => p.Id.Equals(fresh.Id, StringComparison.OrdinalIgnoreCase)
+            || !(fresh.OnDisk && p.OnDisk && string.Equals(p.LocalPath, fresh.LocalPath, StringComparison.OrdinalIgnoreCase)))];
+        int i = list.FindIndex(p => p.Id.Equals(fresh.Id, StringComparison.OrdinalIgnoreCase));
+        if (i < 0)
+        {
+            list.Add(fresh);
+            return list;
+        }
+
+        Project old = list[i];
+        list[i] = fresh.OnDisk
+            ? old with
+            {
+                LocalPath = fresh.LocalPath,
+                LocalSize = fresh.LocalSize,
+                LocalSizeComplete = fresh.LocalSizeComplete,
+                Safety = fresh.Safety,
+                SafetyPending = fresh.SafetyPending,
+                SizePending = fresh.SizePending,
+                InCloudFolder = fresh.InCloudFolder,
+                OriginUrl = fresh.OriginUrl,
+                LastActivity = Newest(old.LastActivity, fresh.LastActivity),
+                LastOpened = fresh.LastOpened ?? old.LastOpened,
+                Strategy = fresh.Strategy ?? old.Strategy,
+                Account = fresh.Account ?? old.Account,
+                IsPrivate = fresh.IsPrivate ?? old.IsPrivate,
+                Description = fresh.Description.Length > 0 ? fresh.Description : old.Description,
+                OnGitHub = old.OnGitHub || fresh.OnGitHub,
+                RemoteKB = fresh.RemoteKB > 0 ? fresh.RemoteKB : old.RemoteKB,
+            }
+            : old with
+            {
+                OnGitHub = true,
+                Account = fresh.Account ?? old.Account,
+                IsPrivate = fresh.IsPrivate ?? old.IsPrivate,
+                Description = fresh.Description.Length > 0 ? fresh.Description : old.Description,
+                RemoteKB = fresh.RemoteKB > 0 ? fresh.RemoteKB : old.RemoteKB,
+                LastActivity = Newest(old.LastActivity, fresh.LastActivity),
+            };
+        return list;
+    }
+
+    /// <summary>A row for a repository only on GitHub (added by URL).</summary>
+    public static Project FromRemote(RemoteRepo repo)
+    {
+        ArgumentNullException.ThrowIfNull(repo);
+        return new Project
+        {
+            Id = repo.NameWithOwner,
+            Name = repo.Name,
+            NameWithOwner = repo.NameWithOwner,
+            Owner = repo.Owner,
+            Description = repo.Description,
+            IsPrivate = repo.IsPrivate,
+            OnGitHub = true,
+            Account = repo.Account,
+            LastActivity = repo.PushedAt,
+            RemoteKB = repo.DiskUsageKB,
+        };
+    }
+
+    /// <summary>
     /// Where a (re)download goes: the folder it last lived in, else
     /// <c>&lt;workspace root&gt;\&lt;account or owner&gt;\&lt;name&gt;</c> (workspace root <c>%USERPROFILE%\Code</c>).
     /// </summary>
@@ -130,6 +221,8 @@ public static class ProjectMerger
             LocalSize = c.Size,
             LocalSizeComplete = c.SizeComplete,
             Safety = c.Safety,
+            SafetyPending = c.Safety is null && c.SafetyPending,
+            SizePending = c.SizePending,
             LastActivity = activity,
             InCloudFolder = c.InCloudFolder,
             OriginUrl = Redact(c.OriginUrl),

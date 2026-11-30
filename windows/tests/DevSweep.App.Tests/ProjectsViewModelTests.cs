@@ -149,7 +149,7 @@ public sealed class ProjectsViewModelTests
         Assert.StartsWith($"{local} on this PC · ", vm.Subtitle, StringComparison.Ordinal);
         Assert.Equal("Not loaded yet", ProjectListing.Subtitle([], loaded: false, loading: false));
         Assert.Equal("Looking…", ProjectListing.Subtitle([], loaded: false, loading: true));
-        Assert.Equal("No projects on this PC · refreshing", ProjectListing.Subtitle([], loaded: true, loading: true));
+        Assert.Equal("No projects on this PC · Checking…", ProjectListing.Subtitle([], loaded: true, loading: true));
     }
 
     [Fact]

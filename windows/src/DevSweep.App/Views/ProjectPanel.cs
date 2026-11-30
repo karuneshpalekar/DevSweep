@@ -96,6 +96,12 @@ internal static class ProjectPanel
             panel.Children.Add(Ui.Card(Ui.V(Tokens.Space1, Ui.Text("Inside WSL", "DsStrong"), Ui.Text(verdict)), "DsCodeBox"));
             panel.Children.Add(Ui.Caption("Only Show in File Explorer and Open on GitHub are offered. To change or remove it, work inside the Linux distribution."));
         }
+        else if (project.SafetyPending && project.Safety is null)
+        {
+            // The refresh hasn't checked it yet; the panel updates itself when it has.
+            panel.Children.Add(Ds.SectionTitle("Is it safe to remove from this PC?"));
+            panel.Children.Add(Ui.H(Tokens.Space2, Ds.Ring(LoadingState.Small), Ui.Secondary("Checking whether everything in it is on the remote…")));
+        }
         else
         {
             pinned = Safety(panel, vm, project, subs, window);

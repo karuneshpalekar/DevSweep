@@ -69,7 +69,16 @@ public interface IProjectsSource
 
     Task<ProjectsReport> LoadAsync(CancellationToken cancellationToken);
 
-    /// <summary>Projects untouched for <paramref name="days"/>, sizes re-measured exactly.</summary>
+    /// <summary>The list saved by the last refresh, shown the moment Projects opens (P10); null when there is none.</summary>
+    Task<ProjectsReport?> CachedAsync(CancellationToken cancellationToken) => Task.FromResult<ProjectsReport?>(null);
+
+    /// <summary>A refresh in stages: <paramref name="updates"/> gets a snapshot after each stage and as rows fill in.</summary>
+    Task<ProjectsReport> LoadAsync(IProgress<ProjectsScanUpdate>? updates, CancellationToken cancellationToken) => LoadAsync(cancellationToken);
+
+    /// <summary>Checks one folder again (after a download, publish or push); null when it isn't a repository.</summary>
+    Task<Project?> InspectAsync(string folder, RemoteRepo? remote, CancellationToken cancellationToken) => Task.FromResult<Project?>(null);
+
+    /// <summary>Projects untouched for <paramref name="days"/>, with the sizes the refresh measured.</summary>
     Task<IdleCleanupResult> IdleAsync(ProjectsSnapshot snapshot, int days, CancellationToken cancellationToken);
 
     /// <summary>Opens a visible window that pushes the project as its account (Core's terminal script).</summary>
