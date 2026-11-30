@@ -488,7 +488,7 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
     }
 
     /// <summary>Takes projects off this PC in the list at once (the Mac <c>markRemoved</c>); a running refresh keeps them off.</summary>
-    private void MarkRemovedHere(IReadOnlyCollection<string> ids)
+    private void MarkRemovedHere(List<string> ids)
     {
         if (ids.Count == 0 || Report is not { } report)
         {
