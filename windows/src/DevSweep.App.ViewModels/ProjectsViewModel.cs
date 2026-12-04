@@ -867,8 +867,8 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
             RemoveResult result = await source.RemoveAsync(project, acknowledgeLoss, CancellationToken.None);
             Notice = new Notice(result.Succeeded ? NoticeKind.Success : NoticeKind.Warning,
                 !result.Succeeded ? result.Message
-                : project.OnGitHub ? $"Removed {project.Name} from this PC. It's in History, and it stays in this list with Download."
-                : $"Removed {project.Name} from this PC. It's in History, where you can restore it.");
+                : project.OnGitHub ? $"Removed {project.Name} from this PC. It's in DevSweep's quarantine (History has Restore), and it stays in this list with Download."
+                : $"Removed {project.Name} from this PC. It's in DevSweep's quarantine; History has Restore.");
             if (result.Succeeded)
             {
                 if (SelectedId == project.Id)

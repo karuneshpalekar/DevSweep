@@ -509,7 +509,11 @@ public sealed class ProjectsService
             roots.Add(parent);
         }
 
-        return new Cleaner(SafetyGuard.ForCurrentUser(devRoots: roots), new HistoryStore(), new QuarantineStore(), new RecycleBin());
+        // A project folder goes to DevSweep's quarantine by one rename (instant, restorable from History) rather than the shell's
+        // Recycle Bin, which moves a repo file by file and can take minutes with node_modules. The Recycle Bin is still used when
+        // the quarantine can't take it (another kind of drive).
+        return new Cleaner(SafetyGuard.ForCurrentUser(devRoots: roots), new HistoryStore(), new QuarantineStore(), new RecycleBin(),
+            new CleanerOptions { RecycleFileLimit = 0 });
     }
 
     private DownloadRequest DownloadRequestFor(Project project, CloneStrategy strategy, string? destination, string? account)
