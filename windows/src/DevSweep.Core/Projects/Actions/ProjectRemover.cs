@@ -13,8 +13,8 @@ public sealed record RemoveResult(bool Succeeded, string Message, RemovalSafety?
 /// <summary>
 /// Takes a fully backed-up project off this PC. The safety check runs again right before
 /// (with Restart Manager asked about open files); only <see cref="SafetyState.Safe"/> may go.
-/// Removal is the M1 cleaner's Trash action: Recycle Bin when it will keep the folder, otherwise
-/// DevSweep's quarantine, through the safety guard, recorded in History (restorable). The
+/// Removal is the M1 cleaner's Trash action: the service's cleaner moves the folder into DevSweep's quarantine by one
+/// rename (Recycle Bin when the quarantine can't take it), through the safety guard, recorded in History (restorable). The
 /// repository is remembered with the folder it lived in, so Download puts it back there.
 /// Like the Mac's "Remove anyway", a project that is NOT fully backed up can still go when the caller passes
 /// <c>acknowledgeLoss</c> after showing the person exactly what would be lost; it still goes to the Recycle Bin
@@ -30,7 +30,8 @@ public sealed class ProjectRemover(SafetyChecker checker, Cleaner cleaner, Proje
             return new RemoveResult(false, $"{project.NameWithOwner} isn't on this PC.", null);
         }
 
-        RemovalSafety safety = await checker.CheckAsync(path, new SafetyCheckOptions { CheckLocks = true }, cancellationToken).ConfigureAwait(false);
+        // No lock check here: the cleaner checks which programs hold files open right before it moves the folder (one check, not two).
+        RemovalSafety safety = await checker.CheckAsync(path, new SafetyCheckOptions(), cancellationToken).ConfigureAwait(false);
         if (safety.State != SafetyState.Safe && !(acknowledgeLoss && safety.State is SafetyState.NotSafe or SafetyState.NotChecked))
         {
             IEnumerable<string> why = safety.State == SafetyState.NotSafe ? safety.Blockers
