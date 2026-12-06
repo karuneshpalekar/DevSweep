@@ -16,6 +16,8 @@ struct Candidate: Sendable {
     var parts: [(title: String, subtitle: String)]? = nil
     /// What the pieces are called, plural ("profiles").
     var partKind: String? = nil
+    /// Whether Review starts with every piece ticked.
+    var partsSelected: Bool = true
 }
 
 /// Facts about the machine that several detectors need, gathered once.
@@ -104,6 +106,8 @@ public final class Scanner {
     public var measureTimeout: Double = 60
     /// The detection step, replaceable in tests.
     var detect: @Sendable (Rule, ScanContext) -> [Candidate] = { Detectors.run($0, $1) }
+    /// The measuring step for an item, replaceable in tests.
+    var measure: @Sendable ([URL], Date) -> (bytes: Int64, files: Int, complete: Bool) = { FS.measure($0, until: $1) }
 
     public init(rules: [Rule], context: ScanContext = ScanContext()) {
         self.rules = rules
@@ -122,6 +126,7 @@ public final class Scanner {
         let started = Date()
         let active = rules.filter { $0.arch == nil || $0.arch == ctx.arch }
         let detect = self.detect, checkTimeout = self.checkTimeout, measureTimeout = self.measureTimeout
+        let measurePaths = self.measure
 
         // 1. Detect, all rules in parallel, each with a time limit.
         final class Tracker: @unchecked Sendable {
@@ -201,18 +206,28 @@ public final class Scanner {
             for (i, item) in items.enumerated() {
                 group.addTask {
                     let t0 = Date()
-                    if let s = item.2.size { return (i, Measured(bytes: s, files: 0, complete: true, seconds: 0)) }
+                    if let s = item.2.size {
+                        // Already known; still counts towards "Measuring sizes · N of M".
+                        let after = meter.finish(i)
+                        progress?(ScanProgress(phase: .measuring, done: after.0, total: items.count, running: after.1, oldestStart: after.2))
+                        return (i, Measured(bytes: s, files: 0, complete: true, seconds: 0))
+                    }
                     meter.start(i, item.2.title ?? item.1.displayTitle)
                     let snap = meter.snapshot()
                     progress?(ScanProgress(phase: .measuring, done: snap.0, total: items.count, running: snap.1, oldestStart: snap.2))
                     let deadline = t0.addingTimeInterval(measureTimeout)
                     let hasParts = item.2.parts != nil
-                    let r = await Task.detached { () -> (bytes: Int64, files: Int, complete: Bool, perPath: [Int64]) in
-                        guard hasParts else { let m = FS.measure(item.2.paths, until: deadline); return (m.bytes, m.files, m.complete, []) }
+                    // Measuring stops itself at the deadline between files, but a single
+                    // file read can hang (macOS waiting on a permission prompt), so give
+                    // up waiting a little after the deadline too.
+                    typealias Sized = (bytes: Int64, files: Int, complete: Bool, perPath: [Int64])
+                    let grace = max(0.5, min(10, measureTimeout / 4))
+                    let r: Sized = await Deadline.run(seconds: measureTimeout + grace) { () -> Sized in
+                        guard hasParts else { let m = measurePaths(item.2.paths, deadline); return (m.bytes, m.files, m.complete, []) }
                         // Each part needs its own size for the Review checkboxes.
                         let m = FS.measureEach(item.2.paths, until: deadline)
                         return (m.sizes.reduce(0, +), m.files, m.complete, m.sizes)
-                    }.value
+                    } ?? (0, 0, false, [])
                     let after = meter.finish(i)
                     progress?(ScanProgress(phase: .measuring, done: after.0, total: items.count, running: after.1, oldestStart: after.2))
                     return (i, Measured(bytes: r.bytes, files: r.files, complete: r.complete, seconds: Date().timeIntervalSince(t0), perPath: r.perPath))
@@ -239,7 +254,8 @@ public final class Scanner {
             var finding = makeFinding(rule: rule, candidate: c, size: size, id: id)
             if let parts = c.parts, parts.count == c.paths.count, measured[i].perPath.count == c.paths.count {
                 finding.parts = zip(c.paths, zip(parts, measured[i].perPath)).map { url, pair in
-                    FindingPart(path: url.path, title: pair.0.title, subtitle: pair.0.subtitle, size: pair.1, kind: c.partKind ?? "parts")
+                    FindingPart(path: url.path, title: pair.0.title, subtitle: pair.0.subtitle, size: pair.1, kind: c.partKind ?? "parts",
+                                selectedByDefault: c.partsSelected)
                 }.sorted { $0.size > $1.size }
                 finding.paths = finding.parts?.map(\.path) ?? finding.paths
             }
@@ -251,8 +267,14 @@ public final class Scanner {
         }
         findings.sort { ($0.risk, -$0.size) < ($1.risk, -$1.size) }
 
-        let folders = Self.watchedFolders(ctx).map { p in
-            ScanReport.Folder(path: p, state: FS.folderState(FS.expand(p, home: ctx.home)))
+        // Looking into a protected folder can wait on a macOS permission prompt,
+        // so every lookup here has a short limit; one still waiting counts as blocked.
+        let fixed = ["~/Downloads", "~/Desktop", "~/Documents", "~/Movies", "~/Library/Containers"]
+        let watched = await Deadline.run(seconds: 3) { Self.watchedFolders(ctx) } ?? fixed
+        var folders: [ScanReport.Folder] = []
+        for p in watched {
+            let state = await Deadline.run(seconds: 3) { FS.folderState(FS.expand(p, home: ctx.home)) } ?? .denied
+            folders.append(ScanReport.Folder(path: p, state: state))
         }
         let report = ScanReport(date: Date(), totalSeconds: Date().timeIntervalSince(started),
                                 measuringSeconds: Date().timeIntervalSince(measureStart),

@@ -21,6 +21,7 @@ enum Detectors {
         case .browserProfileCaches: return browserProfileCaches(rule, ctx)
         case .ollamaModels: return ollamaModels(rule, ctx)
         case .lmStudioModels: return lmStudioModels(rule, ctx)
+        case .workspaceStorage: return workspaceStorage(rule, ctx)
         }
     }
 

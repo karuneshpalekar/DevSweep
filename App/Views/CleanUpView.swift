@@ -27,7 +27,12 @@ enum CleanupKind: String, CaseIterable, Identifiable {
         case .docker: return .docker
         case .backups: return .backups
         case .packageCaches, .browsers, .aiModels: return .caches
-        case .ideVersions: return f.risk == .rebuilds ? .caches : .oldVersions
+        case .ideVersions:
+            switch f.risk {
+            case .rebuilds: return .caches
+            case .leftover: return .leftovers
+            default: return .oldVersions
+            }
         case .android, .toolchains: return .oldVersions
         case .xcode: return f.risk == .rebuilds ? .caches : .oldVersions
         case .leftovers, .backgroundServices: return .leftovers

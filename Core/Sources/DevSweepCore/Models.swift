@@ -219,9 +219,12 @@ public struct FindingPart: Identifiable, Hashable, Codable, Sendable {
     public var size: Int64
     /// What the pieces are called, plural ("profiles").
     public var kind: String
+    /// Ticked when Review opens. Pieces holding data you might want start unticked.
+    public var selectedByDefault: Bool = true
 
-    public init(path: String, title: String, subtitle: String, size: Int64, kind: String) {
+    public init(path: String, title: String, subtitle: String, size: Int64, kind: String, selectedByDefault: Bool = true) {
         self.path = path; self.title = title; self.subtitle = subtitle; self.size = size; self.kind = kind
+        self.selectedByDefault = selectedByDefault
     }
 }
 

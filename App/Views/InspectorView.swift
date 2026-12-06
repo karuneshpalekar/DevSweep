@@ -34,7 +34,10 @@ struct InspectorView: View {
                                 SizeText(bytes: p.size).foregroundStyle(.secondary)
                             }
                         }
-                        Text("All are selected. Untick any you want to keep in Review.").font(.caption).foregroundStyle(.secondary)
+                        Text(parts.allSatisfy(\.selectedByDefault)
+                             ? "All are selected. Untick any you want to keep in Review."
+                             : "None is selected. Tick the ones to remove in Review.")
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 section("If you clean it", finding.explanation.ifDeleted)

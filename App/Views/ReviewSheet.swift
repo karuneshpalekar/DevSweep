@@ -221,7 +221,8 @@ struct PartPicker: View {
             .padding(.leading, 4)
             .padding(.top, 4)
         } label: {
-            Text(chosen.count == parts.count ? "All \(parts.count) \(kind) selected"
+            Text(chosen.count == parts.count
+                 ? (parts.count == 1 ? "1 \(kind.hasSuffix("s") ? String(kind.dropLast()) : kind) selected" : "All \(parts.count) \(kind) selected")
                  : chosen.isEmpty ? "No \(kind) selected, so nothing here is cleaned"
                  : "\(chosen.count) of \(parts.count) \(kind) selected")
                 .font(.callout)

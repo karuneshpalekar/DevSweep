@@ -7,6 +7,19 @@ final class ScanReportTests: XCTestCase {
              explain: Explanation(what: "", why: "", ifDeleted: ""), actions: [CleanAction(kind: .delete)])
     }
 
+    func testAHungMeasurementDoesntHoldUpTheScan() async throws {
+        let file = try tempFile(bytes: 2_000_000)
+        let scanner = Scanner(rules: [rule("stuck")])
+        scanner.measureTimeout = 0.2
+        scanner.detect = { r, _ in [Candidate(key: r.id, paths: [file], title: r.id)] }
+        // Never returns in time, like a file read waiting on a permission prompt.
+        scanner.measure = { _, _ in Thread.sleep(forTimeInterval: 5); return (2_000_000, 1, true) }
+        let t0 = Date()
+        let result = await scanner.scan()
+        XCTAssertLessThan(Date().timeIntervalSince(t0), 3, "measuring gave up shortly after its limit")
+        XCTAssertEqual(result.report?.unmeasured, 1, "an item that couldn't be measured is counted, not waited for")
+    }
+
     private func tempFile(bytes: Int) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("devsweep-report-\(UUID().uuidString)")
         try Data(repeating: 1, count: bytes).write(to: url)

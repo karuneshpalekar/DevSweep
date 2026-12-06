@@ -57,6 +57,8 @@ public struct DetectorSpec: Codable, Sendable {
         case ollamaModels
         /// LM Studio models, one item per model folder.
         case lmStudioModels
+        /// Per-project data VS Code-based editors keep (User/workspaceStorage).
+        case workspaceStorage
     }
 
     public var kind: Kind

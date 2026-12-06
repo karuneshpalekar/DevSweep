@@ -301,8 +301,11 @@ final class AppModel {
     }
     var checkedSize: Int64 { plan.reduce(0) { $0 + $1.finding.size } }
 
-    /// Parts unticked in Review, by finding. Everything starts ticked.
+    /// Parts unticked in Review, by finding. Parts start ticked unless their
+    /// rule marks them otherwise.
     var excludedParts: [String: Set<String>] = [:]
+    /// Parts present after the last scan, so a default is applied only once.
+    @ObservationIgnored private var seenParts: Set<String> = []
 
     func isPartIncluded(_ part: FindingPart, in f: Finding) -> Bool { !(excludedParts[f.id]?.contains(part.path) ?? false) }
 
@@ -356,6 +359,14 @@ final class AppModel {
                 let left = set.filter { p in findings.contains { $0.paths.contains(p) } }
                 return left.isEmpty ? nil : left
             }
+            // Parts seen for the first time start the way their rule says
+            // (projects with AI chat history start unticked).
+            for f in findings {
+                for part in f.parts ?? [] where !part.selectedByDefault && !seenParts.contains(part.path) {
+                    excludedParts[f.id, default: []].insert(part.path)
+                }
+            }
+            seenParts = Set(findings.flatMap { $0.parts?.map(\.path) ?? [] })
             if let i = inspectedID, !ids.contains(i) { inspectedID = nil }
             isScanning = false
             #if DEBUG

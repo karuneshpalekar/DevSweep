@@ -1,0 +1,230 @@
+# VS Code and the editors built on it keep a folder per project under
+# User/workspaceStorage: the project's index, extension data and AI chat
+# history. They stay behind when the project is deleted or moved.
+# Only while the editor is installed; the leftovers check covers it after.
+rules:
+  - id: vscode-workspaces-missing
+    title: VS Code data for deleted projects
+    category: ideVersions
+    risk: leftover
+    minSizeMB: 5
+    blockers: ["Visual Studio Code"]
+    detector: &missing
+      kind: workspaceStorage
+      browser: VS Code
+      requireApps: ["Visual Studio Code.app"]
+      paths: ["~/Library/Application Support/Code/User/workspaceStorage"]
+    actions: &trash
+      - kind: trash
+    explain: &missingExplain
+      what: "What {{app}} kept for projects whose folder is no longer on this Mac: each one's search index, extension data and AI chat history."
+      why: "{{size}} kept for projects that were deleted or moved."
+      ifDeleted: "Nothing changes for projects you still have. If you open one of these projects again from a new location, {{app}} starts it fresh."
+      wontLose: "Settings, extensions, or anything about projects that still exist."
+      before: "Quit {{app}}."
+      undo: "Restore from History while it's still in the Trash."
+
+  - id: vscode-workspaces-idle
+    title: VS Code data for projects not opened lately
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 20
+    blockers: ["Visual Studio Code"]
+    detector: &idle
+      kind: workspaceStorage
+      browser: VS Code
+      staleDays: 90
+      requireApps: ["Visual Studio Code.app"]
+      paths: ["~/Library/Application Support/Code/User/workspaceStorage"]
+    actions: *trash
+    explain: &idleExplain
+      what: "What {{app}} keeps for projects you haven't opened in {{days}} days: each one's search index, extension data and AI chat history."
+      why: "{{size}} kept for projects you still have. None is selected until you tick it in Review."
+      ifDeleted: "The project itself isn't touched. Next time you open it, {{app}} re-indexes it, and its earlier AI chats are gone."
+      wontLose: "The project's files, your settings or extensions."
+      before: "Quit {{app}}."
+      undo: "Restore from History while it's still in the Trash."
+
+  - id: cursor-workspaces-missing
+    title: Cursor data for deleted projects
+    category: ideVersions
+    risk: leftover
+    minSizeMB: 5
+    blockers: ["Cursor"]
+    detector:
+      kind: workspaceStorage
+      browser: Cursor
+      requireApps: ["Cursor.app"]
+      paths: ["~/Library/Application Support/Cursor/User/workspaceStorage"]
+    actions: *trash
+    explain: *missingExplain
+
+  - id: cursor-workspaces-idle
+    title: Cursor data for projects not opened lately
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 20
+    blockers: ["Cursor"]
+    detector:
+      kind: workspaceStorage
+      browser: Cursor
+      staleDays: 90
+      requireApps: ["Cursor.app"]
+      paths: ["~/Library/Application Support/Cursor/User/workspaceStorage"]
+    actions: *trash
+    explain: *idleExplain
+
+  - id: antigravity-workspaces-missing
+    title: Antigravity data for deleted projects
+    category: ideVersions
+    risk: leftover
+    minSizeMB: 5
+    blockers: ["Antigravity"]
+    detector:
+      kind: workspaceStorage
+      browser: Antigravity
+      requireApps: ["Antigravity.app"]
+      paths: ["~/Library/Application Support/Antigravity/User/workspaceStorage"]
+    actions: *trash
+    explain: *missingExplain
+
+  - id: antigravity-workspaces-idle
+    title: Antigravity data for projects not opened lately
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 20
+    blockers: ["Antigravity"]
+    detector:
+      kind: workspaceStorage
+      browser: Antigravity
+      staleDays: 90
+      requireApps: ["Antigravity.app"]
+      paths: ["~/Library/Application Support/Antigravity/User/workspaceStorage"]
+    actions: *trash
+    explain: *idleExplain
+
+  - id: windsurf-workspaces-missing
+    title: Windsurf data for deleted projects
+    category: ideVersions
+    risk: leftover
+    minSizeMB: 5
+    blockers: ["Windsurf"]
+    detector:
+      kind: workspaceStorage
+      browser: Windsurf
+      requireApps: ["Windsurf.app"]
+      paths: ["~/Library/Application Support/Windsurf/User/workspaceStorage"]
+    actions: *trash
+    explain: *missingExplain
+
+  - id: windsurf-workspaces-idle
+    title: Windsurf data for projects not opened lately
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 20
+    blockers: ["Windsurf"]
+    detector:
+      kind: workspaceStorage
+      browser: Windsurf
+      staleDays: 90
+      requireApps: ["Windsurf.app"]
+      paths: ["~/Library/Application Support/Windsurf/User/workspaceStorage"]
+    actions: *trash
+    explain: *idleExplain
+
+  - id: kiro-workspaces-missing
+    title: Kiro data for deleted projects
+    category: ideVersions
+    risk: leftover
+    minSizeMB: 5
+    blockers: ["Kiro"]
+    detector:
+      kind: workspaceStorage
+      browser: Kiro
+      requireApps: ["Kiro.app"]
+      paths: ["~/Library/Application Support/Kiro/User/workspaceStorage"]
+    actions: *trash
+    explain: *missingExplain
+
+  - id: trae-workspaces-missing
+    title: Trae data for deleted projects
+    category: ideVersions
+    risk: leftover
+    minSizeMB: 5
+    blockers: ["Trae"]
+    detector:
+      kind: workspaceStorage
+      browser: Trae
+      requireApps: ["Trae.app"]
+      paths: ["~/Library/Application Support/Trae/User/workspaceStorage"]
+    actions: *trash
+    explain: *missingExplain
+
+  - id: void-workspaces-missing
+    title: Void data for deleted projects
+    category: ideVersions
+    risk: leftover
+    minSizeMB: 5
+    blockers: ["Void"]
+    detector:
+      kind: workspaceStorage
+      browser: Void
+      requireApps: ["Void.app"]
+      paths: ["~/Library/Application Support/Void/User/workspaceStorage"]
+    actions: *trash
+    explain: *missingExplain
+
+  - id: vscode-insiders-workspaces-missing
+    title: VS Code Insiders data for deleted projects
+    category: ideVersions
+    risk: leftover
+    minSizeMB: 5
+    blockers: ["Visual Studio Code - Insiders"]
+    detector:
+      kind: workspaceStorage
+      browser: VS Code Insiders
+      requireApps: ["Visual Studio Code - Insiders.app"]
+      paths: ["~/Library/Application Support/Code - Insiders/User/workspaceStorage"]
+    actions: *trash
+    explain: *missingExplain
+
+  # Size only: an editor's global database holds every chat and setting.
+  - id: cursor-global-state
+    title: Cursor's chat and settings database
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 500
+    detector:
+      kind: paths
+      requireApps: ["Cursor.app"]
+      paths: ["~/Library/Application Support/Cursor/User/globalStorage/state.vscdb"]
+    actions:
+      - kind: manual
+        label: Open Cursor
+        command: ["open -a Cursor"]
+        detail: "In Cursor, open chat history and delete conversations you no longer need. Deleting this file would reset Cursor."
+    explain:
+      what: "The single database where Cursor keeps every AI conversation, its agent state and most settings."
+      why: "{{size}}. It grows with every chat and is never trimmed on its own."
+      ifDeleted: "DevSweep doesn't delete it: Cursor would lose every chat and reset its settings."
+      better: "Delete old conversations from Cursor's chat history, then quit and reopen Cursor so it can shrink."
+
+  - id: antigravity-global-state
+    title: Antigravity's chat and settings database
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 500
+    detector:
+      kind: paths
+      requireApps: ["Antigravity.app"]
+      paths: ["~/Library/Application Support/Antigravity/User/globalStorage/state.vscdb"]
+    actions:
+      - kind: manual
+        label: Open Antigravity
+        command: ["open -a Antigravity"]
+        detail: "In Antigravity, delete agent conversations you no longer need. Deleting this file would reset Antigravity."
+    explain:
+      what: "The database where Antigravity keeps its agent conversations and most settings."
+      why: "{{size}}. It grows with every conversation."
+      ifDeleted: "DevSweep doesn't delete it: Antigravity would lose its conversations and reset its settings."
+      better: "Delete old conversations in Antigravity, then quit and reopen it."
