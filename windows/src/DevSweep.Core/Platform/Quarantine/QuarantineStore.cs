@@ -69,7 +69,7 @@ public sealed class QuarantineStore(IQuarantineLocations locations)
             string message = error == Win32Errors.NotSameDevice
                 ? "The quarantine is on another volume; DevSweep never copies an item across volumes."
                 : string.Create(CultureInfo.InvariantCulture, $"{item.Path} could not be moved into the quarantine (Win32 error {error}).");
-            return new QuarantineResult(false, null, message);
+            return new QuarantineResult(false, null, message) { Win32Error = error };
         }
 
         return new QuarantineResult(true, entry, $"Moved to DevSweep's quarantine ({entry.StoredPath}).");

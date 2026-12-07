@@ -513,7 +513,7 @@ public sealed class ProjectsService
         // Recycle Bin, which moves a repo file by file and can take minutes with node_modules. The Recycle Bin is still used when
         // the quarantine can't take it (another kind of drive).
         return new Cleaner(SafetyGuard.ForCurrentUser(devRoots: roots), new HistoryStore(), new QuarantineStore(), new RecycleBin(),
-            new CleanerOptions { RecycleFileLimit = 0 });
+            new CleanerOptions { RecycleFileLimit = 0, LockPrecheckMaxFiles = 2_000 });
     }
 
     private DownloadRequest DownloadRequestFor(Project project, CloneStrategy strategy, string? destination, string? account)

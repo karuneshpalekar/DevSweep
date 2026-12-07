@@ -30,8 +30,10 @@ public sealed class ProjectRemover(SafetyChecker checker, Cleaner cleaner, Proje
             return new RemoveResult(false, $"{project.NameWithOwner} isn't on this PC.", null);
         }
 
-        // No lock check here: the cleaner checks which programs hold files open right before it moves the folder (one check, not two).
+        // No lock check here: the cleaner deals with programs holding files open when it moves the folder (one check, not two).
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         RemovalSafety safety = await checker.CheckAsync(path, new SafetyCheckOptions(), cancellationToken).ConfigureAwait(false);
+        double checkedAt = clock.Elapsed.TotalSeconds;
         if (safety.State != SafetyState.Safe && !(acknowledgeLoss && safety.State is SafetyState.NotSafe or SafetyState.NotChecked))
         {
             IEnumerable<string> why = safety.State == SafetyState.NotSafe ? safety.Blockers
@@ -42,6 +44,8 @@ public sealed class ProjectRemover(SafetyChecker checker, Cleaner cleaner, Proje
 
         Finding finding = IdleCleanup.ToFinding(project) with { Checks = safety.Checks };
         ActionOutcome outcome = await cleaner.PerformAsync(new PlannedAction(finding, new CleanAction(CleanActionKind.Trash)), cancellationToken).ConfigureAwait(false);
+        store.LogTiming(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"remove {project.NameWithOwner}: git check {checkedAt:0.0} s, move {clock.Elapsed.TotalSeconds - checkedAt:0.0} s, {(outcome.Succeeded ? "done" : "refused")} ({string.Join(", ", outcome.Items.Select(i => i.Destination))})"));
         if (!outcome.Succeeded)
         {
             return new RemoveResult(false, outcome.Message, safety, outcome);

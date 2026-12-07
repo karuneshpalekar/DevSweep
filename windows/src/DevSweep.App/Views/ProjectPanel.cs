@@ -150,7 +150,7 @@ internal static class ProjectPanel
             });
         }
 
-        panel.Children.Add(Ui.Caption("Removing moves the folder to the Recycle Bin (or DevSweep's own quarantine when the Recycle Bin can't take it) and records it in History. Only a project that is fully backed up can be removed; anything that isn't on the remote has to be pushed or published first. A removed project stays in this list with a Download button."));
+        panel.Children.Add(Ui.Caption("Removing moves the folder into DevSweep's quarantine in one step and records it in History, where Restore puts it back; History also has Empty quarantine. Only a project that is fully backed up can be removed; anything that isn't on the remote has to be pushed or published first. A removed project stays in this list with a Download button."));
 
         (string verdict, ViewModels.Text.Tone tone) = ProjectsViewModel.Verdict(project);
         Border callout = Ui.Card(Ui.Text(verdict), tone == ViewModels.Text.Tone.Good ? "DsSuccessBox" : "DsWarningBox");

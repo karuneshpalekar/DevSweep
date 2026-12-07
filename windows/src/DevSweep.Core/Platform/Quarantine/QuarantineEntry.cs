@@ -33,7 +33,11 @@ public sealed record QuarantineEntry
 }
 
 /// <summary>What moving an item into the quarantine did.</summary>
-public sealed record QuarantineResult(bool Moved, QuarantineEntry? Entry, string Message);
+public sealed record QuarantineResult(bool Moved, QuarantineEntry? Entry, string Message)
+{
+    /// <summary>The Win32 error of a refused move (5 access denied, 32 sharing violation: something has the item open); 0 otherwise.</summary>
+    public int Win32Error { get; init; }
+}
 
 /// <summary>What restoring an item did.</summary>
 public sealed record QuarantineRestoreResult(bool Restored, string Path, string Message);
