@@ -76,7 +76,19 @@ public sealed class Cleaner(
         var items = new List<(VerifiedItem Item, WalkResult Size)>();
         try
         {
-            string? refusal = CheckAll(plan.Finding, items);
+            // Only the parts the user ticked go; a path that isn't one of the finding's own is never removed.
+            if (plan.ForeignPart is { } foreign)
+            {
+                return Refuse(plan, $"{foreign} is not part of {plan.Finding.Title}. Nothing was changed.");
+            }
+
+            if (plan.NothingChosen)
+            {
+                return Refuse(plan, "Nothing was selected here, so nothing was changed.");
+            }
+
+            var requested = new List<string>();
+            string? refusal = CheckAll(plan.ChosenPaths, items, requested);
             if (refusal is not null)
             {
                 return Refuse(plan, refusal);
@@ -93,13 +105,14 @@ public sealed class Cleaner(
             var errors = new List<string>();
             long freed = 0;
             long expected = 0;
-            foreach ((VerifiedItem item, WalkResult size) in items)
+            for (int i = 0; i < items.Count; i++)
             {
+                (VerifiedItem item, WalkResult size) = items[i];
                 MovedItem? done = plan.Action.Kind == CleanActionKind.Delete ? Delete(item, size, errors) : Trash(item, size, errors);
                 item.Dispose();
                 if (done is not null)
                 {
-                    moved.Add(done);
+                    moved.Add(PartTitle(plan.Finding, requested[i], done));
                     freed += size.Bytes;
                     expected += done.Destination == ItemDestination.Deleted ? size.FreeableBytes : 0;
                 }
@@ -108,7 +121,7 @@ public sealed class Cleaner(
             var reconciliation = new FreedSpace
             {
                 Volume = volume,
-                ShownBytes = plan.Finding.Size,
+                ShownBytes = plan.ChosenSize,
                 ExpectedFreedBytes = expected,
                 FreeBefore = before,
                 FreeAfter = Volumes.FreeBytes(volume),
@@ -134,9 +147,9 @@ public sealed class Cleaner(
     }
 
     /// <summary>Opens, measures and lock-checks every path; a refusal message, or null when all may go.</summary>
-    private string? CheckAll(Finding finding, List<(VerifiedItem Item, WalkResult Size)> items)
+    private string? CheckAll(IReadOnlyList<string> paths, List<(VerifiedItem Item, WalkResult Size)> items, List<string> requested)
     {
-        foreach (string path in finding.Paths)
+        foreach (string path in paths)
         {
             SafetyVerdict verdict = guard.TryOpen(path, out VerifiedItem? item);
             if (verdict.Refusal == SafetyRefusal.Missing)
@@ -151,6 +164,7 @@ public sealed class Cleaner(
 
             WalkResult size = DirectoryWalker.Measure(item.Path);
             items.Add((item, size));
+            requested.Add(path);
             if (size.CloudPlaceholderCount > 0 && !_options.AllowCloudPlaceholders)
             {
                 return string.Create(CultureInfo.InvariantCulture,
@@ -373,12 +387,22 @@ public sealed class Cleaner(
         return parts.Count == 0 ? "Nothing was there any more." : string.Join("; ", parts) + ".";
     }
 
+    /// <summary>Names a removed item after the part it was (the project), so History says which ones went.</summary>
+    private static MovedItem PartTitle(Finding finding, string requested, MovedItem moved)
+    {
+        string original = Path.TrimEndingDirectorySeparator(requested);
+        FindingPart? part = finding.Parts.FirstOrDefault(p => string.Equals(Path.TrimEndingDirectorySeparator(p.Path), original, StringComparison.OrdinalIgnoreCase));
+        return part is null ? moved : moved with { Title = part.Title };
+    }
+
     private static ActionOutcome Refuse(PlannedAction plan, string message)
         => new() { Finding = plan.Finding, Action = plan.Action, Succeeded = false, Message = message };
 
     private static HistoryEntry ToHistory(PlannedAction plan, ActionOutcome outcome) => new()
     {
-        Title = plan.Finding.Title,
+        Title = plan.SelectedParts is { } chosen && plan.Finding.Parts.Count > 0 && chosen.Count < plan.Finding.Parts.Count
+            ? string.Create(CultureInfo.InvariantCulture, $"{plan.Finding.Title} ({chosen.Count} of {plan.Finding.Parts.Count} {plan.Finding.Parts[0].Kind})")
+            : plan.Finding.Title,
         FindingId = plan.Finding.Id,
         RuleId = plan.Finding.RuleId,
         ActionKind = plan.Action.Kind,

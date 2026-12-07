@@ -83,6 +83,27 @@ public static class SampleData
             [Core.Cleaning.Check.Passed("Outside your user folder: DevSweep never changes it.")],
             [new CleanAction(CleanActionKind.Manual, "Show the command", ["dism", "/Online", "/Cleanup-Image", "/StartComponentCleanup"], "Run in an administrator terminal; Windows asks first (UAC).")],
             measurement: SizeMeasurement.Reported),
+        WithParts("vscode-workspaces-missing:missing", "VS Code data for deleted projects", Risk.Leftover, @"C:\Users\alex\AppData\Roaming\Code\User\workspaceStorage",
+            [
+                ("8f2c41d07a", "payments-api", @"D:\src\payments-api · no longer on this PC · last opened 3 months ago", 412 * MB),
+                ("b71e09c3d2", "old-web-prototype", @"D:\src\old-web-prototype · no longer on this PC · last opened 7 months ago", 186 * MB),
+                ("e04a6f19bb", "Untitled workspace", @"C:\Users\alex\AppData\Roaming\Code\Workspaces\1729501234\workspace.json · no longer on this PC · last opened 5 months ago", 38 * MB),
+            ],
+            selected: true,
+            "What VS Code kept for projects whose folder is no longer on this PC: each one's search index, extension data and AI chat history.",
+            "636 MB kept for projects that were deleted or moved.",
+            "Nothing changes for projects you still have. If you open one of these projects again from a new location, VS Code starts it fresh.",
+            [Core.Cleaning.Check.Passed("Each project's folder is gone from this PC"), Core.Cleaning.Check.Passed("Only VS Code's data about these projects is removed"), Core.Cleaning.Check.Passed("Each project can be left out in Review"), Core.Cleaning.Check.Passed("1 workspace that isn't a folder on this PC (SSH, containers, WSL) left alone")]),
+        WithParts("cursor-workspaces-idle:idle", "Cursor data for projects not opened lately", Risk.HoldsData, @"C:\Users\alex\AppData\Roaming\Cursor\User\workspaceStorage",
+            [
+                ("3d9e2b7f10", "mobile-app", @"D:\src\mobile-app · last opened 4 months ago", 1_240 * MB),
+                ("c58a1e44f6", "team", @"D:\src\team.code-workspace · last opened 6 months ago", 310 * MB),
+            ],
+            selected: false,
+            "What Cursor keeps for projects you haven't opened in 90 days: each one's search index, extension data and AI chat history.",
+            "1.5 GB kept for projects you still have. None is selected until you tick it in Review.",
+            "The project itself isn't touched. Next time you open it, Cursor indexes it again, and its earlier AI chats are gone.",
+            [Core.Cleaning.Check.Passed("Each project still exists; only Cursor's data about it is removed"), Core.Cleaning.Check.Warning("This includes Cursor's AI chat history for these projects"), Core.Cleaning.Check.Passed("Nothing is selected until you tick it in Review"), Core.Cleaning.Check.Passed("Each project can be left out in Review")]),
     ];
 
     public static ScanReport Report { get; } = new()
@@ -556,6 +577,24 @@ public static class SampleData
             Blockers = blockers ?? [],
             BlockingApps = blockers ?? [],
         };
+
+    /// <summary>An editor's per-project data (the workspaceStorage rules): one part per project folder.</summary>
+    private static Finding WithParts(
+        string id, string title, Risk risk, string storage, IReadOnlyList<(string Hash, string Name, string Subtitle, long Size)> parts, bool selected,
+        string what, string why, string ifDeleted, IReadOnlyList<Check> checks)
+    {
+        List<FindingPart> list = [.. parts.Select(p => new FindingPart(Path.Join(storage, p.Hash), p.Name, p.Subtitle, p.Size, "projects", selected))];
+        long size = list.Sum(p => p.Size);
+        return Make(id, title, Category.IdeVersions, risk, storage, size, what, why, ifDeleted, checks, [new CleanAction(CleanActionKind.Trash)],
+            wontLose: "Settings, extensions, or anything about projects that still exist. The projects' own files are never touched.",
+            undo: "Restore it from History while it's still in the Recycle Bin.") with
+        {
+            Paths = [.. list.Select(p => p.Path)],
+            PathSizes = [.. list.Select(p => p.Size)],
+            Subtitle = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{list.Count} projects · choose which in Review"),
+            Parts = list,
+        };
+    }
 
     private static Installation Install(string version, string cycle, string path, InstallSource source, bool isDefault, SupportStatus support, string latest, bool lts = false) => new()
     {

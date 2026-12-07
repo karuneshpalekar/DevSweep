@@ -150,7 +150,61 @@ public sealed record Finding
 
     /// <summary>How to undo it, for History.</summary>
     public string? UndoNote { get; init; }
+
+    /// <summary>
+    /// The pieces the user can choose between in Review (one per project, say), one per path of
+    /// <see cref="Paths"/>; empty when the item is cleaned as a whole.
+    /// </summary>
+    public IReadOnlyList<FindingPart> Parts { get; init; } = [];
+
+    /// <summary>What removing only <paramref name="chosen"/> of <see cref="Paths"/> frees (<see cref="Size"/> when null).</summary>
+    public long SizeOf(IReadOnlyCollection<string>? chosen)
+    {
+        if (chosen is null)
+        {
+            return Size;
+        }
+
+        if (Parts.Count > 0)
+        {
+            return Parts.Where(p => chosen.Contains(p.Path, StringComparer.OrdinalIgnoreCase)).Sum(p => p.Size);
+        }
+
+        return PathSizes.Count == Paths.Count
+            ? Paths.Select((path, i) => chosen.Contains(path, StringComparer.OrdinalIgnoreCase) ? PathSizes[i] : 0).Sum()
+            : Size;
+    }
 }
 
+/// <summary>One piece of a finding the user can tick or untick in Review (a project, a browser profile).</summary>
+/// <param name="Path">One of the finding's paths.</param>
+/// <param name="Title">Its name ("payments-api", "Untitled workspace").</param>
+/// <param name="Subtitle">One line under the name (where it was, when it was last used).</param>
+/// <param name="Size">On-disk bytes of <paramref name="Path"/>, measured by the scan.</param>
+/// <param name="Kind">What the pieces are called, plural ("projects").</param>
+/// <param name="SelectedByDefault">Ticked the first time Review shows it; pieces that hold data you may want start unticked.</param>
+public sealed record FindingPart(string Path, string Title, string Subtitle, long Size, string Kind, bool SelectedByDefault = true);
+
 /// <summary>A finding and the action the user chose for it in Review.</summary>
-public sealed record PlannedAction(Finding Finding, CleanAction Action);
+/// <param name="Finding">The item.</param>
+/// <param name="Action">How to clean it.</param>
+/// <param name="SelectedParts">
+/// The paths of the parts the user ticked; null cleans every path. A path that is not one of the
+/// finding's paths makes the cleaner refuse the whole action.
+/// </param>
+public sealed record PlannedAction(Finding Finding, CleanAction Action, IReadOnlyList<string>? SelectedParts = null)
+{
+    /// <summary>The paths this action removes: the ticked parts (in the finding's order), or every path.</summary>
+    public IReadOnlyList<string> ChosenPaths => SelectedParts is null
+        ? Finding.Paths
+        : [.. Finding.Paths.Where(p => SelectedParts.Contains(p, StringComparer.OrdinalIgnoreCase))];
+
+    /// <summary>A chosen path that is not one of the finding's own paths, or null.</summary>
+    public string? ForeignPart => SelectedParts?.FirstOrDefault(p => !Finding.Paths.Contains(p, StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>True when the item has parts and none is ticked: nothing here is cleaned.</summary>
+    public bool NothingChosen => SelectedParts is { Count: 0 };
+
+    /// <summary>The size of what this action removes.</summary>
+    public long ChosenSize => Finding.SizeOf(SelectedParts);
+}

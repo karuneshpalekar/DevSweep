@@ -43,6 +43,7 @@ public sealed class PacksModule(IMachineQueries? machine = null) : IDevSweepModu
         new BrowserCachesDetector(),
         new BrowserProfilesDetector(),
         new OllamaModelsDetector(),
+        new WorkspaceStorageDetector(),
         new OrphanedScheduledTasksDetector(Machine),
         new OrphanedRunEntriesDetector(),
         new RecycleBinDetector(Machine),

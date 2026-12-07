@@ -4,6 +4,7 @@ using DevSweep.App.ViewModels;
 using DevSweep.App.ViewModels.Background;
 using DevSweep.App.ViewModels.Settings;
 using DevSweep.App.ViewModels.Sample;
+using DevSweep.App.ViewModels.Text;
 using DevSweep.Core.Cleaning;
 using DevSweep.Core.Projects;
 using DevSweep.Core.Projects.GitHub;
@@ -473,6 +474,7 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
             await ShotAsync("inspector-blocked", suffix);
             Require(window.Find<Button>("Quit Chrome") is not null, "cleanup: a blocked item's inspector has no Quit Chrome button");
             RequireOnScreen("Select Chrome cache · Default profile for cleaning", "the pinned footer of the blocked item's inspector");
+            await PartsAsync(suffix);
         }
 
         model.CleanUp.Inspected = null;
@@ -788,6 +790,7 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
             model.Review.Close();
             model.CleanUp.Inspect(model.CleanUp.All.First(f => f.Id == "chrome-cache"));
             await ShotAsync("inspector-blocked", "highcontrast");
+            await PartsAsync("highcontrast");
             model.CleanUp.Inspected = null;
             await ScanningAsync("highcontrast");
             await GoAsync("home");
@@ -805,6 +808,50 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
         finally
         {
             HighContrast.Set(false);
+        }
+    }
+
+    /// <summary>
+    /// Items with parts (an editor's data, one part per project): the inspector lists the projects with their sizes and says whether
+    /// they start ticked; Review shows a picker per item. One deleted project is unticked ("2 of 3 projects selected") and the idle
+    /// item starts with none ticked; the clean plan must hold only the ticked projects and leave the idle item out.
+    /// </summary>
+    private async Task PartsAsync(string suffix)
+    {
+        FindingViewModel missing = model.CleanUp.All.First(f => f.Id == "vscode-workspaces-missing:missing");
+        FindingViewModel idle = model.CleanUp.All.First(f => f.Id == "cursor-workspaces-idle:idle");
+        Require(missing.Kind == CleanupKind.Leftovers && idle.Kind == CleanupKind.OldVersions, $"parts: the editor items are listed under {missing.Kind} and {idle.Kind}, not Leftovers and Old versions");
+        Require(missing.PartsNote.StartsWith("All are selected", StringComparison.Ordinal) && idle.PartsNote.StartsWith("None is selected", StringComparison.Ordinal),
+            $"parts: the inspector notes are '{missing.PartsNote}' and '{idle.PartsNote}'");
+        model.CleanUp.Inspect(missing);
+        await window.WaitForRenderAsync();
+        Require(window.Find<Grid>($"{missing.Parts[0].Title}, {SizeLabels.Size(missing.Parts[0].Size)}") is not null, "parts: the inspector does not list the first project with its size");
+        await ShotAsync("inspector-parts", suffix);
+        model.CleanUp.Inspected = null;
+
+        string unticked = missing.Parts[1].Path;
+        await model.Review.OpenAsync([new PlannedAction(missing.Finding, missing.ChosenAction), new PlannedAction(idle.Finding, idle.ChosenAction)]);
+        await model.Review.SetPartAsync(missing.Id, unticked, false);
+        await window.WaitForRenderAsync();
+        try
+        {
+            foreach (string label in new[] { "2 of 3 projects selected", "No projects selected, so nothing here is cleaned" })
+            {
+                Require(window.Find<Expander>(label) is not null, $"parts: Review has no picker labelled '{label}'");
+            }
+
+            IReadOnlyList<PlannedAction> runnable = model.Review.Runnable;
+            PlannedAction only = runnable.Count == 1 ? runnable[0] : throw new InvalidOperationException($"parts: the clean plan holds {runnable.Count} items, not just the VS Code one");
+            Require(only.Finding.Id == missing.Id && only.SelectedParts is { Count: 2 } chosen && !chosen.Contains(unticked, StringComparer.OrdinalIgnoreCase),
+                $"parts: the clean plan would remove [{string.Join(", ", only.SelectedParts ?? only.Finding.Paths)}], not the two ticked projects");
+            Require(model.Review.CleanLabel == "Clean 1 item", $"parts: the Clean button says '{model.Review.CleanLabel}'");
+            Log.Write($"parts: Review shows '2 of 3 projects selected' and 'No projects selected…'; the plan removes only {string.Join(", ", only.ChosenPaths)} ({SizeLabels.Size(only.ChosenSize)})");
+            await ShotAsync("review-parts", suffix);
+        }
+        finally
+        {
+            await model.Review.SetPartAsync(missing.Id, unticked, true);
+            model.Review.Close();
         }
     }
 

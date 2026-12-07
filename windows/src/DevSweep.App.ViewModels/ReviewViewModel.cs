@@ -24,12 +24,41 @@ public enum ReviewStage
     Done,
 }
 
+/// <summary>One part in Review's picker (a project).</summary>
+public sealed record PartOption(FindingPart Part, bool IsSelected)
+{
+    public string Title => Part.Title;
+
+    public string Subtitle => Part.Subtitle;
+
+    public string SizeText => SizeLabels.Size(Part.Size);
+}
+
+/// <summary>The ticks for one item's parts, with Select all and Select none.</summary>
+public sealed record PartPicker(Finding Finding, IReadOnlyList<PartOption> Options, bool IsExpanded)
+{
+    public int Chosen => Options.Count(o => o.IsSelected);
+
+    public string Kind => Options.Count > 0 ? Options[0].Part.Kind : "parts";
+
+    /// <summary>"All 4 projects selected", "2 of 4 projects selected", "No projects selected, so nothing here is cleaned".</summary>
+    public string Label => PartLabels.Picker(Chosen, Options.Count, Kind);
+
+    public bool NothingChosen => Chosen == 0;
+
+    public bool AllChosen => Chosen == Options.Count;
+}
+
 /// <summary>One item in a Review group.</summary>
 public sealed record ReviewRow(ReviewItem Item)
 {
     public string Title => Item.Finding.Title;
 
-    public string SizeText => SizeLabels.Size(Item.Finding);
+    /// <summary>The ticks for its parts, or null when it is cleaned whole.</summary>
+    public PartPicker? Parts { get; init; }
+
+    /// <summary>The size of what is cleaned: follows the ticked parts.</summary>
+    public string SizeText => Item.Finding.Parts.Count > 0 ? SizeLabels.Size(Item.Bytes) : SizeLabels.Size(Item.Finding);
 
     public IReadOnlyList<SizeBadge> Badges => SizeLabels.Badges(Item.Finding);
 
@@ -79,7 +108,7 @@ public sealed record ReviewGroup(ReviewOutcome Outcome, IReadOnlyList<ReviewRow>
         _ => Tone.Good,
     };
 
-    public string SizeText => SizeLabels.Size(Rows.Sum(r => r.Item.Finding.Size));
+    public string SizeText => SizeLabels.Size(Rows.Sum(r => r.Item.Bytes));
 }
 
 /// <summary>What happened to one item.</summary>
@@ -102,11 +131,14 @@ public sealed record OutcomeRow(ActionOutcome Outcome)
 /// shows the exact operations, then runs the cleaner and shows outcomes with freed-space
 /// reconciliation.
 /// </summary>
-public sealed partial class ReviewViewModel(IDevSweepBackend backend) : ObservableObject, IDisposable
+public sealed partial class ReviewViewModel(IDevSweepBackend backend, PartChoices? parts = null) : ObservableObject, IDisposable
 {
+    private readonly PartChoices _parts = parts ?? new PartChoices();
+    private readonly HashSet<string> _collapsed = new(StringComparer.Ordinal);
     private CancellationTokenSource? _cancel;
     private ReviewPlan? _plan;
     private IReadOnlyList<PlannedAction> _selection = [];
+    private List<PlannedAction> _measured = [];
 
     [ObservableProperty]
     public partial ReviewStage Stage { get; set; }
@@ -154,6 +186,9 @@ public sealed partial class ReviewViewModel(IDevSweepBackend backend) : Observab
 
     public bool IsOpen => Stage != ReviewStage.Closed;
 
+    /// <summary>What Clean would hand to the cleaner now (only the ticked parts of each item).</summary>
+    public IReadOnlyList<PlannedAction> Runnable => _plan?.Runnable ?? [];
+
     partial void OnStageChanged(ReviewStage value)
     {
         OnPropertyChanged(nameof(IsOpen));
@@ -185,9 +220,10 @@ public sealed partial class ReviewViewModel(IDevSweepBackend backend) : Observab
                 Status = $"Measuring exactly · {i + 1} of {selection.Count} · {item.Finding.Title}";
                 Progress = (double)i / Math.Max(1, selection.Count);
                 Finding exact = await backend.RemeasureAsync(item.Finding, token);
-                measured.Add(item with { Finding = exact });
+                measured.Add(WithChoices(item with { Finding = exact }));
             }
 
+            _measured = measured;
             Status = "Checking what will happen to each item…";
             Progress = 1;
             ReviewPlan plan = await backend.PrepareAsync(measured, token);
@@ -199,8 +235,91 @@ public sealed partial class ReviewViewModel(IDevSweepBackend backend) : Observab
         }
     }
 
+    /// <summary>The parts ticked for an item, from the shared choices (a selection passed in is applied to them first).</summary>
+    private PlannedAction WithChoices(PlannedAction item)
+    {
+        if (item.Finding.Parts.Count == 0)
+        {
+            return item;
+        }
+
+        if (item.SelectedParts is { } given)
+        {
+            foreach (FindingPart part in item.Finding.Parts)
+            {
+                bool included = given.Contains(part.Path, StringComparer.OrdinalIgnoreCase);
+                if (_parts.IsIncluded(part) != included)
+                {
+                    _parts.Set(part, included);
+                }
+            }
+        }
+
+        return item with { SelectedParts = _parts.Selected(item.Finding) };
+    }
+
+    /// <summary>Ticks or unticks one part of an item, then works out again what happens to that item.</summary>
+    public Task SetPartAsync(string findingId, string path, bool included)
+    {
+        if (_measured.Find(p => p.Finding.Id == findingId)?.Finding.Parts.FirstOrDefault(p => string.Equals(p.Path, path, StringComparison.OrdinalIgnoreCase)) is not { } part)
+        {
+            return Task.CompletedTask;
+        }
+
+        _parts.Set(part, included);
+        return ReplanAsync(findingId);
+    }
+
+    /// <summary>Select all or Select none for an item's parts.</summary>
+    public Task SetAllPartsAsync(string findingId, bool included)
+    {
+        if (_measured.Find(p => p.Finding.Id == findingId) is not { } item)
+        {
+            return Task.CompletedTask;
+        }
+
+        _parts.SetAll(item.Finding, included);
+        return ReplanAsync(findingId);
+    }
+
+    /// <summary>Remembers whether an item's part list is open (it stays so when the sheet redraws).</summary>
+    public void SetPartsExpanded(string findingId, bool expanded)
+    {
+        if (expanded)
+        {
+            _collapsed.Remove(findingId);
+        }
+        else
+        {
+            _collapsed.Add(findingId);
+        }
+    }
+
+    private async Task ReplanAsync(string findingId)
+    {
+        int index = _measured.FindIndex(p => p.Finding.Id == findingId);
+        if (index < 0 || Stage != ReviewStage.Ready || _plan is null)
+        {
+            return;
+        }
+
+        PlannedAction updated = _measured[index] with { SelectedParts = _parts.Selected(_measured[index].Finding) };
+        _measured[index] = updated;
+        ReviewPlan again = await backend.PrepareAsync([updated], _cancel?.Token ?? CancellationToken.None);
+        if (!ReferenceEquals(_measured.ElementAtOrDefault(index), updated) || Stage != ReviewStage.Ready || _plan is null || again.Items.Count != 1)
+        {
+            return; // Changed again meanwhile, or Review moved on.
+        }
+
+        ShowPlan(new ReviewPlan([.. _plan.Items.Select(i => i.Finding.Id == findingId ? again.Items[0] : i)]));
+    }
+
+    private PartPicker? Picker(ReviewItem item)
+        => item.Finding.Parts.Count == 0 ? null
+            : new PartPicker(item.Finding, [.. item.Finding.Parts.Select(p => new PartOption(p, _parts.IsIncluded(p)))], !_collapsed.Contains(item.Finding.Id));
+
     /// <summary>Measures and plans the same items again (after an app was closed), so the blockers are checked afresh.</summary>
-    public Task RecheckAsync() => OpenAsync(_selection);
+    public Task RecheckAsync() => OpenAsync([.. _selection.Select(s => s with { SelectedParts = null })]); // The parts as ticked now.
 
     /// <summary>Shows a prepared plan (tests and screenshots call this directly).</summary>
     public void ShowPlan(ReviewPlan plan)
@@ -214,14 +333,14 @@ public sealed partial class ReviewViewModel(IDevSweepBackend backend) : Observab
             IReadOnlyList<ReviewItem> items = plan.In(outcome);
             if (items.Count > 0)
             {
-                Groups.Add(new ReviewGroup(outcome, [.. items.Select(i => new ReviewRow(i))]));
+                Groups.Add(new ReviewGroup(outcome, [.. items.Select(i => new ReviewRow(i) { Parts = Picker(i) })]));
             }
         }
 
         IReadOnlyList<PlannedAction> runnable = plan.Runnable;
-        long freedNow = plan.Items.Where(i => i.Outcome == ReviewOutcome.DeleteForGood).Sum(i => i.Finding.FreeableBytes);
-        long moved = plan.Items.Where(i => i.CanBeUndone).Sum(i => i.Finding.Size);
-        long commands = plan.Items.Where(i => i.Outcome == ReviewOutcome.RunCommand).Sum(i => i.Finding.Size);
+        long freedNow = plan.Items.Where(i => i.Outcome == ReviewOutcome.DeleteForGood && !i.Skipped).Sum(i => i.FreeableBytes);
+        long moved = plan.Items.Where(i => i.CanBeUndone && !i.Skipped).Sum(i => i.Bytes);
+        long commands = plan.Items.Where(i => i.Outcome == ReviewOutcome.RunCommand).Sum(i => i.Bytes);
         Heading = $"Review {Words.Items(plan.Items.Count)}";
         var parts = new List<string>();
         if (freedNow > 0)

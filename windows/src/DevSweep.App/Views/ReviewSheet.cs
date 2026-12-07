@@ -117,6 +117,11 @@ internal static class ReviewSheet
                     lines.Children.Add(Ui.Caption(note));
                 }
 
+                if (row.Parts is { } picker)
+                {
+                    lines.Children.Add(PartList(vm, picker));
+                }
+
                 IReadOnlyList<string> quit = row.QuitApps;
                 UIElement? quitButtons = quit.Count > 0 ? QuitButtons.Build(model, window, quit, () => _ = vm.RecheckAsync(), small: true) : null;
                 rows.Add(new ListRow(Ui.Row(lines, quitButtons, Ui.Size(row.SizeText, row.Badges, row.SizeTooltip))).Root);
@@ -141,6 +146,52 @@ internal static class ReviewSheet
             AutomationProperties.SetName(expander, "Exactly what will be done");
             body.Children.Add(expander);
         }
+    }
+
+    /// <summary>
+    /// One tick per part (each project), with Select all and Select none; the label says how many are ticked, and an item
+    /// with none ticked is left out of the clean. Ticking re-plans the item, so the size and the operations follow.
+    /// </summary>
+    private static Expander PartList(ReviewViewModel vm, PartPicker picker)
+    {
+        string id = picker.Finding.Id;
+        var list = new StackPanel { Spacing = 2, Margin = new Thickness(0, Tokens.Space1, 0, 0) };
+        HyperlinkButton all = Ui.Link("Select all", () => _ = vm.SetAllPartsAsync(id, true), $"Select all {picker.Kind} of {picker.Finding.Title}");
+        HyperlinkButton none = Ui.Link("Select none", () => _ = vm.SetAllPartsAsync(id, false), $"Select none of the {picker.Kind} of {picker.Finding.Title}");
+        all.IsEnabled = !picker.AllChosen;
+        none.IsEnabled = !picker.NothingChosen;
+        list.Children.Add(Ui.H(Tokens.Space4, all, none));
+        foreach (PartOption option in picker.Options)
+        {
+            StackPanel text = Ui.V(1, Ui.Text(option.Title, maxLines: 1), option.Subtitle.Length > 0 ? Ui.Text(option.Subtitle, "DsCaption", maxLines: 1) : null);
+            Ui.Tip(text, option.Subtitle.Length > 0 ? $"{option.Title}: {option.Subtitle}" : option.Title);
+            var box = new CheckBox
+            {
+                MinWidth = 0,
+                IsChecked = option.IsSelected,
+                Content = Ui.Row(text, Ui.Secondary(option.SizeText)),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            };
+            AutomationProperties.SetName(box, $"{option.Title}, {option.SizeText}");
+            string path = option.Part.Path;
+            box.Checked += (_, _) => _ = vm.SetPartAsync(id, path, true);
+            box.Unchecked += (_, _) => _ = vm.SetPartAsync(id, path, false);
+            list.Children.Add(box);
+        }
+
+        var expander = new Expander
+        {
+            Header = Ui.Text(picker.Label, picker.NothingChosen ? "DsWarningText" : "DsSecondary"),
+            Content = list,
+            IsExpanded = picker.IsExpanded,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        };
+        AutomationProperties.SetName(expander, picker.Label);
+        expander.Expanding += (_, _) => vm.SetPartsExpanded(id, true);
+        expander.Collapsed += (_, _) => vm.SetPartsExpanded(id, false);
+        return expander;
     }
 
     /// <summary>While cleaning: every item with its state (done, in progress, waiting), so a long clean is never a silent bar.</summary>

@@ -53,7 +53,7 @@ public sealed record HistoryRow(HistoryEntry Entry, bool CanRestore, string? Pro
         : Entry.Items.Any(i => i.Destination == ItemDestination.Quarantine) ? "No longer in the quarantine"
         : "No longer in the Recycle Bin";
 
-    public IReadOnlyList<HistoryItemRow> Items => [.. Entry.Items.Select(i => new HistoryItemRow(Words.Path(i.Original, Profile), i.Destination switch
+    public IReadOnlyList<HistoryItemRow> Items => [.. Entry.Items.Select(i => new HistoryItemRow(i.Title is { Length: > 0 } title ? $"{title} · {Words.Path(i.Original, Profile)}" : Words.Path(i.Original, Profile), i.Destination switch
     {
         ItemDestination.RecycleBin => "Recycle Bin",
         ItemDestination.Quarantine => "Quarantine",

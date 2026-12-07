@@ -32,7 +32,7 @@ public sealed partial class MainViewModel : ObservableObject
         Projects = new ProjectsViewModel(backend.Projects, backend.SetModuleEnabled);
         Home = new HomeViewModel(backend, Scan, Health, settings);
         CleanUp = new CleanUpViewModel(Scan, settings, backend.ProfilePath);
-        Review = new ReviewViewModel(backend);
+        Review = new ReviewViewModel(backend, CleanUp.Parts);
         History = new HistoryViewModel(backend);
         Background = new BackgroundServices(this, integration ?? SystemIntegration.Memory());
         SettingsPage = new SettingsViewModel(settings, backend, Background, Scan);

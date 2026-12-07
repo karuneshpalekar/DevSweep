@@ -55,6 +55,15 @@ public sealed partial class FindingViewModel : ObservableObject
 
     public IReadOnlyList<CleanAction> Actions => Finding.Actions;
 
+    /// <summary>The pieces the user chooses between in Review (one per project), or empty.</summary>
+    public IReadOnlyList<FindingPart> Parts => Finding.Parts;
+
+    /// <summary>"4 projects": the heading over the parts in the inspector.</summary>
+    public string PartsHeading => PartLabels.Count(Finding.Parts);
+
+    /// <summary>"All are selected. Untick any you want to keep in Review." or "None is selected…".</summary>
+    public string PartsNote => PartLabels.Defaults(Finding.Parts);
+
     public string What => Finding.Explanation?.What ?? string.Empty;
 
     public string Why => Finding.Explanation?.Why ?? string.Empty;
@@ -120,12 +129,14 @@ public sealed partial class CleanUpViewModel : ObservableObject
     private readonly string? _profile;
     private List<FindingViewModel> _all = [];
 
-    public CleanUpViewModel(ScanViewModel scan, AppSettingsStore settings, string? profile)
+    public CleanUpViewModel(ScanViewModel scan, AppSettingsStore settings, string? profile, PartChoices? parts = null)
     {
         ArgumentNullException.ThrowIfNull(scan);
         _scan = scan;
         _settings = settings;
         _profile = profile;
+        Parts = parts ?? new PartChoices();
+        Parts.Changed += (_, _) => UpdateSelection();
         scan.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ScanViewModel.Findings))
@@ -141,6 +152,9 @@ public sealed partial class CleanUpViewModel : ObservableObject
     }
 
     public ScanViewModel Scan => _scan;
+
+    /// <summary>Which parts of each item are ticked (shared with Review).</summary>
+    public PartChoices Parts { get; }
 
     public ObservableCollection<RiskGroup> Groups { get; } = [];
 
@@ -199,6 +213,7 @@ public sealed partial class CleanUpViewModel : ObservableObject
             old.PropertyChanged -= OnItemChanged;
         }
 
+        Parts.Apply(_scan.Findings);
         _all = [.. _scan.Findings.Select(f => new FindingViewModel(f, _profile) { IsSelected = wasSelected.Contains(f.Id) })];
         foreach (FindingViewModel item in _all)
         {
@@ -255,7 +270,7 @@ public sealed partial class CleanUpViewModel : ObservableObject
         SelectedCount = selected.Count;
         SelectionText = selected.Count == 0
             ? "Select items to clean. Nothing changes until you review and confirm."
-            : $"{Words.Count(selected.Count, "item")} selected · {SizeLabels.Size(selected.Sum(f => f.Finding.Size))}";
+            : $"{Words.Count(selected.Count, "item")} selected · {SizeLabels.Size(selected.Sum(f => Parts.SizeOf(f.Finding)))}";
         ReviewCommand.NotifyCanExecuteChanged();
     }
 
@@ -297,5 +312,5 @@ public sealed partial class CleanUpViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(CanReview))]
     public void Review()
-        => ReviewRequested?.Invoke(this, [.. Selected.Where(f => f.CanSelect).Select(f => new PlannedAction(f.Finding, f.ChosenAction))]);
+        => ReviewRequested?.Invoke(this, [.. Selected.Where(f => f.CanSelect).Select(f => new PlannedAction(f.Finding, f.ChosenAction, Parts.Selected(f.Finding)))]);
 }

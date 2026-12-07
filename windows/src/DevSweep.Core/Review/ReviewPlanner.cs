@@ -53,17 +53,29 @@ public sealed record ReviewItem
 
     /// <summary>True when DevSweep can put it back from History.</summary>
     public bool CanBeUndone => Outcome is ReviewOutcome.RecycleBin or ReviewOutcome.Quarantine;
+
+    /// <summary>The paths of the parts the user ticked; null when the whole item is cleaned.</summary>
+    public IReadOnlyList<string>? SelectedParts { get; init; }
+
+    /// <summary>The item has parts and none is ticked, so nothing here is cleaned.</summary>
+    public bool Skipped => SelectedParts is { Count: 0 } && Finding.Parts.Count > 0;
+
+    /// <summary>The size of what is cleaned: the ticked parts, or the whole item.</summary>
+    public long Bytes => Finding.SizeOf(SelectedParts);
+
+    /// <summary>The bytes that come free right away when it is deleted (the ticked parts, or the whole item).</summary>
+    public long FreeableBytes => SelectedParts is null ? Finding.FreeableBytes : Math.Min(Bytes, Finding.FreeableBytes);
 }
 
 /// <summary>A whole reviewed plan.</summary>
 public sealed record ReviewPlan(IReadOnlyList<ReviewItem> Items)
 {
     /// <summary>True when anything in the plan cannot be undone (a delete or a command).</summary>
-    public bool HasPermanentChanges => Items.Any(i => i.Outcome is ReviewOutcome.DeleteForGood or ReviewOutcome.RunCommand);
+    public bool HasPermanentChanges => Items.Any(i => !i.Skipped && i.Outcome is ReviewOutcome.DeleteForGood or ReviewOutcome.RunCommand);
 
     /// <summary>The items the cleaner will act on (not manual, not blocked).</summary>
     public IReadOnlyList<PlannedAction> Runnable
-        => [.. Items.Where(i => i.Outcome is not (ReviewOutcome.Manual or ReviewOutcome.Blocked)).Select(i => new PlannedAction(i.Finding, i.Action))];
+        => [.. Items.Where(i => i.Outcome is not (ReviewOutcome.Manual or ReviewOutcome.Blocked) && !i.Skipped).Select(i => new PlannedAction(i.Finding, i.Action, i.SelectedParts))];
 
     public IReadOnlyList<ReviewItem> In(ReviewOutcome outcome) => [.. Items.Where(i => i.Outcome == outcome)];
 }
@@ -174,13 +186,25 @@ public sealed class ReviewPlanner(IReviewProbe probe)
 
     private ReviewItem Removal(PlannedAction planned)
     {
+        if (planned.ForeignPart is { } foreign)
+        {
+            return Item(planned, ReviewOutcome.Blocked, $"{foreign} is not part of this item, so DevSweep won't remove it.");
+        }
+
+        if (planned.NothingChosen && planned.Finding.Parts.Count > 0)
+        {
+            // Still planned as a whole, so it stays in its group where the user can tick parts; nothing runs.
+            ReviewItem whole = Removal(planned with { SelectedParts = null });
+            return whole with { SelectedParts = [], Commands = [], Summary = $"No {planned.Finding.Parts[0].Kind} selected, so nothing here is cleaned." };
+        }
+
         bool delete = planned.Action.Kind == CleanActionKind.Delete;
         var commands = new List<string>();
         var notes = new List<string>();
         var blockers = new List<string>();
         bool quarantined = false;
         int present = 0;
-        foreach (string path in planned.Finding.Paths)
+        foreach (string path in planned.ChosenPaths)
         {
             SafetyVerdict verdict = probe.Check(path);
             if (verdict.Refusal == SafetyRefusal.Missing)
@@ -247,7 +271,7 @@ public sealed class ReviewPlanner(IReviewProbe probe)
     }
 
     private static ReviewItem Item(PlannedAction planned, ReviewOutcome outcome, string summary)
-        => new() { Finding = planned.Finding, Action = planned.Action, Outcome = outcome, Summary = summary };
+        => new() { Finding = planned.Finding, Action = planned.Action, Outcome = outcome, Summary = summary, SelectedParts = planned.SelectedParts };
 
     private static string Quote(string path) => string.Create(CultureInfo.InvariantCulture, $"\"{path}\"");
 }
