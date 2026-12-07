@@ -1,7 +1,7 @@
 using DevSweep.Core.Cleaning;
 using DevSweep.Core.Packs.Detectors;
 using DevSweep.Core.Platform;
-using DevSweep.Recycling;
+using DevSweep.Core.Platform.Recycling;
 using DevSweep.Core.Review;
 using DevSweep.Core.Safety;
 using DevSweep.Core.Scanning;

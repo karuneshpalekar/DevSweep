@@ -16,6 +16,7 @@ namespace DevSweep.Accuracy.Rules;
 public sealed class EditorWorkspaceRuleTests(ITestOutputHelper output) : IDisposable
 {
     private const long Mb = 1024 * 1024;
+    private static readonly string[] MissingHashes = ["c3", "d4", "f6", "g7"];
     private readonly MachineFixture _machine = PackPathRuleTests.Windows(new MachineFixture("editor-workspaces"));
 
     public void Dispose() => _machine.Dispose();
@@ -40,7 +41,7 @@ public sealed class EditorWorkspaceRuleTests(ITestOutputHelper output) : IDispos
         Assert.All(missing.Parts, p => Assert.True(p.SelectedByDefault));
         Assert.All(missing.Parts, p => Assert.Equal(WorkspaceStorageDetector.PartKind, p.Kind));
         Assert.Equal(
-            new[] { "c3", "d4", "f6", "g7" }.Select(h => Path.Join(Storage, h)).Order(StringComparer.OrdinalIgnoreCase),
+            MissingHashes.Select(h => Path.Join(Storage, h)).Order(StringComparer.OrdinalIgnoreCase),
             missing.Paths.Order(StringComparer.OrdinalIgnoreCase));
         Assert.Contains("no longer on this PC · last opened", missing.Parts[0].Subtitle, StringComparison.Ordinal);
         Assert.StartsWith(Path.Join(Src, "my app"), missing.Parts.Single(p => p.Title == "my app").Subtitle, StringComparison.Ordinal);
