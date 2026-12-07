@@ -120,6 +120,32 @@ enum FS {
         (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
     }
 
+    /// When anything in `url` last changed: its own date for a file, the newest
+    /// file inside for a folder. Looks at no more than `limit` files, so a huge
+    /// folder can't stall a scan; nil when nothing can be read.
+    static func newestModification(_ url: URL, limit: Int = 50_000) -> Date? {
+        let keys: Set<URLResourceKey> = [.contentModificationDateKey, .isSymbolicLinkKey]
+        guard let own = try? url.resourceValues(forKeys: keys) else { return nil }
+        var newest = own.contentModificationDate
+        guard own.isSymbolicLink != true, isDirectory(url),
+              let e = fm.enumerator(at: url, includingPropertiesForKeys: Array(keys), options: [], errorHandler: { _, _ in true })
+        else { return newest }
+        var seen = 0
+        for case let child as URL in e {
+            seen += 1
+            if seen > limit { break }
+            guard let v = try? child.resourceValues(forKeys: keys), v.isSymbolicLink != true,
+                  let d = v.contentModificationDate else { continue }
+            if newest == nil || d > newest! { newest = d }
+        }
+        return newest
+    }
+
+    /// Whether `path` is `folder` or inside it.
+    static func isInside(_ path: String, _ folder: String) -> Bool {
+        path == folder || path.hasPrefix(folder.hasSuffix("/") ? folder : folder + "/")
+    }
+
     static func abbreviate(_ path: String, home: URL) -> String {
         let h = home.path
         if path == h { return "~" }

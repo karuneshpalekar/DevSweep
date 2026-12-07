@@ -48,8 +48,10 @@ public enum ProjectScanner {
 
     /// Finds working copies under `roots`, keyed by the owner/repo in each
     /// clone's `origin`, not by folder name. Duplicate checkouts keep the largest.
-    public static func scanLocal(roots: [URL], maxDepth: Int = 4) -> [LocalClone] {
+    /// `excluded`: full paths of folders never to look in; nil reads Settings.
+    public static func scanLocal(roots: [URL], maxDepth: Int = 4, excluded: [String]? = nil) -> [LocalClone] {
         let fm = FileManager.default
+        let excluded = excluded ?? ExcludedFolders().paths
         var byPath: [String: LocalClone] = [:]
 
         func isRepo(_ dir: URL) -> Bool { fm.fileExists(atPath: dir.appendingPathComponent(".git").path) }
@@ -64,6 +66,7 @@ public enum ProjectScanner {
         }
 
         func walk(_ dir: URL, depth: Int) {
+            if ExcludedFolders.contains(dir.path, in: excluded) { return }
             if isRepo(dir) { record(dir); return }
             guard depth < maxDepth else { return }
             for child in FS.children(dir) where FS.isDirectory(child) && !skipDirs.contains(child.lastPathComponent)

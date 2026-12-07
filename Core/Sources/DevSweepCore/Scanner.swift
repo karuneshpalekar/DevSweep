@@ -18,6 +18,12 @@ struct Candidate: Sendable {
     var partKind: String? = nil
     /// Whether Review starts with every piece ticked.
     var partsSelected: Bool = true
+    /// Keeps only the paths that pass, with their matching parts.
+    mutating func keepPaths(_ keep: (URL) -> Bool) {
+        let mask = paths.map(keep)
+        if let p = parts, p.count == paths.count { parts = zip(p, mask).filter(\.1).map(\.0) }
+        paths = zip(paths, mask).filter(\.1).map(\.0)
+    }
 }
 
 /// Facts about the machine that several detectors need, gathered once.
@@ -32,10 +38,16 @@ public final class ScanContext: @unchecked Sendable {
     let processArgs: [String]
     /// Project folders chosen in Settings; nil means the rule's defaults.
     let projectRoots: [String]?
+    /// Full paths of folders DevSweep never scans (Settings).
+    public let excludedFolders: [String]
 
-    public init(home: URL = FileManager.default.homeDirectoryForCurrentUser, projectRoots: [String]? = nil) {
+    /// `excludedFolders` nil reads the list saved in Settings.
+    public init(home: URL = FileManager.default.homeDirectoryForCurrentUser, projectRoots: [String]? = nil,
+                excludedFolders: [String]? = nil) {
         self.home = home
         self.projectRoots = projectRoots
+        self.excludedFolders = (excludedFolders?.map { FS.expand($0, home: home).standardizedFileURL.path })
+            ?? ExcludedFolders(home: home).paths
         #if arch(arm64)
         arch = "arm64"
         #else
@@ -48,6 +60,11 @@ public final class ScanContext: @unchecked Sendable {
             .union(running.compactMap { $0.bundleIdentifier?.lowercased() })
         processArgs = Shell.run(["ps", "-axo", "args="], timeout: 10).stdout
             .split(separator: "\n").map(String.init)
+    }
+
+    /// Whether `path` is in a folder DevSweep never scans.
+    public func isExcluded(_ path: String) -> Bool {
+        ExcludedFolders.contains(path, in: excludedFolders)
     }
 
     /// Running apps or processes matching the given blocker names.
@@ -108,6 +125,8 @@ public final class Scanner {
     var detect: @Sendable (Rule, ScanContext) -> [Candidate] = { Detectors.run($0, $1) }
     /// The measuring step for an item, replaceable in tests.
     var measure: @Sendable ([URL], Date) -> (bytes: Int64, files: Int, complete: Bool) = { FS.measure($0, until: $1) }
+    /// What programs have open, replaceable in tests. Nil when it can't be told.
+    var openFiles: @Sendable () -> OpenFiles? = { OpenFiles.snapshot(timeout: 15) }
 
     public init(rules: [Rule], context: ScanContext = ScanContext()) {
         self.rules = rules
@@ -127,6 +146,7 @@ public final class Scanner {
         let active = rules.filter { $0.arch == nil || $0.arch == ctx.arch }
         let detect = self.detect, checkTimeout = self.checkTimeout, measureTimeout = self.measureTimeout
         let measurePaths = self.measure
+        let openFiles = self.openFiles
 
         // 1. Detect, all rules in parallel, each with a time limit.
         final class Tracker: @unchecked Sendable {
@@ -166,16 +186,45 @@ public final class Scanner {
         }
 
         // 2. A path belongs to the first rule that claims it, so an item is
-        //    never listed (or counted) twice.
+        //    never listed (or counted) twice. Folders the user excluded are
+        //    dropped here, whichever rule found them.
         var claimed = Set<String>()
         var work: [(Int, Rule, Candidate)] = []
         for (i, rule) in active.enumerated() {
             for var c in detected[i] {
                 let hadPaths = !c.paths.isEmpty
-                c.paths.removeAll { claimed.contains($0.path) }
+                c.keepPaths { !claimed.contains($0.path) && !ctx.isExcluded($0.path) }
                 if hadPaths && c.paths.isEmpty { continue }
                 c.paths.forEach { claimed.insert($0.path) }
                 work.append((i, rule, c))
+            }
+        }
+
+        // 2b. Leave out what a running program has open right now: removing a
+        //     file under it can crash it or lose its work. One lsof call covers
+        //     every item; when lsof can't answer in time nothing is left out,
+        //     and the cleaner asks again, folder by folder, before removing.
+        if work.contains(where: { !$0.2.paths.isEmpty }),
+           let open = await Deadline.run(seconds: 20, { openFiles() }) ?? nil {
+            for k in work.indices where !work[k].2.paths.isEmpty {
+                var c = work[k].2
+                let busy = c.paths.map { ($0, open.users(of: $0.path)) }.filter { !$0.1.isEmpty }
+                guard !busy.isEmpty else { continue }
+                if busy.count == c.paths.count {
+                    // Nothing left to offer; keep the item so the reason shows. The
+                    // cleaner refuses it while the files are still open. These are
+                    // process names from lsof ("node"), not apps, so they aren't
+                    // offered as Quit buttons.
+                    let apps = Array(Set(busy.flatMap(\.1))).sorted()
+                    c.checks.append(.warning("\(ListFormat.join(apps)) has files open in it, so DevSweep skips it until \(apps.count == 1 ? "that program quits" : "they quit")."))
+                } else {
+                    let busyPaths = Set(busy.map { $0.0.path })
+                    c.keepPaths { !busyPaths.contains($0.path) }
+                    for (url, apps) in busy {
+                        c.checks.append(.warning("Left out \(FS.abbreviate(url.path, home: ctx.home)): \(ListFormat.join(apps)) has files open in it."))
+                    }
+                }
+                work[k].2 = c
             }
         }
 
@@ -252,6 +301,7 @@ public final class Scanner {
             let id = "\(rule.id):\(c.key)"
             if ignored.contains(id) { continue }
             var finding = makeFinding(rule: rule, candidate: c, size: size, id: id)
+            if !measured[i].complete { finding.sizeIsLowerBound = true }
             if let parts = c.parts, parts.count == c.paths.count, measured[i].perPath.count == c.paths.count {
                 finding.parts = zip(c.paths, zip(parts, measured[i].perPath)).map { url, pair in
                     FindingPart(path: url.path, title: pair.0.title, subtitle: pair.0.subtitle, size: pair.1, kind: c.partKind ?? "parts",

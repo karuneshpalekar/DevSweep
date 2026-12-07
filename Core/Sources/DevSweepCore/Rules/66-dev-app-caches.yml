@@ -1,0 +1,156 @@
+# Caches of developer apps. Only cache folders: never the folders that hold
+# saved connections, collections, sessions or workspaces. Each rule only
+# runs while the app is installed; once it's gone, the leftovers check
+# covers its folders.
+rules:
+  - id: postman-caches
+    title: Postman caches
+    category: ideVersions
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["Postman"]
+    detector:
+      kind: paths
+      requireApps: ["Postman.app"]
+      paths: ["~/Library/Caches/com.postmanlabs.mac", "~/Library/Caches/com.postmanlabs.mac.ShipIt", "~/Library/Application Support/Postman/Cache", "~/Library/Application Support/Postman/Code Cache", "~/Library/Application Support/Postman/GPUCache", "~/Library/Application Support/Postman/Partitions/*/Cache", "~/Library/Application Support/Postman/Partitions/*/Code Cache", "~/Library/Application Support/Postman/Partitions/*/GPUCache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Postman keeps these to start and load faster: web cache, compiled code and downloaded updates."
+      why: "{{size}} of caches."
+      ifDeleted: "Postman starts a little slower once and rebuilds them."
+      wontLose: "Collections, environments, history or your login."
+      before: "Quit Postman."
+
+  - id: insomnia-caches
+    title: Insomnia caches
+    category: ideVersions
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["Insomnia"]
+    detector:
+      kind: paths
+      requireApps: ["Insomnia.app"]
+      paths: ["~/Library/Caches/com.konghq.insomnia", "~/Library/Caches/com.konghq.insomnia.ShipIt", "~/Library/Application Support/Insomnia/Cache", "~/Library/Application Support/Insomnia/Code Cache", "~/Library/Application Support/Insomnia/GPUCache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Insomnia keeps these to start and load faster: web cache, compiled code and downloaded updates."
+      why: "{{size}} of caches."
+      ifDeleted: "Insomnia starts a little slower once and rebuilds them."
+      wontLose: "Collections, environments or your login."
+      before: "Quit Insomnia."
+
+  - id: tableplus-caches
+    title: TablePlus caches
+    category: ideVersions
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["TablePlus"]
+    detector:
+      kind: paths
+      requireApps: ["TablePlus.app"]
+      paths: ["~/Library/Caches/com.tinyapp.TablePlus"]
+    actions:
+      - kind: delete
+    explain:
+      what: "TablePlus's cache folder: temporary files and downloaded updates the app can fetch again."
+      why: "{{size}} of caches."
+      ifDeleted: "TablePlus starts a little slower once and rebuilds them."
+      wontLose: "Saved connections, passwords or queries."
+      before: "Quit TablePlus."
+
+  - id: dbeaver-caches
+    title: DBeaver caches
+    category: ideVersions
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["DBeaver"]
+    detector:
+      kind: paths
+      requireApps: ["DBeaver.app"]
+      paths: ["~/Library/Caches/com.dbeaver.*"]
+    actions:
+      - kind: delete
+    explain:
+      what: "DBeaver's cache folder: temporary files and downloaded updates the app can fetch again."
+      why: "{{size}} of caches."
+      ifDeleted: "DBeaver starts a little slower once and rebuilds them."
+      wontLose: "Saved connections, scripts or your workspace."
+      before: "Quit DBeaver."
+
+  - id: mongodb-compass-caches
+    title: MongoDB Compass caches
+    category: ideVersions
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["MongoDB Compass"]
+    detector:
+      kind: paths
+      requireApps: ["MongoDB Compass.app"]
+      paths: ["~/Library/Caches/com.mongodb.compass", "~/Library/Caches/com.mongodb.compass.ShipIt", "~/Library/Application Support/MongoDB Compass/Cache", "~/Library/Application Support/MongoDB Compass/Code Cache", "~/Library/Application Support/MongoDB Compass/GPUCache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "MongoDB Compass keeps these to start and load faster: web cache, compiled code and downloaded updates."
+      why: "{{size}} of caches."
+      ifDeleted: "MongoDB Compass starts a little slower once and rebuilds them."
+      wontLose: "Saved connections, favourite queries or settings."
+      before: "Quit MongoDB Compass."
+
+  - id: charles-caches
+    title: Charles caches
+    category: ideVersions
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["Charles"]
+    detector:
+      kind: paths
+      requireApps: ["Charles.app"]
+      paths: ["~/Library/Caches/com.charlesproxy.charles"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Charles's cache folder: temporary files and downloaded updates the app can fetch again."
+      why: "{{size}} of caches."
+      ifDeleted: "Charles starts a little slower once and rebuilds them."
+      wontLose: "Saved sessions, settings or your certificates."
+      before: "Quit Charles."
+
+  - id: proxyman-caches
+    title: Proxyman caches
+    category: ideVersions
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["Proxyman"]
+    detector:
+      kind: paths
+      requireApps: ["Proxyman.app"]
+      paths: ["~/Library/Caches/com.proxyman.NSProxy"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Proxyman's cache folder: temporary files and downloaded updates the app can fetch again."
+      why: "{{size}} of caches."
+      ifDeleted: "Proxyman starts a little slower once and rebuilds them."
+      wontLose: "Saved sessions, rules, settings or your certificates."
+      before: "Quit Proxyman."
+
+  - id: github-desktop-caches
+    title: GitHub Desktop caches
+    category: ideVersions
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["GitHub Desktop"]
+    detector:
+      kind: paths
+      requireApps: ["GitHub Desktop.app"]
+      paths: ["~/Library/Caches/com.github.GitHubDesktop", "~/Library/Caches/com.github.GitHubDesktop.ShipIt", "~/Library/Application Support/GitHub Desktop/Cache", "~/Library/Application Support/GitHub Desktop/Code Cache", "~/Library/Application Support/GitHub Desktop/GPUCache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "GitHub Desktop keeps these to start and load faster: web cache, compiled code and downloaded updates."
+      why: "{{size}} of caches."
+      ifDeleted: "GitHub Desktop starts a little slower once and rebuilds them."
+      wontLose: "Your repositories, settings or login."
+      before: "Quit GitHub Desktop."

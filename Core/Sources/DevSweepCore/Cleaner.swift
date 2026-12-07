@@ -24,6 +24,9 @@ public final class Cleaner {
     let history: HistoryStore
     let home: URL
     let fm = FileManager.default
+    /// Programs with files open inside a folder, asked right before removing
+    /// it. Nil means lsof couldn't tell in time. Replaceable in tests.
+    var openFileUsers: (URL) -> [String]? = { OpenFiles.users(of: $0, timeout: 10) }
 
     public init(history: HistoryStore, home: URL = FileManager.default.homeDirectoryForCurrentUser) {
         self.history = history
@@ -68,12 +71,23 @@ public final class Cleaner {
             var moved: [MovedItem] = []
             var errors: [String] = []
             var freed: Int64 = 0
+            // Measured again now: what's removed must be about what was reviewed.
+            // Per piece when Review had pieces, otherwise the item as a whole. A
+            // size that was only "at least" when scanned can't be compared.
+            let sizes = Dictionary(f.paths.map { ($0, FS.allocatedSize(URL(fileURLWithPath: $0))) }, uniquingKeysWith: { a, _ in a })
+            let partSizes = Dictionary((f.parts ?? []).map { ($0.path, $0.size) }, uniquingKeysWith: { a, _ in a })
+            let total = sizes.values.reduce(0, +)
+            let checkSize = f.sizeIsLowerBound != true
             for path in f.paths {
                 let url = URL(fileURLWithPath: path)
-                guard FS.exists(url) else { continue }
                 do {
-                    try Safety.check(url, home: home)
-                    let size = FS.allocatedSize(url)
+                    var scanned: Int64?, now: Int64?
+                    if checkSize, let part = partSizes[path] { scanned = part; now = sizes[path] }
+                    else if checkSize, partSizes.isEmpty { scanned = f.size; now = total }
+                    guard try Safety.recheck(url, home: home, scannedBytes: scanned, currentBytes: now) else { continue }
+                    if context.isExcluded(url.path) { throw SafetyError.excluded(url.path) }
+                    if let users = openFileUsers(url), !users.isEmpty { throw SafetyError.inUse(url.path, users) }
+                    let size = sizes[path] ?? FS.allocatedSize(url)
                     stopLaunchAgentIfNeeded(url)
                     if item.action.kind == .trash {
                         var landed: NSURL?

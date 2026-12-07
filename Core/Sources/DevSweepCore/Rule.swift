@@ -59,6 +59,11 @@ public struct DetectorSpec: Codable, Sendable {
         case lmStudioModels
         /// Per-project data VS Code-based editors keep (User/workspaceStorage).
         case workspaceStorage
+        /// Old builds of a self-updating command-line tool (Claude Code,
+        /// cursor-agent). Keeps the build its command points to, plus the newest other.
+        case agentVersions
+        /// Android emulators nobody has started in a while, one item each.
+        case androidEmulators
     }
 
     public var kind: Kind
@@ -87,6 +92,10 @@ public struct DetectorSpec: Codable, Sendable {
     public var profileRoot: String?
     /// browserProfileCaches: the browser's name, for titles ("Chrome").
     public var browser: String?
+    /// agentVersions: the command that points at the build in use ("~/.local/bin/claude").
+    public var activeLink: String?
+    /// paths: only list matches whose newest file is older than this many days.
+    public var olderThanDays: Int?
 }
 
 public struct KnownApp: Codable, Sendable {

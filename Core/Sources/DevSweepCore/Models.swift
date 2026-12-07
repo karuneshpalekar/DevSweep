@@ -183,6 +183,8 @@ public struct Finding: Identifiable, Hashable, Codable, Sendable {
     /// Pieces that can be chosen one by one in Review, such as each browser
     /// profile's cache. Nil for an item that is cleaned as a whole.
     public var parts: [FindingPart]?
+    /// True when measuring stopped early, so `size` is only a lower bound.
+    public var sizeIsLowerBound: Bool? = nil
 
     public var defaultAction: CleanAction? { actions.first }
 

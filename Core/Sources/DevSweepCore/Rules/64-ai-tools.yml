@@ -1,0 +1,224 @@
+# What AI coding tools leave behind: old builds of their command-line
+# tools, downloaded runtimes and browsers, and the caches of the browsers
+# agents drive. Logins, settings, sessions and memory are never listed:
+# DevSweep only reaches into named cache folders inside ~/.codex, ~/.gemini
+# and the agents' browser profiles, never the folders themselves.
+rules:
+  # MARK: Old builds of command-line tools
+
+  - id: claude-code-old-versions
+    title: Old Claude Code versions
+    category: toolchains
+    risk: oldVersion
+    minSizeMB: 50
+    detector:
+      kind: agentVersions
+      parents: ["~/.local/share/claude/versions"]
+      activeLink: "~/.local/bin/claude"
+      keep: 1
+    actions:
+      - kind: trash
+      - kind: delete
+    explain:
+      what: "Earlier builds of Claude Code. It downloads each update next to the old ones and switches to it."
+      why: "{{size}} for versions {{versions}}. {{kept}} stay."
+      ifDeleted: "Nothing changes. The claude command keeps using {{active}}."
+      wontLose: "Your settings, sessions, memory or logins in ~/.claude."
+      undo: "Restore from History while they're still in the Trash."
+
+  - id: cursor-agent-old-versions
+    title: Old cursor-agent versions
+    category: toolchains
+    risk: oldVersion
+    minSizeMB: 50
+    detector:
+      kind: agentVersions
+      parents: ["~/.local/share/cursor-agent/versions"]
+      activeLink: "~/.local/bin/cursor-agent"
+      keep: 1
+    actions:
+      - kind: trash
+      - kind: delete
+    explain:
+      what: "Earlier builds of Cursor's command-line agent, left after it updated itself."
+      why: "{{size}} for versions {{versions}}. {{kept}} stay."
+      ifDeleted: "Nothing changes. The cursor-agent command keeps using {{active}}."
+      wontLose: "Your Cursor settings, chats or login."
+
+  - id: cursor-agent-worker-old-versions
+    title: Old cursor-agent versions inside Cursor
+    category: toolchains
+    risk: oldVersion
+    minSizeMB: 50
+    detector:
+      kind: agentVersions
+      parents: ["~/Library/Application Support/Cursor/User/globalStorage/anysphere.cursor-agent-worker/agent-cli/.local/share/cursor-agent/versions"]
+      activeLink: "~/Library/Application Support/Cursor/User/globalStorage/anysphere.cursor-agent-worker/agent-cli/.local/bin/cursor-agent"
+      keep: 1
+    actions:
+      - kind: trash
+      - kind: delete
+    explain:
+      what: "Earlier builds of the agent the Cursor app runs in the background, left after it updated."
+      why: "{{size}} for versions {{versions}}. {{kept}} stay."
+      ifDeleted: "Nothing changes. Cursor keeps using {{active}}."
+      wontLose: "Your Cursor settings, chats or login."
+
+  - id: copilot-cli-old-versions
+    title: Old GitHub Copilot CLI versions
+    category: toolchains
+    risk: oldVersion
+    minSizeMB: 50
+    detector:
+      kind: agentVersions
+      parents: ["~/.copilot/pkg/universal"]
+      activeLink: "~/.local/bin/copilot"
+      keep: 1
+    actions:
+      - kind: trash
+      - kind: delete
+    explain:
+      what: "Earlier builds of the GitHub Copilot CLI, left after it updated itself."
+      why: "{{size}} for versions {{versions}}. {{kept}} stay."
+      ifDeleted: "Nothing changes. The copilot command keeps using {{active}}."
+      wontLose: "Your Copilot settings, sessions or login in ~/.copilot."
+
+  # MARK: Codex
+
+  - id: codex-runtimes
+    title: Codex runtimes
+    category: toolchains
+    risk: rebuilds
+    minSizeMB: 100
+    blockers: ["Codex", "codex-runtimes"]
+    detector:
+      kind: paths
+      paths: ["~/.cache/codex-runtimes"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Runtimes the Codex app and CLI download to run tools, such as Node.js and Python."
+      why: "{{size}} of downloaded runtimes, often several versions."
+      ifDeleted: "Codex downloads the runtime it needs the next time it uses one."
+      wontLose: "Your Codex settings, login or sessions in ~/.codex."
+      before: "Quit Codex and stop any codex commands."
+
+  - id: codex-staging
+    title: Unfinished Codex plugin downloads
+    category: leftovers
+    risk: rebuilds
+    minSizeMB: 10
+    detector:
+      kind: paths
+      olderThanDays: 7
+      paths: ["~/.codex/.tmp/bundled-marketplaces/openai-bundled.staging-*",
+              "~/.codex/.tmp/bundled-marketplaces/marketplace-upgrade-*",
+              "~/.codex/.tmp/bundled-marketplaces/marketplace-add-*",
+              "~/.codex/.tmp/marketplaces/.staging/openai-bundled.staging-*",
+              "~/.codex/.tmp/marketplaces/.staging/marketplace-upgrade-*",
+              "~/.codex/.tmp/marketplaces/.staging/marketplace-add-*"]
+    actions:
+      - kind: trash
+      - kind: delete
+    explain:
+      what: "Half-finished copies Codex made while adding or updating plugin marketplaces. Finished ones live elsewhere."
+      why: "{{size}} left over, untouched for over a week."
+      ifDeleted: "Nothing changes. Codex starts a fresh copy the next time it updates."
+      wontLose: "Your installed plugins, settings, login or sessions."
+
+  - id: codex-crash-reports
+    title: Old Codex crash reports
+    category: leftovers
+    risk: rebuilds
+    minSizeMB: 10
+    detector:
+      kind: paths
+      olderThanDays: 30
+      paths: ["~/Library/Application Support/Codex/Crashpad/pending/*", "~/Library/Application Support/Codex/Crashpad/completed/*"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Crash reports from the Codex app, more than a month old."
+      why: "{{size}} of old reports."
+      ifDeleted: "Nothing changes. Old reports are only useful if you're reporting that crash."
+
+  # MARK: Browsers driven by agents
+
+  - id: playwright-mcp-caches
+    title: Playwright MCP browser caches
+    category: browsers
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["ms-playwright-mcp"]
+    detector:
+      kind: paths
+      paths: ["~/Library/Caches/ms-playwright-mcp/mcp-*/Default/Cache", "~/Library/Caches/ms-playwright-mcp/mcp-*/Default/Code Cache",
+              "~/Library/Caches/ms-playwright-mcp/mcp-*/Default/GPUCache", "~/Library/Caches/ms-playwright-mcp/mcp-*/Default/DawnGraphiteCache",
+              "~/Library/Caches/ms-playwright-mcp/mcp-*/Default/DawnWebGPUCache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Web caches of the browsers Playwright MCP opens for AI agents, one profile per client."
+      why: "{{size}} of caches."
+      ifDeleted: "Pages load a little slower the first time an agent visits them again."
+      wontLose: "The sign-ins and cookies agents use. Those stay in the profile."
+      before: "Stop agents that are using a browser."
+
+  - id: chrome-devtools-mcp-caches
+    title: Chrome DevTools MCP browser caches
+    category: browsers
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["chrome-devtools-mcp"]
+    detector:
+      kind: paths
+      paths: ["~/.cache/chrome-devtools-mcp/chrome-profile/Default/Cache", "~/.cache/chrome-devtools-mcp/chrome-profile/Default/Code Cache",
+              "~/.cache/chrome-devtools-mcp/chrome-profile/Default/GPUCache", "~/.cache/chrome-devtools-mcp/chrome-profile/Default/DawnGraphiteCache",
+              "~/.cache/chrome-devtools-mcp/chrome-profile/Default/DawnWebGPUCache", "~/.cache/chrome-devtools-mcp/chrome-profile/GraphiteDawnCache",
+              "~/.cache/chrome-devtools-mcp/chrome-profile/component_crx_cache", "~/.cache/chrome-devtools-mcp/chrome-profile/extensions_crx_cache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Web cache of the Chrome window chrome-devtools-mcp opens for AI agents."
+      why: "{{size}} of caches."
+      ifDeleted: "Pages load a little slower the first time an agent visits them again."
+      wontLose: "The sign-ins and cookies in that Chrome profile."
+      before: "Stop agents that are using it."
+
+  - id: antigravity-browser-caches
+    title: Antigravity agent browser caches
+    category: browsers
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["Antigravity", "antigravity-browser-profile"]
+    detector:
+      kind: paths
+      paths: ["~/.gemini/antigravity-browser-profile/Default/Cache", "~/.gemini/antigravity-browser-profile/Default/Code Cache",
+              "~/.gemini/antigravity-browser-profile/Default/GPUCache", "~/.gemini/antigravity-browser-profile/Default/DawnGraphiteCache",
+              "~/.gemini/antigravity-browser-profile/Default/DawnWebGPUCache", "~/.gemini/antigravity-browser-profile/GraphiteDawnCache",
+              "~/.gemini/antigravity-browser-profile/component_crx_cache", "~/.gemini/antigravity-browser-profile/extensions_crx_cache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Web cache of the Chrome profile Antigravity's agent browses with."
+      why: "{{size}} of caches."
+      ifDeleted: "Pages load a little slower the first time the agent visits them again."
+      wontLose: "The agent's sign-ins and cookies, or anything else in ~/.gemini."
+      before: "Quit Antigravity."
+
+  - id: puppeteer-browsers
+    title: Puppeteer browsers
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    blockers: [".cache/puppeteer"]
+    detector:
+      kind: paths
+      paths: ["~/.cache/puppeteer"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Chrome builds Puppeteer downloaded for scripts, tests and AI tools that drive a browser."
+      why: "{{size}} of browsers, often one per Puppeteer version you've installed."
+      ifDeleted: "Scripts that use Puppeteer download the browser again on their next install, or fail until you run npx puppeteer browsers install chrome."
+      undo: "Run npx puppeteer browsers install chrome."
