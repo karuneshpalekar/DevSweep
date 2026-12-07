@@ -181,6 +181,35 @@ public sealed class ProjectFlowTests(ITestOutputHelper output) : IDisposable
     }
 
     [Fact]
+    public async Task A_project_a_program_holds_open_is_refused_at_once_and_left_whole()
+    {
+        string code = _git.Temp.CreateDirectory("Code");
+        string work = _git.Repo(Path.Join("Code", "held"));
+        string held = Path.Join(work, "open.txt");
+        File.WriteAllText(held, "in use");
+        ProjectsService service = Service();
+        ProjectsSnapshot snapshot = await service.ScanAsync(new ProjectsScanOptions { Roots = [code], IncludeGitHub = false }, Ct);
+        var history = new HistoryStore(Path.Join(_git.Root, "history4.json"));
+        var cleaner = new Cleaner(
+            SafetyGuard.ForCurrentUser(devRoots: [code]), history, new QuarantineStore(new FixedQuarantineLocations(Path.Join(_git.Root, "quarantine4"))), new RecycleBin(),
+            new CleanerOptions { RecycleFileLimit = 0, LockPrecheckMaxFiles = 0 });
+
+        RemoveResult result;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        using (new FileStream(held, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            result = await service.RemoveAsync(Assert.Single(snapshot.Projects), cleaner, acknowledgeLoss: true, cancellationToken: Ct);
+        }
+
+        output.WriteLine($"{clock.Elapsed.TotalSeconds:0.0} s: {result.Message}");
+        Assert.False(result.Succeeded);
+        Assert.Contains("a program has it open", result.Message, StringComparison.Ordinal);
+        Assert.True(File.Exists(held));
+        Assert.Empty(history.Entries);
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(30), "a refused move is reported at once, not after a Recycle Bin crawl");
+    }
+
+    [Fact]
     public async Task A_repository_with_onedrive_placeholders_is_not_checked_and_not_hydrated()
     {
         if (!OperatingSystem.IsWindows())

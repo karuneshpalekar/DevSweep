@@ -52,4 +52,10 @@ public sealed record CleanerOptions
     /// stall) on a project with a big node_modules. The shell is still used when the quarantine can't take it.
     /// </summary>
     public long RecycleFileLimit { get; init; } = 20_000;
+
+    /// <summary>
+    /// Items with more files than this skip the "which program has a file open" check before the move (Restart Manager is slow on
+    /// tens of thousands of files); a refused move is then explained, with the check run on a sample to name the program.
+    /// </summary>
+    public long LockPrecheckMaxFiles { get; init; } = long.MaxValue;
 }

@@ -157,10 +157,13 @@ public sealed class Cleaner(
                     $"{item.Path} holds {size.CloudPlaceholderCount:N0} cloud-only files; removing it would remove them from the cloud too. Confirm that first.");
             }
 
-            LockReport locks = FileLocks.Check(item.Path, _options.LockCheckFileLimit);
-            if (locks.BlockerMessage is { } message)
+            if (size.Files <= _options.LockPrecheckMaxFiles)
             {
-                return message;
+                LockReport locks = FileLocks.Check(item.Path, _options.LockCheckFileLimit);
+                if (locks.BlockerMessage is { } message)
+                {
+                    return message;
+                }
             }
         }
 
@@ -198,6 +201,16 @@ public sealed class Cleaner(
                     Bytes = size.Bytes,
                     Note = why,
                 };
+            }
+
+            // Something has the folder or a file in it open (an editor, a terminal, an Explorer window, the search indexer):
+            // the Recycle Bin would be refused too, file by file and slowly, so say so now and change nothing.
+            if (fast.Win32Error is Win32Errors.AccessDenied or Win32Errors.SharingViolation)
+            {
+                string who = FileLocks.Check(item.Path, 2_000).BlockerMessage
+                    ?? "Close any editor, terminal or File Explorer window that has it open, then try again.";
+                errors.Add($"{item.Path}: Windows wouldn't let DevSweep move it because a program has it open. {who} Nothing was changed.");
+                return null;
             }
         }
 
