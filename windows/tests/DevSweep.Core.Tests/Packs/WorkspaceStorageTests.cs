@@ -98,7 +98,7 @@ public sealed class WorkspaceStorageTests
             new PlannedAction(finding, new CleanAction(CleanActionKind.Trash), [@"C:\s\b"]),
             new PlannedAction(finding with { Id = "x:2" }, new CleanAction(CleanActionKind.Trash), []),
             new PlannedAction(finding with { Id = "x:3" }, new CleanAction(CleanActionKind.Trash), [@"C:\Windows"]),
-        ]);
+        ], TestContext.Current.CancellationToken);
 
         ReviewItem picked = plan.Items[0];
         Assert.Equal(ReviewOutcome.RecycleBin, picked.Outcome);
