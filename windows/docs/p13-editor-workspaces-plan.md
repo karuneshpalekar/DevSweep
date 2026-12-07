@@ -1,6 +1,6 @@
 # Plan: editor data for deleted and idle projects (P13)
 
-Status: **started 2026-12-07** (user: "compare with the latest feature on Mac and start working on it").
+Status: **merged 2026-12-07** (user: "compare with the latest feature on Mac and start working on it").
 Source: Mac commit `a9d56be` (2026-12-06) "Find editor data left for deleted and idle projects; stop scans hanging
 on permission prompts". The Mac commits after the last port (`2cd3cdd`) are `937ed77` (About this scan dropped,
 already done on Windows), `37d1560`/`1d4be3b` (Mac version bump) and `a9d56be` (this plan).
