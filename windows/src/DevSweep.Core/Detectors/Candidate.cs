@@ -30,4 +30,13 @@ public sealed record Candidate
 
     /// <summary>Overrides the rule's risk.</summary>
     public Risk? Risk { get; init; }
+
+    /// <summary>
+    /// The pieces the user can choose between in Review, one per path (their sizes are filled in
+    /// when the scan measures the paths); empty when the item is cleaned as a whole.
+    /// </summary>
+    public IReadOnlyList<FindingPart> Parts { get; init; } = [];
+
+    /// <summary>What the parts are called, plural ("projects").</summary>
+    public string PartKind { get; init; } = "parts";
 }

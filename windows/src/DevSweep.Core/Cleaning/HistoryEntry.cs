@@ -35,6 +35,9 @@ public sealed record MovedItem
 
     /// <summary>Why it went to the quarantine, not the Recycle Bin.</summary>
     public string? Note { get; init; }
+
+    /// <summary>The name of the part it was (a project), when the item was chosen part by part in Review.</summary>
+    public string? Title { get; init; }
 }
 
 /// <summary>

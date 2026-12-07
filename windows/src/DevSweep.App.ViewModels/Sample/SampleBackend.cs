@@ -96,12 +96,12 @@ public sealed class SampleBackend : IDevSweepBackend, IHealthSource, IProjectsSo
                     ItemDestination.Quarantine => "Moved to DevSweep's quarantine (the Recycle Bin would not have kept it); restorable from History.",
                     _ => "Moved to the Recycle Bin.",
                 },
-                Freed = item.Finding.Size,
-                Items = [.. item.Finding.Paths.Select(p => new MovedItem { Original = p, Destination = where, Bytes = item.Finding.Size })],
+                Freed = item.ChosenSize,
+                Items = [.. item.ChosenPaths.Select(p => new MovedItem { Original = p, Destination = where, Bytes = item.Finding.SizeOf([p]), Title = item.Finding.Parts.FirstOrDefault(x => x.Path == p)?.Title })],
                 Reconciliation = new FreedSpace
                 {
                     Volume = @"C:\",
-                    ShownBytes = item.Finding.Size,
+                    ShownBytes = item.ChosenSize,
                     ExpectedFreedBytes = delete ? item.Finding.FreeableBytes : 0,
                     FreeBefore = free,
                     FreeAfter = free + freed,

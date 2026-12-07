@@ -1,6 +1,7 @@
 using DevSweep.App.Design;
 using DevSweep.App.Toolkit;
 using DevSweep.App.ViewModels;
+using DevSweep.App.ViewModels.Text;
 using DevSweep.Core.Cleaning;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -45,6 +46,11 @@ internal static class InspectorView
             }
 
             panel.Children.Add(checks);
+        }
+
+        if (item.Parts.Count > 0)
+        {
+            panel.Children.Add(Parts(item));
         }
 
         Section(panel, "If you clean it", item.IfDeleted);
@@ -166,6 +172,25 @@ internal static class InspectorView
         var card = new Border { Style = Ui.Style(chosen ? "DsChoiceSelected" : "DsChoice"), Child = radio };
         card.Tapped += (_, _) => radio.IsChecked = true;
         return card;
+    }
+
+    /// <summary>The pieces Review lets you choose between (one per project), each with its size, and whether they start ticked.</summary>
+    private static StackPanel Parts(FindingViewModel item)
+    {
+        var box = new StackPanel { Spacing = Tokens.Space2 };
+        box.Children.Add(Ui.Heading(item.PartsHeading));
+        foreach (FindingPart part in item.Parts)
+        {
+            StackPanel lines = Ui.V(1, Ui.Text(part.Title, maxLines: 1), part.Subtitle.Length > 0 ? Ui.Text(part.Subtitle, "DsCaption", maxLines: 1) : null);
+            Ui.Tip(lines, part.Subtitle.Length > 0 ? $"{part.Title}: {part.Subtitle}" : part.Title);
+            TextBlock size = Ui.Secondary(SizeLabels.Size(part.Size));
+            Grid row = Ui.Row(lines, size);
+            AutomationProperties.SetName(row, $"{part.Title}, {SizeLabels.Size(part.Size)}");
+            box.Children.Add(row);
+        }
+
+        box.Children.Add(Ui.Caption(item.PartsNote));
+        return box;
     }
 
     private static UIElement Locations(FindingViewModel item)

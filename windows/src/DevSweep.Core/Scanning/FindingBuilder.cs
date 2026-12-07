@@ -75,6 +75,7 @@ internal sealed class FindingBuilder(ScanContext context, ScanOptions options)
             Blockers = rule.Blockers,
             BlockingApps = blocking,
             UndoNote = rule.Explain.Undo is { } undo ? Template.Render(undo, facts) : null,
+            Parts = FindingParts.Measured(candidate.Parts, candidate.Paths, size?.PathBytes ?? [], candidate.PartKind),
         };
     }
 

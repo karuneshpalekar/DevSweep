@@ -57,6 +57,7 @@ public sealed class FindingRemeasurer(IItemMeasurer? measurer = null, Func<strin
             Facts = facts,
             Checks = checks,
             Explanation = rule is null ? finding.Explanation : rule.Explain.Rendered(facts),
+            Parts = FindingParts.Measured(finding.Parts, size.MeasuredPaths, size.PathBytes),
         };
     }
 }

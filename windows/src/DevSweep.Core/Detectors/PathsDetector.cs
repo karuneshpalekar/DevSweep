@@ -54,6 +54,38 @@ public sealed class PathsDetector : Detector<PathsDetector.Options>
         };
     }
 
+    /// <summary>
+    /// False when <paramref name=app/> is named and the installed-apps list says it is gone (a note says so);
+    /// otherwise true, with a check saying whether it is installed. No app named, or no list: true.
+    /// </summary>
+    public static bool RequiredAppIsThere(DetectorRun run, AppHint? app, ICollection<Check> checks)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        ArgumentNullException.ThrowIfNull(checks);
+        if (app is null)
+        {
+            return true;
+        }
+
+        if (!run.Context.HasInventory)
+        {
+            run.Note($"{app.Name}: no installed-apps list in this scan, so its folders were looked at anyway");
+            return true;
+        }
+
+        InstallMatch match = run.Context.Inventory.IsInstalled(app);
+        if (match.IsGone)
+        {
+            run.Note($"{app.Name} isn't installed, so nothing is offered here; the leftovers check covers its folders");
+            return false;
+        }
+
+        checks.Add(match.IsInstalled
+            ? Check.Passed($"{app.Name} is installed ({InventorySources.Title(match.Evidence[0].Source)})")
+            : Check.Warning($"Whether {app.Name} is installed couldn't be confirmed ({match.UnknownBecause})"));
+        return true;
+    }
+
     protected override IReadOnlyList<Candidate> Detect(DetectorRun run, Options options)
     {
         ArgumentNullException.ThrowIfNull(run);
@@ -65,25 +97,9 @@ public sealed class PathsDetector : Detector<PathsDetector.Options>
         DateTime? cutoff = options.OlderThanDays is int days ? run.Context.Now.UtcDateTime.AddDays(-days) : null;
         int recent = 0;
         int unknownAge = 0;
-        if (options.RequireApp is { } app)
+        if (!RequiredAppIsThere(run, options.RequireApp, checks))
         {
-            if (!run.Context.HasInventory)
-            {
-                run.Note($"{app.Name}: no installed-apps list in this scan, so its folders were looked at anyway");
-            }
-            else
-            {
-                InstallMatch match = run.Context.Inventory.IsInstalled(app);
-                if (match.IsGone)
-                {
-                    run.Note($"{app.Name} isn't installed, so nothing is offered here; the leftovers check covers its folders");
-                    return [];
-                }
-
-                checks.Add(match.IsInstalled
-                    ? Check.Passed($"{app.Name} is installed ({InventorySources.Title(match.Evidence[0].Source)})")
-                    : Check.Warning($"Whether {app.Name} is installed couldn't be confirmed ({match.UnknownBecause})"));
-            }
+            return [];
         }
 
         foreach (PathTemplate template in options.Paths)

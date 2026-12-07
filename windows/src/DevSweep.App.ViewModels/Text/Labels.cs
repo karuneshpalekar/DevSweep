@@ -90,7 +90,13 @@ public static class CleanupKinds
             Category.Backups => CleanupKind.Backups,
             Category.PackageCaches or Category.Browsers or Category.AiModels => CleanupKind.Caches,
             Category.Android or Category.Toolchains => CleanupKind.OldVersions,
-            Category.IdeVersions or Category.Dotnet or Category.VisualStudio => finding.Risk == Risk.Rebuilds ? CleanupKind.Caches : CleanupKind.OldVersions,
+            Category.IdeVersions => finding.Risk switch
+            {
+                Risk.Rebuilds => CleanupKind.Caches,
+                Risk.Leftover => CleanupKind.Leftovers, // An editor's data for deleted projects (the Mac groups it the same way).
+                _ => CleanupKind.OldVersions,
+            },
+            Category.Dotnet or Category.VisualStudio => finding.Risk == Risk.Rebuilds ? CleanupKind.Caches : CleanupKind.OldVersions,
             Category.Leftovers or Category.BackgroundServices => CleanupKind.Leftovers,
             Category.Projects => CleanupKind.ProjectFiles,
             _ => CleanupKind.WindowsFiles,

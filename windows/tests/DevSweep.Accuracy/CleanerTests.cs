@@ -13,6 +13,7 @@ namespace DevSweep.Accuracy;
 public sealed class CleanerTests : IDisposable
 {
     private const long Mb = 1024 * 1024;
+    private static readonly string[] PartNames = ["alpha", "bravo", "charlie"];
     private readonly ITestOutputHelper _output;
     private readonly TempFixture _fixture = new("clean");
     private readonly HistoryStore _history;
@@ -231,6 +232,68 @@ public sealed class CleanerTests : IDisposable
         Assert.Equal(CleanActionKind.Command, entry.ActionKind);
         Assert.Contains("ampersands", entry.CommandOutput, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task Only_the_ticked_parts_are_removed_and_history_names_them()
+    {
+        string[] folders = Storage("a1", "b2", "c3");
+
+        Finding finding = WithParts(folders);
+        ActionOutcome outcome = await NewCleaner().PerformAsync(
+            new PlannedAction(finding, new CleanAction(CleanActionKind.Delete), [folders[2], folders[0]]), TestContext.Current.CancellationToken);
+
+        Assert.True(outcome.Succeeded, outcome.Message);
+        Assert.False(Directory.Exists(folders[0]));
+        Assert.True(Directory.Exists(folders[1]), "an unticked part was removed");
+        Assert.False(Directory.Exists(folders[2]));
+        HistoryEntry entry = Assert.Single(_history.Entries);
+        Assert.Equal(["alpha", "charlie"], entry.Items.Select(i => i.Title));
+        Assert.Equal("Editor data (2 of 3 projects)", entry.Title);
+    }
+
+    [Fact]
+    public async Task A_part_path_that_is_not_the_findings_own_is_refused_and_nothing_changes()
+    {
+        string[] folders = Storage("a1", "b2");
+
+        string outside = _fixture.PathOf("outside");
+        _fixture.CreateFile(@"outside\keep.bin", 4096);
+        Finding finding = WithParts(folders);
+
+        ActionOutcome foreign = await NewCleaner().PerformAsync(
+            new PlannedAction(finding, new CleanAction(CleanActionKind.Delete), [folders[0], outside]), TestContext.Current.CancellationToken);
+        ActionOutcome none = await NewCleaner().PerformAsync(
+            new PlannedAction(finding, new CleanAction(CleanActionKind.Delete), []), TestContext.Current.CancellationToken);
+
+        Assert.False(foreign.Succeeded);
+        Assert.Contains("is not part of", foreign.Message, StringComparison.Ordinal);
+        Assert.False(none.Succeeded);
+        Assert.True(Directory.Exists(outside));
+        Assert.All(folders, f => Assert.True(Directory.Exists(f)));
+        Assert.Empty(_history.Entries);
+    }
+
+    /// <summary>One folder per hash under storage\, each holding a 1 MB state.vscdb.</summary>
+    private string[] Storage(params string[] hashes)
+    {
+        foreach (string hash in hashes)
+        {
+            _fixture.CreateFile($@"storage\{hash}\state.vscdb", Mb);
+        }
+
+        return [.. hashes.Select(h => _fixture.PathOf(@"storage\" + h))];
+    }
+
+    private static Finding WithParts(string[] folders) => new()
+    {
+        Id = "editor:missing",
+        Title = "Editor data",
+        Risk = Risk.Rebuilds,
+        Paths = folders,
+        PathSizes = [.. folders.Select(_ => Mb)],
+        Size = folders.Length * Mb,
+        Parts = [.. folders.Select((f, i) => new FindingPart(f, PartNames[i], string.Empty, Mb, "projects"))],
+    };
 
     private static Finding Finding(string path, Risk risk, long size)
         => new() { Id = Path.GetFileName(path), Title = Path.GetFileName(path), Risk = risk, Paths = [path], Size = size };

@@ -31,7 +31,7 @@ public sealed class FeatureFlagTests
         Assert.Equal(
             ["androidSystemImages", "browserCaches", "browserProfiles", "docker", "dotnetInstalls", "editorExtensions", "largeOldFiles",
              "oldJdks", "ollamaModels", "orphanedAppData", "orphanedRunEntries", "orphanedScheduledTasks", "paths", "recycleBin",
-             "rustToolchains", "staleProjectArtifacts", "toolVersions", "versionedSiblings", "vhdxDisks", "visualStudioInstances"],
+             "rustToolchains", "staleProjectArtifacts", "toolVersions", "versionedSiblings", "vhdxDisks", "visualStudioInstances", "workspaceStorage"],
             engine.Detectors.Kinds.Order(StringComparer.Ordinal));
         Assert.Equal(12, engine.InventoryCollectors.Count);
         Assert.Empty(engine.Disabled); // Health and Projects are on by default (since 0.1.1)
