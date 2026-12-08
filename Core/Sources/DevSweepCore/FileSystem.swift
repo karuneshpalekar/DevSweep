@@ -50,6 +50,12 @@ enum FS {
         (try? url.resourceValues(forKeys: [.isSymbolicLinkKey])) != nil || fm.fileExists(atPath: url.path)
     }
 
+    /// A file (not a folder) at `path`.
+    static func fileExists(_ path: String) -> Bool {
+        var isDir: ObjCBool = false
+        return fm.fileExists(atPath: path, isDirectory: &isDir) && !isDir.boolValue
+    }
+
     static func isDirectory(_ url: URL) -> Bool {
         var isDir: ObjCBool = false
         return fm.fileExists(atPath: url.path, isDirectory: &isDir) && isDir.boolValue

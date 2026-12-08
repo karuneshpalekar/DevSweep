@@ -47,14 +47,15 @@ public enum Shell {
 
     public static func locate(_ tool: String) -> String? {
         if tool.hasPrefix("/") || (tool.count > 2 && Array(tool)[1] == ":") {
-            return FileManager.default.isExecutableFile(atPath: tool) ? tool : nil
+            return FS.fileExists(tool) && FileManager.default.isExecutableFile(atPath: tool) ? tool : nil
         }
         lock.lock(); defer { lock.unlock() }
         if let hit = cache[tool] { return hit }
         for dir in searchPaths {
             for ext in executableExtensions {
                 let candidate = "\(dir)/\(tool)\(ext)"
-                if FileManager.default.isExecutableFile(atPath: candidate) {
+                // Foundation on Windows calls missing files executable, so check it's there.
+                if FS.fileExists(candidate) && FileManager.default.isExecutableFile(atPath: candidate) {
                     cache[tool] = candidate
                     return candidate
                 }
