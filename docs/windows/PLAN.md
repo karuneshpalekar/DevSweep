@@ -20,7 +20,7 @@ Goal: the same promise on Windows. DevSweep finds what's safe to clean on a deve
 - [x] Tests that run the Windows rules against a fake `C:\Users\me` built in a temp folder.
 - [x] A path inside a folder another rule already claimed is no longer counted twice. The Windows packs exposed this: a JetBrains `log` folder sat inside an old version's folder.
 
-### Phase 2: Windows OS services (done; verified by Windows CI)
+### Phase 2: Windows OS services (done; Windows CI green)
 - [x] Running programs and their command lines come from `Win32_Process` (one PowerShell call). `NSWorkspace` and `ps` are only used on macOS.
 - [x] `Shell` finds tools on `PATH` with `PATHEXT` (`npm.cmd`, `pnpm.cmd`), and runs `.cmd`/`.bat` through `cmd /c`.
 - [x] **Files in use:** right before removal, DevSweep renames the item to a hidden temporary name. Windows refuses that while a program has a file in it open, so nothing is touched then. If the removal fails, the item gets its name back.
