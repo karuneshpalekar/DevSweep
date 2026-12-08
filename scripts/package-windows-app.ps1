@@ -14,7 +14,8 @@ $cli = Get-ChildItem $dist -Directory -Filter "devsweep-$Version-windows-*" | Se
 
 # 2. The app, self-contained so nothing else needs installing.
 if (Test-Path $app) { Remove-Item -Recurse -Force $app }
-$assemblyVersion = ($Version -replace '[^0-9.]', '')
+# 0.10.0-windows-preview.1 is 0.10.0 to Windows; the tag keeps the rest.
+$assemblyVersion = (($Version -split '[-+]')[0] -replace '[^0-9.]', '')
 if (-not $assemblyVersion) { $assemblyVersion = "0.0.0" }
 # WinUI's resource packing (PRI) needs Visual Studio's MSBuild; the plain
 # dotnet CLI lacks those tasks. Windows\global.json pins the .NET 8 SDK.

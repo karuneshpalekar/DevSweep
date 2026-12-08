@@ -35,7 +35,8 @@ Goal: the same promise on Windows. DevSweep finds what's safe to clean on a deve
 - [x] Commands a front end needs: `scan --json-full`, `apply-plan --confirm` (a reviewed plan as JSON), `history --json`, ignored items, folders never scanned and project folders.
 - [x] `scripts/package-windows.ps1`: a release build zipped with its rule packs and the Swift runtime, smoke-tested with Swift removed from `PATH`. CI uploads it as an artifact.
 - [ ] Run it on real Windows 10 and 11 machines with real tool installs. Check every path in the `win-*` packs and correct any that are wrong. (Needs a person with a PC.)
-- [ ] Publish: a GitHub release, then `winget` and `scoop` manifests. (Maintainer's call.)
+- [x] Preview releases: pushing a `v*-windows-preview*` tag makes CI build, test and publish a GitHub pre-release. Pre-releases aren't "latest", so neither app offers them as an update.
+- [ ] A full release, then `winget` and `scoop` manifests. (Maintainer's call.)
 
 ### Phase 4: Windows app (done, not published)
 - [x] WinUI 3, unpackaged and self-contained (`Windows/DevSweep.App`): Home, Clean up (grouped by risk, explanations, pieces, action choice, always ignore), Review, History with restore, and Settings (project folders, folders never scanned, ignored items, update check).
