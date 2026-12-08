@@ -64,9 +64,20 @@ jobs:
         working-directory: Core
         run: swift run devsweep scan --explain
 
+  windows-shared:
+    name: Windows app logic (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Test
+        run: dotnet test Windows/DevSweep.Shared.Tests
+
   windows-package:
-    name: CLI package (Windows)
-    needs: windows
+    name: App and CLI packages (Windows)
+    needs: [windows, windows-shared]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,11 +85,16 @@ jobs:
         with:
           branch: swift-6.2-release
           tag: 6.2-RELEASE
-      - name: Build and pack devsweep.exe
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build the app, the CLI and the installer
         shell: pwsh
-        run: ./scripts/package-windows.ps1 -Version ci-${{ github.run_number }}
+        run: ./scripts/package-windows-app.ps1 -Version 0.0.${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
           name: devsweep-windows
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/*-setup.exe
           retention-days: 14

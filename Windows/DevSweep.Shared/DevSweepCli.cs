@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace DevSweep;
 
 /// <summary>
-/// Talks to devsweep.exe, which ships next to the app. Every scan and every
+/// Talks to devsweep.exe, which ships with the app (in its cli folder). Every scan and every
 /// change goes through it, so the Windows app and the command line behave the
 /// same and share the same safety checks.
 /// </summary>
@@ -15,7 +15,9 @@ public sealed class DevSweepCli
 
     public DevSweepCli(string? executablePath = null)
     {
-        ExecutablePath = executablePath ?? Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "devsweep.exe" : "devsweep");
+        // The app ships the command line in a cli folder, with its own runtime
+        // DLLs: "devsweep.exe" next to "DevSweep.exe" would be the same name on Windows.
+        ExecutablePath = executablePath ?? Path.Combine(AppContext.BaseDirectory, "cli", OperatingSystem.IsWindows() ? "devsweep.exe" : "devsweep");
     }
 
     public sealed class CliException(string message) : Exception(message);

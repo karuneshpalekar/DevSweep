@@ -77,3 +77,28 @@ public class SharedTests
     [InlineData(2_340_000_000, "2.3 GB")]
     public void SizesReadLikeTheMacApp(long bytes, string text) => Assert.Equal(text, Sizes.Format(bytes));
 }
+
+public class UpdateTests
+{
+    [Theory]
+    [InlineData("v1.0.0", "0.9.9", true)]
+    [InlineData("0.10.0", "0.9.9", true)]
+    [InlineData("1.0", "1.0.0", false)]
+    [InlineData("v1.2.0-beta.1", "1.1.9", true)]
+    [InlineData("0.9.8", "0.9.9", false)]
+    public void ComparesVersions(string candidate, string current, bool newer) =>
+        Assert.Equal(newer, Updates.IsNewer(candidate, current));
+
+    [Fact]
+    public void FindsTheWindowsDownload()
+    {
+        var json = """
+        {"tag_name":"v1.0.0","html_url":"https://github.com/karuneshpalekar/DevSweep/releases/tag/v1.0.0",
+         "assets":[{"name":"DevSweep-1.0.0.dmg","browser_download_url":"https://x/mac.dmg"},
+                   {"name":"DevSweep-1.0.0-windows-x64-setup.exe","browser_download_url":"https://x/win.exe"}]}
+        """;
+        var r = Updates.ParseRelease(json)!;
+        Assert.Equal("v1.0.0", r.Version);
+        Assert.Equal("https://x/win.exe", r.WindowsDownload);
+    }
+}
