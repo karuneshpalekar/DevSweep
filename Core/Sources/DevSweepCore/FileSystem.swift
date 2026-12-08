@@ -67,21 +67,27 @@ enum FS {
     /// far with `complete` false: a cache with hundreds of thousands of files can
     /// take minutes on a slow disk, and a partial size beats no answer.
     static func measure(_ url: URL, until deadline: Date?) -> (bytes: Int64, files: Int, complete: Bool) {
-        let keys: Set<URLResourceKey> = [.totalFileAllocatedSizeKey, .fileAllocatedSizeKey, .isSymbolicLinkKey, .isDirectoryKey]
+        let keys: Set<URLResourceKey> = [.totalFileAllocatedSizeKey, .fileAllocatedSizeKey, .fileSizeKey, .isSymbolicLinkKey, .isDirectoryKey]
         guard let values = try? url.resourceValues(forKeys: keys) else { return (0, 0, true) }
         if values.isSymbolicLink == true { return (0, 0, true) }
         if values.isDirectory != true {
-            return (Int64(values.totalFileAllocatedSize ?? values.fileAllocatedSize ?? 0), 1, true)
+            return (bytes(values), 1, true)
         }
         var total: Int64 = 0, files = 0
         guard let e = fm.enumerator(at: url, includingPropertiesForKeys: Array(keys), options: [], errorHandler: { _, _ in true }) else { return (0, 0, true) }
         for case let child as URL in e {
             guard let v = try? child.resourceValues(forKeys: keys), v.isSymbolicLink != true else { continue }
-            total += Int64(v.totalFileAllocatedSize ?? v.fileAllocatedSize ?? 0)
+            total += bytes(v)
             files += 1
             if files % 2000 == 0, let deadline, Date() >= deadline { return (total, files, false) }
         }
         return (total, files, true)
+    }
+
+    /// Space a file takes on disk. Foundation on Windows doesn't report
+    /// allocated size, so the file's length stands in there.
+    static func bytes(_ v: URLResourceValues) -> Int64 {
+        Int64(v.totalFileAllocatedSize ?? v.fileAllocatedSize ?? v.fileSize ?? 0)
     }
 
     /// Each folder's own size, measured side by side.
@@ -112,9 +118,12 @@ enum FS {
     static func uniqueDirectories(_ paths: [String], home: URL) -> [URL] {
         var seen: [NSObject] = []
         var out: [URL] = []
+        var seenPaths = Set<String>()
         for p in paths {
             let url = expand(p, home: home)
             guard isDirectory(url) else { continue }
+            // Windows has no file identity here; its disks ignore case, so compare that way.
+            if Platform.current == .windows, !seenPaths.insert(Safety.comparable(url.standardizedFileURL.path, .windows)).inserted { continue }
             if let id = (try? url.resourceValues(forKeys: [.fileResourceIdentifierKey]))?.fileResourceIdentifier as? NSObject {
                 if seen.contains(where: { $0.isEqual(id) }) { continue }
                 seen.append(id)

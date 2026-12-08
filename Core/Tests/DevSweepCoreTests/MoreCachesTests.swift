@@ -30,7 +30,7 @@ final class MoreCachesTests: XCTestCase {
     }
 
     private func age(_ url: URL, _ daysAgo: Double) throws {
-        try fm.setAttributes([.modificationDate: Date().addingTimeInterval(-daysAgo * 86_400)], ofItemAtPath: url.path)
+        try setModificationDate(Date().addingTimeInterval(-daysAgo * 86_400), url.path)
     }
 
     /// Ages a folder and everything in it.

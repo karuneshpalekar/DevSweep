@@ -25,9 +25,9 @@ final class WindowsServicesTests: XCTestCase {
     private func age(_ url: URL, _ daysAgo: Double) throws {
         let date = Date().addingTimeInterval(-daysAgo * 86_400)
         if let e = fm.enumerator(at: url, includingPropertiesForKeys: nil) {
-            for case let child as URL in e { try fm.setAttributes([.modificationDate: date], ofItemAtPath: child.path) }
+            for case let child as URL in e { try setModificationDate(date, child.path) }
         }
-        try fm.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+        try setModificationDate(date, url.path)
     }
 
     private func rule(_ id: String) throws -> Rule {

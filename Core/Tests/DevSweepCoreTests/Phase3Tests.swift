@@ -19,7 +19,7 @@ final class Phase3Tests: XCTestCase {
         let url = home.appendingPathComponent(rel)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(repeating: 7, count: bytes).write(to: url)
-        if let modified { try FileManager.default.setAttributes([.modificationDate: modified], ofItemAtPath: url.path) }
+        if let modified { try setModificationDate(modified, url.path) }
         return url
     }
 

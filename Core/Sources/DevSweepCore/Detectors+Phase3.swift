@@ -72,7 +72,7 @@ extension Detectors {
         let minBytes = Int64(spec.fileMinMB ?? 200) * 1_000_000
         let cutoff = Date().addingTimeInterval(-Double(spec.unusedDays ?? 120) * 86_400)
         let exts = spec.extensions.map { Set($0.map { $0.lowercased() }) }
-        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isPackageKey, .isDirectoryKey, .totalFileAllocatedSizeKey, .isHiddenKey]
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isPackageKey, .isDirectoryKey, .totalFileAllocatedSizeKey, .fileSizeKey, .isHiddenKey]
         var out: [Candidate] = []
 
         for root in FS.uniqueDirectories(spec.roots ?? [], home: ctx.home) {
@@ -85,7 +85,7 @@ extension Detectors {
                     if ["node_modules", ".git", "Library"].contains(url.lastPathComponent) || v.isPackage == true { e.skipDescendants() }
                     continue
                 }
-                guard v.isRegularFile == true, Int64(v.totalFileAllocatedSize ?? 0) >= minBytes else { continue }
+                guard v.isRegularFile == true, FS.bytes(v) >= minBytes else { continue }
                 if let exts, !exts.contains(url.pathExtension.lowercased()) { continue }
                 guard let used = lastUsed(url), used < cutoff else { continue }
                 let ago = Fmt.relative(used)

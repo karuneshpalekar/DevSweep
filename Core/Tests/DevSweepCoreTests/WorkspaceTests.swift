@@ -20,7 +20,7 @@ final class WorkspaceTests: XCTestCase {
         try Data(repeating: 1, count: 1_500_000).write(to: dir.appendingPathComponent("state.vscdb"))
         let date = Date().addingTimeInterval(-daysAgo * 86_400)
         for f in ["workspace.json", "state.vscdb", ""] {
-            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: dir.appendingPathComponent(f).path)
+            try setModificationDate(date, dir.appendingPathComponent(f).path)
         }
     }
 
