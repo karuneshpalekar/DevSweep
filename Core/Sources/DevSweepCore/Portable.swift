@@ -134,7 +134,7 @@ extension DiskInfo {
         #elseif os(Windows)
         var free = ULARGE_INTEGER(), total = ULARGE_INTEGER()
         let ok = FS.nativePath(url).withCString(encodedAs: UTF16.self) { GetDiskFreeSpaceExW($0, &free, &total, nil) }
-        guard ok.boolValue else { return nil }
+        guard ok else { return nil }
         return DiskInfo(total: Int64(total.QuadPart), free: Int64(free.QuadPart))
         #else
         let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityKey]

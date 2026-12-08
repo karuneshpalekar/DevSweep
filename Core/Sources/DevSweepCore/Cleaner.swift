@@ -97,7 +97,8 @@ public final class Cleaner {
                 }
             }
             if errors.isEmpty {
-                return result(true, item.action.kind == .trash ? "Moved to Trash" : "Deleted", freed: freed, moved)
+                return result(true, item.action.kind == .trash ? (Platform.current == .windows ? "Moved to the Recycle Bin" : "Moved to Trash") : "Deleted",
+                              freed: freed, moved)
             }
             return result(false, errors.joined(separator: "\n"), freed: freed, moved)
         }

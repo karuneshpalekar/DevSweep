@@ -88,6 +88,11 @@ extension FS {
     /// (Documents, Desktop, Downloads) reports "denied" rather than "missing"
     /// when this app hasn't been allowed in.
     public static func folderState(_ url: URL) -> FolderState {
+        #if os(Windows)
+        // Windows has no protected user folders of this kind: it's there or not.
+        guard isDirectory(url) else { return .missing }
+        return (try? fm.contentsOfDirectory(atPath: url.path)) != nil ? .ok : .denied
+        #else
         var st = stat()
         if stat(url.path, &st) == 0 {
             guard (st.st_mode & S_IFMT) == S_IFDIR else { return .missing }
@@ -96,6 +101,7 @@ extension FS {
             return (errno == EPERM || errno == EACCES) ? .denied : .ok
         }
         return (errno == EPERM || errno == EACCES) ? .denied : .missing
+        #endif
     }
 }
 
