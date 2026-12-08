@@ -53,7 +53,8 @@ final class WindowsTests: XCTestCase {
             XCTAssertTrue(r.id.hasPrefix("win-"), "\(r.id): Windows rule ids start with win- so they never replace a macOS rule")
             XCTAssertFalse(r.actions.isEmpty, "\(r.id) has no actions")
             if r.risk == .holdsData {
-                XCTAssertEqual(r.actions.map(\.kind), [.trash], "\(r.id) holds data, so only the Recycle Bin")
+                XCTAssertTrue([[.trash], [.manual]].contains(r.actions.map(\.kind)),
+                              "\(r.id) holds data, so only the Recycle Bin, or instructions")
             }
             for p in (r.detector.paths ?? []) + (r.detector.parents ?? []) {
                 XCTAssertFalse(p.contains("Library/"), "\(r.id) uses a macOS path: \(p)")
@@ -69,7 +70,9 @@ final class WindowsTests: XCTestCase {
         let forbidden = ["~/.ssh", "~/.aws", "~/.azure", "~/.m2/repository", "~/.claude", "~/.codex", "~/.gemini", "~/.docker",
                          "~/.kube/config", "~/.rustup", "~/.cargo/bin", "~/.android/avd", "~/.android/debug.keystore",
                          "~/AppData/Roaming/Code/User", "~/AppData/Roaming/Cursor/User", "~/AppData/Roaming/Microsoft",
-                         "~/AppData/Local/Microsoft", "~/AppData/Roaming/npm", "~/AppData/Local/Pub/Cache/bin",
+                         "~/AppData/Local/Microsoft/Credentials", "~/AppData/Local/Microsoft/Vault",
+                         "~/AppData/Local/Microsoft/Windows", "~/AppData/Local/Microsoft/Outlook",
+                         "~/AppData/Local/Microsoft/Protect", "~/AppData/Roaming/Microsoft/Credentials", "~/AppData/Roaming/npm", "~/AppData/Local/Pub/Cache/bin",
                          "~/AppData/Local/Pub/Cache/global_packages", "~/AppData/Local/pypoetry/Cache/virtualenvs",
                          "~/AppData/Roaming/terraform.d/credentials.tfrc.json", "~/scoop/apps", "~/scoop/persist",
                          "~/AppData/Local/uv/python", "~/AppData/Roaming/uv", "~/AppData/Local/Programs"]

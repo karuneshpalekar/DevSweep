@@ -188,3 +188,54 @@ final class WindowsServicesTests: XCTestCase {
         XCTAssertEqual(found.map(\.facts["major"]), ["8"])
     }
 }
+
+/// Phase 5: things DevSweep only explains on Windows, never removes itself.
+final class WindowsExtrasTests: XCTestCase {
+    private var home: URL!
+
+    override func setUpWithError() throws {
+        home = FileManager.default.temporaryDirectory.appendingPathComponent("devsweep-winx-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        addTeardownBlock { [home] in try? FileManager.default.removeItem(at: home!) }
+    }
+
+    private func file(_ rel: String) throws {
+        let url = home.appendingPathComponent(rel)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(count: 10).write(to: url)
+    }
+
+    private func rule(_ id: String) throws -> Rule {
+        try XCTUnwrap(RuleLoader.loadAll(platform: .windows).rules.first { $0.id == id }, "no rule \(id)")
+    }
+
+    func testSystemFilesAndLinuxDisksOnlyGetInstructions() throws {
+        for id in ["win-wsl-disks", "win-hibernation-file", "win-update-downloads"] {
+            let r = try rule(id)
+            XCTAssertEqual(r.actions.map(\.kind), [.manual], "\(id) must never be removed by DevSweep")
+            XCTAssertFalse(r.actions[0].command?.isEmpty ?? true, "\(id) shows the commands to run")
+        }
+        XCTAssertEqual(try rule("win-hibernation-file").risk, .needsAdmin)
+        XCTAssertEqual(try rule("win-wsl-disks").risk, .holdsData)
+    }
+
+    func testFindsEachLinuxDisk() throws {
+        try file("AppData/Local/Packages/CanonicalGroupLimited.Ubuntu22.04LTS_79rhkp1fndgsc/LocalState/ext4.vhdx")
+        try file("AppData/Local/Docker/wsl/disk/docker_data.vhdx")
+        try file("AppData/Local/Packages/Other.App_123/LocalState/settings.dat")
+        let found = Detectors.run(try rule("win-wsl-disks"), ScanContext(home: home, excludedFolders: [], platform: .windows))
+        XCTAssertEqual(found.count, 2, "one item per disk")
+        XCTAssertEqual(Set(found.flatMap(\.paths).map(\.lastPathComponent)), ["ext4.vhdx", "docker_data.vhdx"])
+    }
+
+    func testVisualStudioCachesAndOldVersions() throws {
+        try file("AppData/Local/Microsoft/VisualStudio/16.0_1a2b3c4d/ComponentModelCache/Microsoft.VisualStudio.Default.cache")
+        try file("AppData/Local/Microsoft/VisualStudio/17.0_5e6f7a8b/ComponentModelCache/Microsoft.VisualStudio.Default.cache")
+        try file("AppData/Local/Microsoft/VisualStudio/17.0_5e6f7a8b/privateregistry.bin")
+        let ctx = ScanContext(home: home, excludedFolders: [], platform: .windows)
+        XCTAssertEqual(Detectors.run(try rule("win-visual-studio-component-cache"), ctx).flatMap(\.paths).count, 2)
+        let old = Detectors.run(try rule("win-visual-studio-old"), ctx)
+        XCTAssertEqual(old.flatMap(\.paths).map(\.lastPathComponent), ["16.0_1a2b3c4d"])
+        XCTAssertEqual(old.first?.facts["newest"], "17.0")
+    }
+}

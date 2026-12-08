@@ -1,0 +1,134 @@
+# Windows only: Visual Studio caches, and big system files DevSweep never
+# removes itself. Windows Update files, the hibernation file and WSL or
+# Docker disks need an administrator or hold data, so for those it shows
+# what they are and the commands to run, the way the Mac app handles
+# system folders.
+rules:
+  # MARK: Visual Studio
+
+  - id: win-visual-studio-component-cache
+    title: Visual Studio component cache
+    platforms: [windows]
+    category: ideVersions
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["devenv"]
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/Microsoft/VisualStudio/*/ComponentModelCache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Visual Studio's list of the extensions and components it loads, kept so it starts faster."
+      why: "{{size}} of cached component data."
+      ifDeleted: "Visual Studio starts a little slower once and builds the cache again. Clearing it also fixes many 'package did not load' errors."
+      wontLose: "Settings, extensions, solutions or your projects."
+      before: "Close Visual Studio."
+
+  - id: win-visual-studio-symbol-cache
+    title: Debugger symbol cache
+    platforms: [windows]
+    category: ideVersions
+    risk: rebuilds
+    minSizeMB: 100
+    blockers: ["devenv"]
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/Temp/SymbolCache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Debugging symbols Visual Studio downloaded from Microsoft and NuGet servers."
+      why: "{{size}} of symbol files."
+      ifDeleted: "The next time you debug, Visual Studio downloads the symbols it needs again."
+      before: "Close Visual Studio."
+
+  - id: win-visual-studio-old
+    title: "Visual Studio {{version}} settings and caches"
+    platforms: [windows]
+    category: ideVersions
+    risk: oldVersion
+    minSizeMB: 50
+    detector:
+      kind: versionedSiblings
+      parents: ["~/AppData/Local/Microsoft/VisualStudio"]
+      pattern: "^(?<version>[0-9]+\\.[0-9]+)_[0-9a-f]+$"
+      keep: 1
+      groupEach: true
+    actions:
+      - kind: trash
+    explain:
+      what: "Settings and caches from Visual Studio {{version}}."
+      why: "{{size}}. Visual Studio {{newest}} is newer and uses its own folder."
+      ifDeleted: "Nothing changes in Visual Studio {{newest}}. If Visual Studio {{version}} is still installed, it starts with default settings."
+      wontLose: "Your solutions or projects."
+      undo: "Restore it from History while it's still in the Recycle Bin."
+
+  # MARK: Linux disks
+
+  - id: win-wsl-disks
+    title: WSL or Docker Linux disk
+    platforms: [windows]
+    category: docker
+    risk: holdsData
+    minSizeMB: 1000
+    detector:
+      kind: paths
+      groupEach: true
+      paths: ["~/AppData/Local/Packages/*/LocalState/ext4.vhdx", "~/AppData/Local/wsl/*/ext4.vhdx",
+              "~/AppData/Local/Docker/wsl/data/ext4.vhdx", "~/AppData/Local/Docker/wsl/disk/docker_data.vhdx"]
+    actions:
+      - kind: manual
+        label: Show commands
+        command: ["wsl --shutdown", "wsl --manage <distro-name> --set-sparse true"]
+        detail: "Run these in PowerShell. Find the distro's name with wsl --list. Docker Desktop: Settings, Resources, Disk usage limit, or run docker system prune first."
+    explain:
+      what: "The virtual disk holding a WSL Linux distribution, or Docker Desktop's images and containers."
+      why: "{{size}}. These disks grow as you use them, but don't shrink by themselves when files inside are deleted."
+      ifDeleted: "Never delete this file: it is the whole Linux system and everything in it. DevSweep only shows how to shrink it."
+      wontLose: "Anything, if you shrink it with the commands shown. Shrinking only gives back space the disk no longer uses."
+      before: "Save your work in WSL and Docker. The commands stop them."
+      better: "Delete unused images and files inside Linux first (docker system prune, or clean ~/.cache in the distro), then shrink the disk."
+
+  # MARK: System files (administrator)
+
+  - id: win-hibernation-file
+    title: Hibernation file
+    platforms: [windows]
+    category: leftovers
+    risk: needsAdmin
+    minSizeMB: 1000
+    detector:
+      kind: paths
+      paths: ["C:/hiberfil.sys"]
+    actions:
+      - kind: manual
+        label: Show command
+        command: ["powercfg /hibernate off"]
+        detail: "Run it in a Terminal opened as administrator. powercfg /hibernate on brings it back."
+    explain:
+      what: "Where Windows saves memory to disk when it hibernates or uses Fast Startup."
+      why: "{{size}}, about as large as the PC's memory."
+      ifDeleted: "Turning hibernation off removes the file. The PC can still sleep, but can't hibernate, and Fast Startup is off, so cold starts are a little slower."
+      wontLose: "Files, settings or apps."
+
+  - id: win-update-downloads
+    title: Windows Update downloads
+    platforms: [windows]
+    category: leftovers
+    risk: needsAdmin
+    minSizeMB: 500
+    detector:
+      kind: paths
+      paths: ["C:/Windows/SoftwareDistribution/Download"]
+    actions:
+      - kind: manual
+        label: Show commands
+        command: ["Dism.exe /Online /Cleanup-Image /StartComponentCleanup", "cleanmgr /sageset:1", "cleanmgr /sagerun:1"]
+        detail: "Run them in a Terminal opened as administrator, or open Settings, System, Storage, Temporary files."
+    explain:
+      what: "Updates Windows downloaded and installed, and older versions of system components it keeps after updating."
+      why: "{{size}} in the download folder, plus whatever the component store frees."
+      ifDeleted: "Installed updates stay. You can no longer uninstall updates that were already superseded."
+      wontLose: "Files, settings or apps."
+      better: "Settings, System, Storage, Temporary files does the same with checkboxes."
