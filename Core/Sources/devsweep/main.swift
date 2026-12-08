@@ -2,19 +2,30 @@ import DevSweepCore
 import Foundation
 
 let usage = """
-devsweep: find what's safe to clean on a developer Mac
+devsweep: find what's safe to clean on a developer computer
 
 USAGE
-  devsweep scan [--json] [--explain] [--report]
+  devsweep scan [--json | --json-full] [--explain] [--report]
                                        Scan (read-only) and list findings;
-                                       --report adds every check's timing and result
+                                       --report adds every check's timing and result;
+                                       --json-full adds disk space and the scan report
   devsweep runtimes [--json]           Tool versions, support status, project requirements
   devsweep security                    Secrets stored where they shouldn't be
-  devsweep ports                       What's listening on which port
-  devsweep projects [--local]          Your projects on this Mac and on GitHub, and what's safe to remove
+  devsweep ports                       What's listening on which port (macOS)
+  devsweep projects [--local]          Your projects here and on GitHub, and what's safe to remove
   devsweep rules                       List loaded rules
-  devsweep history                     Show what DevSweep has changed
-  devsweep restore <history-id>        Move an entry's items back from the Trash
+  devsweep history [--json]            Show what DevSweep has changed
+  devsweep restore <history-id>        Move an entry's items back from the Trash or Recycle Bin
+  devsweep ignored [--json]            Items left out of every scan
+  devsweep ignore <finding-id>         Leave an item out of every scan
+  devsweep unignore <finding-id>       Bring it back
+  devsweep excluded [--json]           Folders DevSweep never scans
+  devsweep exclude <folder>            Never scan a folder
+  devsweep include <folder>            Scan it again
+  devsweep project-folders [--json] [--set <folder>... | --reset]
+                                       Folders searched for idle projects
+  devsweep apply-plan --confirm        Carry out a plan the user reviewed, read as JSON
+                                       from standard input (used by the DevSweep app)
 
 Scanning never changes anything. Cleaning happens in the DevSweep app,
 where every item is explained before you confirm.
@@ -22,11 +33,37 @@ where every item is explained before you confirm.
 
 let args = Array(CommandLine.arguments.dropFirst())
 
-func scan(json: Bool, explain: Bool, report: Bool) async {
-    let (rules, errors) = RuleLoader.loadAll()
-    errors.forEach { FileHandle.standardError.write(Data("rule error: \($0)\n".utf8)) }
-    let result = await Scanner(rules: rules).scan(ignored: IgnoreStore().ids)
+func printJSON<T: Encodable>(_ value: T) {
+    let e = JSONEncoder()
+    e.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+    e.dateEncodingStrategy = .iso8601
+    print(String(decoding: try! e.encode(value), as: UTF8.self))
+}
 
+/// What `scan --json-full` prints: everything a front end needs for one screen.
+struct FullScan: Encodable {
+    var findings: [Finding]
+    var totalSize: Int64
+    var diskFree: Int64?
+    var diskTotal: Int64?
+    var summary: String?
+    var blockedFolders: [String]
+    var ruleErrors: [String]
+    var platform: String
+}
+
+func scan(json: Bool, full: Bool, explain: Bool, report: Bool) async {
+    let (rules, errors) = RuleLoader.loadAll()
+    if !full { errors.forEach { FileHandle.standardError.write(Data("rule error: \($0)\n".utf8)) } }
+    let result = await Scanner(rules: rules, context: ScanContext(projectRoots: projectFolders())).scan(ignored: IgnoreStore().ids)
+
+    if full {
+        printJSON(FullScan(findings: result.findings, totalSize: result.totalSize, diskFree: result.disk?.free,
+                           diskTotal: result.disk?.total, summary: result.report?.summary,
+                           blockedFolders: result.report?.blockedFolders.map(\.path) ?? [], ruleErrors: errors,
+                           platform: Platform.current.rawValue))
+        return
+    }
     if json {
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -74,7 +111,8 @@ func scan(json: Bool, explain: Bool, report: Bool) async {
 
 switch args.first {
 case "scan":
-    await scan(json: args.contains("--json"), explain: args.contains("--explain"), report: args.contains("--report"))
+    await scan(json: args.contains("--json"), full: args.contains("--json-full"),
+               explain: args.contains("--explain"), report: args.contains("--report"))
 case "runtimes":
     let result = await RuntimeScanner().scan()
     if args.contains("--json") {
@@ -128,7 +166,7 @@ case "ports":
 case "projects":
     let store = ProjectStore()
     let home = FileManager.default.homeDirectoryForCurrentUser
-    let roots = (AppSettingsCLI.folders ?? RuleLoader.defaultProjectRoots).map { FS_expand($0, home) }
+    let roots = (projectFolders() ?? RuleLoader.defaultProjectRoots).map { FS_expand($0, home) }
     var remote: [RemoteRepo] = []
     if !args.contains("--local") {
         do {
@@ -147,11 +185,13 @@ case "projects":
         print("\(mark) \(p.nameWithOwner.padding(toLength: 44, withPad: " ", startingAt: 0)) \(status.text.padding(toLength: 34, withPad: " ", startingAt: 0)) \(SizeFormat.string(p.localSize))")
         if let path = p.localPath { print("    \(path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))") }
     }
-    print("\(projects.filter(\.onDisk).count) on this Mac, \(projects.filter { !$0.onDisk }.count) only on GitHub")
+    print("\(projects.filter(\.onDisk).count) on this computer, \(projects.filter { !$0.onDisk }.count) only on GitHub")
 case "rules":
     let (rules, errors) = RuleLoader.loadAll()
     for r in rules { print("\(r.id.padding(toLength: 28, withPad: " ", startingAt: 0)) \(r.category.title) · \(r.risk.title)") }
     errors.forEach { print("error: \($0)") }
+case "history" where args.contains("--json"):
+    printJSON(HistoryStore().entries)
 case "history":
     let df = DateFormatter()
     df.dateStyle = .medium; df.timeStyle = .short
@@ -167,12 +207,64 @@ case "restore":
     } catch {
         print(error.localizedDescription); exit(1)
     }
+case "ignored":
+    let ids = IgnoreStore().ids.sorted()
+    if args.contains("--json") { printJSON(ids) } else { ids.forEach { print($0) } }
+case "ignore", "unignore":
+    guard args.count > 1 else { print(usage); exit(1) }
+    let store = IgnoreStore()
+    args[0] == "ignore" ? store.ignore(args[1]) : store.unignore(args[1])
+case "excluded":
+    let folders = ExcludedFolders().folders
+    if args.contains("--json") { printJSON(folders) } else { folders.forEach { print($0) } }
+case "exclude", "include":
+    guard args.count > 1 else { print(usage); exit(1) }
+    let store = ExcludedFolders()
+    args[0] == "exclude" ? store.add(tilde(args[1])) : store.remove(tilde(args[1]))
+case "project-folders":
+    if args.contains("--reset") { ProjectFolders().set(nil) }
+    if let i = args.firstIndex(of: "--set") { ProjectFolders().set(args[(i + 1)...].filter { !$0.hasPrefix("--") }.map(tilde)) }
+    let shown = projectFolders() ?? RuleLoader.defaultProjectRoots
+    if args.contains("--json") { printJSON(shown) } else { shown.forEach { print($0) } }
+case "apply-plan":
+    // The plan comes from the app, after the user reviewed every item. The
+    // cleaner checks each path again before touching it, whatever the plan says.
+    guard args.contains("--confirm") else {
+        print("apply-plan changes files. Run it from the DevSweep app, or add --confirm."); exit(1)
+    }
+    struct PlanItem: Decodable { var finding: Finding; var action: CleanAction; var excludedParts: [String]? }
+    struct Outcome: Encodable { var id: String; var succeeded: Bool; var message: String; var freed: Int64 }
+    let input = FileHandle.standardInput.readDataToEndOfFile()
+    let d = JSONDecoder()
+    d.dateDecodingStrategy = .iso8601
+    guard let items = try? d.decode([PlanItem].self, from: input) else {
+        FileHandle.standardError.write(Data("apply-plan: standard input isn't a plan\n".utf8)); exit(1)
+    }
+    let plan = items.compactMap { item in
+        item.finding.restricted(excluding: Set(item.excludedParts ?? [])).map { PlannedAction(finding: $0, action: item.action) }
+    }
+    let outcomes = Cleaner(history: HistoryStore()).run(plan) { FileHandle.standardError.write(Data("cleaning: \($0)\n".utf8)) }
+    printJSON(outcomes.map { Outcome(id: $0.finding.id, succeeded: $0.succeeded, message: $0.message, freed: $0.freed) })
+case "version", "--version":
+    print("devsweep (\(Platform.current.rawValue))")
 default:
     print(usage)
 }
 
-enum AppSettingsCLI {
-    static var folders: [String]? { UserDefaults(suiteName: "io.github.karuneshpalekar.devsweep")?.stringArray(forKey: "projectFolders") }
+/// Project folders chosen in Settings: the Mac app's preferences on macOS,
+/// DevSweep's own file elsewhere. Nil means the defaults.
+func projectFolders() -> [String]? {
+    #if os(macOS)
+    if let mac = UserDefaults(suiteName: "io.github.karuneshpalekar.devsweep")?.stringArray(forKey: "projectFolders") { return mac }
+    #endif
+    return ProjectFolders().folders
+}
+
+/// "C:\\Users\\me\\Code" -> "~/Code", so settings move with the home folder.
+func tilde(_ path: String) -> String {
+    let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
+    let p = URL(fileURLWithPath: path).standardizedFileURL.path
+    return p.hasPrefix(home + "/") ? "~" + p.dropFirst(home.count) : (p == home ? "~" : p)
 }
 
 func FS_expand(_ path: String, _ home: URL) -> URL {

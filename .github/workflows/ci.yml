@@ -52,8 +52,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: compnerd/gha-setup-swift@main
         with:
-          branch: swift-6.0.3-release
-          tag: 6.0.3-RELEASE
+          branch: swift-6.2-release
+          tag: 6.2-RELEASE
       - name: Build
         working-directory: Core
         run: swift build
@@ -63,3 +63,22 @@ jobs:
       - name: Scan this runner (read-only)
         working-directory: Core
         run: swift run devsweep scan --explain
+
+  windows-package:
+    name: CLI package (Windows)
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: compnerd/gha-setup-swift@main
+        with:
+          branch: swift-6.2-release
+          tag: 6.2-RELEASE
+      - name: Build and pack devsweep.exe
+        shell: pwsh
+        run: ./scripts/package-windows.ps1 -Version ci-${{ github.run_number }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: devsweep-windows
+          path: dist/*.zip
+          retention-days: 14

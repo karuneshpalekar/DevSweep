@@ -67,7 +67,7 @@ public struct ScanReport: Codable, Sendable, Equatable {
     public var summary: String {
         var parts = ["Finished in \(Self.duration(totalSeconds))", "\(checks.count) checks"]
         if !timedOut.isEmpty { parts.append("\(timedOut.count) skipped (too slow)") }
-        if !blockedFolders.isEmpty { parts.append("\(blockedFolders.count) folder\(blockedFolders.count == 1 ? "" : "s") blocked by macOS") }
+        if !blockedFolders.isEmpty { parts.append("\(blockedFolders.count) folder\(blockedFolders.count == 1 ? "" : "s") blocked by \(Platform.current == .windows ? "Windows" : "macOS")") }
         if unmeasured > 0 { parts.append("\(unmeasured) only partly measured") }
         return parts.joined(separator: " · ")
     }

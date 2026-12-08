@@ -6,3 +6,4 @@ Core/.build/
 Core/.swiftpm/
 *.xcuserstate
 xcuserdata/
+/dist/

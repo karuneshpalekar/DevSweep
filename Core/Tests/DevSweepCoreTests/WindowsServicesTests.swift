@@ -124,6 +124,15 @@ final class WindowsServicesTests: XCTestCase {
         XCTAssertFalse(ScanContext.isRunning("Cursor", appNames: p.names, bundleNames: [], processArgs: p.commandLines))
     }
 
+    func testProjectFoldersFileForTheCommandLineAndWindows() {
+        let store = ProjectFolders(home: home)
+        XCTAssertNil(store.folders, "nil means DevSweep's defaults")
+        store.set(["~/source/repos", "~/Code"])
+        XCTAssertEqual(ProjectFolders(home: home).folders, ["~/source/repos", "~/Code"])
+        store.set(nil)
+        XCTAssertNil(ProjectFolders(home: home).folders)
+    }
+
     func testRelativeDatesReadNaturally() {
         let now = Date()
         XCTAssertTrue(Fmt.relative(now.addingTimeInterval(-3 * 86_400), to: now).contains("3 days"))
@@ -146,8 +155,9 @@ final class WindowsServicesTests: XCTestCase {
         try file("\(root)/Crashpad/Cache/x")
         let found = Detectors.run(try rule("win-chrome-cache"), ctx)
         let c = try XCTUnwrap(found.first)
-        XCTAssertEqual(c.paths.map { FS.abbreviate($0.path, home: home) },
-                       ["~/\(root)/Default/Cache", "~/\(root)/Profile 2/Cache"], "only profiles' Cache folders")
+        // Compared from the profile folder down: macOS may report the temp folder as /private/var.
+        XCTAssertEqual(c.paths.map { $0.pathComponents.suffix(2).joined(separator: "/") },
+                       ["Default/Cache", "Profile 2/Cache"], "only profiles' Cache folders")
         XCTAssertEqual(c.parts?.map(\.title), ["Me", "Work"])
     }
 
