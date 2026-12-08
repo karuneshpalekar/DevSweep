@@ -16,9 +16,18 @@ $cli = Get-ChildItem $dist -Directory -Filter "devsweep-$Version-windows-*" | Se
 if (Test-Path $app) { Remove-Item -Recurse -Force $app }
 $assemblyVersion = ($Version -replace '[^0-9.]', '')
 if (-not $assemblyVersion) { $assemblyVersion = "0.0.0" }
-dotnet publish (Join-Path $root "Windows\DevSweep.App\DevSweep.App.csproj") -c Release -r win-x64 -p:Platform=x64 `
-  -p:Version=$assemblyVersion -o $app
-if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
+# WinUI's resource packing (PRI) needs Visual Studio's MSBuild; the plain
+# dotnet CLI lacks those tasks. Windows\global.json pins the .NET 8 SDK.
+$project = Join-Path $root "Windows\DevSweep.App\DevSweep.App.csproj"
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+$msbuild = if (Test-Path $vswhere) { & $vswhere -latest -requires Microsoft.Component.MSBuild -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1 }
+if (-not $msbuild) { throw "Visual Studio's MSBuild wasn't found. Install Visual Studio 2022 with the Windows App SDK (WinUI) workload." }
+Push-Location (Join-Path $root "Windows")
+& $msbuild $project /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 `
+  /p:SelfContained=true /p:Version=$assemblyVersion "/p:PublishDir=$app\" /v:minimal /nologo
+$code = $LASTEXITCODE
+Pop-Location
+if ($code -ne 0) { throw "Building the app failed" }
 
 # 3. devsweep.exe and its runtime go in a folder of their own.
 Copy-Item -Recurse $cli.FullName (Join-Path $app "cli")
