@@ -54,7 +54,7 @@ public final class HistoryStore: @unchecked Sendable {
 
     public static var defaultURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/DevSweep/history.json")
+            .appendingPathComponent(AppDirs.support).appendingPathComponent("history.json")
     }
 
     public init(url: URL = HistoryStore.defaultURL) {
@@ -94,6 +94,9 @@ public final class HistoryStore: @unchecked Sendable {
                 try fm.createDirectory(at: URL(fileURLWithPath: item.original).deletingLastPathComponent(),
                                        withIntermediateDirectories: true)
                 try fm.moveItem(atPath: trashed, toPath: item.original)
+                // A Windows Recycle Bin item has a $I record next to it; without
+                // its item the Recycle Bin would list a ghost entry.
+                if let index = RecycleBin.indexPath(forItem: URL(fileURLWithPath: trashed)) { try? fm.removeItem(at: index) }
                 restored += 1
             } catch {
                 errors.append(error.localizedDescription)
@@ -125,7 +128,7 @@ public final class IgnoreStore: @unchecked Sendable {
     public private(set) var ids: Set<String> = []
 
     public init(url: URL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/DevSweep/ignored.json")) {
+        .appendingPathComponent(AppDirs.support).appendingPathComponent("ignored.json")) {
         self.url = url
         if let data = try? Data(contentsOf: url), let list = try? JSONDecoder().decode([String].self, from: data) {
             ids = Set(list)

@@ -189,7 +189,7 @@ public final class AlertStore: @unchecked Sendable {
     private let lock = NSLock()
 
     public init(url: URL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/DevSweep/alerts.json")) {
+        .appendingPathComponent(AppDirs.support).appendingPathComponent("alerts.json")) {
         self.url = url
         let d = JSONDecoder()
         d.dateDecodingStrategy = .iso8601

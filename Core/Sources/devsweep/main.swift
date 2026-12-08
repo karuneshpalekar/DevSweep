@@ -92,7 +92,7 @@ case "runtimes":
             if let d = i.sourceDetail { line += " (\(d))" }
             if i.isDefault { line += "  ← your shell uses this" }
             if let running = i.isRunning { line += running ? "  [running]" : "  [not running]" }
-            if let ends = i.supportEnds { line += "  support ends \(ends.formatted(date: .abbreviated, time: .omitted))" }
+            if let ends = i.supportEnds { line += "  support ends \(Fmt.day(ends))" }
             print(line)
         }
         for issue in r.issues { print("    \(issue.level == .info ? "·" : "▲") \(issue.text)") }

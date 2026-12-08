@@ -29,7 +29,7 @@ public final class ScanSnapshotStore: @unchecked Sendable {
     static let keep = 40
 
     public init(url: URL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/DevSweep/scans.json")) {
+        .appendingPathComponent(AppDirs.support).appendingPathComponent("scans.json")) {
         self.url = url
         let d = JSONDecoder()
         d.dateDecodingStrategy = .iso8601

@@ -149,6 +149,18 @@ enum FS {
         return newest
     }
 
+    /// The path as the operating system writes it: on Windows "C:\\Users\\me"
+    /// rather than Foundation's "/C:/Users/me"; elsewhere just the path.
+    static func nativePath(_ url: URL) -> String {
+        #if os(Windows)
+        var p = url.standardizedFileURL.path
+        if p.hasPrefix("/"), p.count >= 3, Array(p)[2] == ":" { p.removeFirst() }
+        return p.replacingOccurrences(of: "/", with: "\\")
+        #else
+        return url.path
+        #endif
+    }
+
     /// Whether `path` is `folder` or inside it.
     static func isInside(_ path: String, _ folder: String) -> Bool {
         path == folder || path.hasPrefix(folder.hasSuffix("/") ? folder : folder + "/")

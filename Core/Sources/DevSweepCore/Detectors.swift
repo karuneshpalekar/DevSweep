@@ -241,7 +241,7 @@ enum Detectors {
     static func androidSystemImages(_ rule: Rule, _ ctx: ScanContext) -> [Candidate] {
         let env = ProcessInfo.processInfo.environment
         var roots: [URL] = [env["ANDROID_HOME"], env["ANDROID_SDK_ROOT"]].compactMap { $0 }.map { URL(fileURLWithPath: $0) }
-        roots.append(ctx.home.appendingPathComponent("Library/Android/sdk"))
+        roots.append(ctx.home.appendingPathComponent(ctx.platform == .windows ? "AppData/Local/Android/Sdk" : "Library/Android/sdk"))
         var seenRoots = Set<String>()
         roots = roots.filter { FS.isDirectory($0) && seenRoots.insert($0.standardizedFileURL.path).inserted }
 
@@ -252,6 +252,7 @@ enum Detectors {
             guard let text = try? String(contentsOf: avd.appendingPathComponent("config.ini"), encoding: .utf8) else { continue }
             for line in text.split(separator: "\n") where line.hasPrefix("image.sysdir.1") {
                 var v = line.split(separator: "=", maxSplits: 1).last.map(String.init)?.trimmingCharacters(in: .whitespaces) ?? ""
+                v = v.replacingOccurrences(of: "\\", with: "/")  // Windows writes system-images\android-34\...
                 if v.hasPrefix("system-images/") { v = String(v.dropFirst("system-images/".count)) }
                 while v.hasSuffix("/") { v.removeLast() }
                 used[v, default: []].append(avd.deletingPathExtension().lastPathComponent)
@@ -420,8 +421,11 @@ enum Detectors {
 
     static func oldJDKs(_ rule: Rule, _ ctx: ScanContext) -> [Candidate] {
         let removable = (rule.detector.paths ?? []).flatMap { FS.glob($0, home: ctx.home) }
-        let referenceOnly = ["/Library/Java/JavaVirtualMachines/*", "/opt/homebrew/opt/openjdk*", "/usr/local/opt/openjdk*",
-                             "~/.sdkman/candidates/java/*"].flatMap { FS.glob($0, home: ctx.home) }
+        let referenceOnly = (ctx.platform == .windows
+            ? ["C:/Program Files/Java/*", "C:/Program Files/Eclipse Adoptium/*", "C:/Program Files/Microsoft/jdk-*",
+               "C:/Program Files/Zulu/*", "C:/Program Files/Amazon Corretto/*"]
+            : ["/Library/Java/JavaVirtualMachines/*", "/opt/homebrew/opt/openjdk*", "/usr/local/opt/openjdk*",
+               "~/.sdkman/candidates/java/*"]).flatMap { FS.glob($0, home: ctx.home) }
         let majors = Set((removable + referenceOnly).compactMap(javaMajor))
         let minMajor = rule.detector.minMajor ?? 11
         let javaHome = ProcessInfo.processInfo.environment["JAVA_HOME"] ?? ""

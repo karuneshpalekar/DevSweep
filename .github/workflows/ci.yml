@@ -1,0 +1,65 @@
+# Builds and tests the core on Linux, macOS and Windows, and builds the Mac
+# app. Nothing here signs, releases or cleans anything.
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Core (Linux)
+    runs-on: ubuntu-latest
+    container: swift:5.10-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools the tests call
+        run: apt-get update -qq && apt-get install -y -qq zsh git > /dev/null
+      - name: Test
+        working-directory: Core
+        run: |
+          git config --global --add safe.directory '*'
+          swift test
+
+  macos:
+    name: Core and app (macOS)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the core
+        working-directory: Core
+        run: swift test
+      - name: Build the app
+        run: |
+          brew install xcodegen
+          ./generate.sh
+          xcodebuild -project DevSweep.xcodeproj -scheme DevSweep -configuration Debug \
+            -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build | tail -30
+
+  windows:
+    name: Core and CLI (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: compnerd/gha-setup-swift@main
+        with:
+          branch: swift-6.0.3-release
+          tag: 6.0.3-RELEASE
+      - name: Build
+        working-directory: Core
+        run: swift build
+      - name: Test
+        working-directory: Core
+        run: swift test
+      - name: Scan this runner (read-only)
+        working-directory: Core
+        run: swift run devsweep scan --explain

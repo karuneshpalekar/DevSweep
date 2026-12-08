@@ -124,7 +124,7 @@ public enum RuleLoader {
     /// Folder users can drop extra rule packs into.
     public static var userRulesDirectory: URL {
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/DevSweep/Rules", isDirectory: true)
+            .appendingPathComponent(AppDirs.support).appendingPathComponent("Rules", isDirectory: true)
     }
 
     public static var bundledRulesDirectory: URL? {

@@ -1,4 +1,6 @@
+#if canImport(AppKit)
 import AppKit
+#endif
 import Foundation
 
 /// What a detector found, before sizing and templating.
@@ -56,6 +58,7 @@ public final class ScanContext: @unchecked Sendable {
         #else
         arch = "x86_64"
         #endif
+        #if canImport(AppKit)
         let running = NSWorkspace.shared.runningApplications
         runningAppNames = Set(running.compactMap { $0.localizedName?.lowercased() })
         runningBundleNames = Set(running.compactMap { $0.bundleURL?.deletingPathExtension().lastPathComponent.lowercased() })
@@ -63,6 +66,15 @@ public final class ScanContext: @unchecked Sendable {
             .union(running.compactMap { $0.bundleIdentifier?.lowercased() })
         processArgs = Shell.run(["ps", "-axo", "args="], timeout: 10).stdout
             .split(separator: "\n").map(String.init)
+        #else
+        // No app bundles here: a program counts as running by its process name
+        // ("Code" for Code.exe), and nothing is looked up by bundle ID.
+        let processes = Processes.snapshot()
+        runningAppNames = processes.names
+        runningBundleNames = []
+        installedBundleIDs = []
+        processArgs = processes.commandLines
+        #endif
     }
 
     /// Whether any of a rule's `requireApps` is installed. On macOS they are app
@@ -109,7 +121,11 @@ public final class ScanContext: @unchecked Sendable {
         for installed in installedBundleIDs {
             if id.hasPrefix(installed + ".") || installed.hasPrefix(id + ".") { return true }
         }
+        #if canImport(AppKit)
         return NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil
+        #else
+        return false
+        #endif
     }
 
     private static func findInstalledApps(home: URL) -> Set<String> {
@@ -323,7 +339,7 @@ public final class Scanner {
             let size = measured[i].bytes
             if !measured[i].complete {
                 unmeasured += 1
-                c.checks.append(.warning("At least this size. Measuring stopped after \(Int(measureTimeout)) s with \(measured[i].files.formatted()) files counted, so the real size is larger."))
+                c.checks.append(.warning("At least this size. Measuring stopped after \(Int(measureTimeout)) s with \(Fmt.count(measured[i].files)) files counted, so the real size is larger."))
             }
             let minBytes = Int64(rule.minSizeMB ?? 1) * 1_000_000
             if size < minBytes { continue }

@@ -107,7 +107,7 @@ extension Detectors {
                 if kv[0] == "image.sysdir.1" { image = kv[1] }
             }
             let days = Int(Date().timeIntervalSince(last) / 86_400)
-            let ago = RelativeDateTimeFormatter().localizedString(for: last, relativeTo: Date())
+            let ago = Fmt.relative(last)
             var checks: [Check] = [.passed("Not started for \(days) days (newest file in it is from \(ago))"),
                                    .passed("It isn't running")]
             if !image.isEmpty {

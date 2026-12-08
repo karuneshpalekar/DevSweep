@@ -250,11 +250,7 @@ public struct DiskInfo: Sendable, Hashable {
     public var free: Int64
 
     public static func current(for url: URL = URL(fileURLWithPath: NSHomeDirectory())) -> DiskInfo? {
-        let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]
-        guard let values = try? url.resourceValues(forKeys: keys),
-              let total = values.volumeTotalCapacity,
-              let free = values.volumeAvailableCapacityForImportantUsage else { return nil }
-        return DiskInfo(total: Int64(total), free: free)
+        measure(url)
     }
 }
 

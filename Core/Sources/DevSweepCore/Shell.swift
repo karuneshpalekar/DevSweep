@@ -12,26 +12,52 @@ public struct ShellResult: Sendable {
 /// package-manager locations.
 public enum Shell {
     static let searchPaths: [String] = {
+        #if os(Windows)
+        // Windows apps do inherit PATH; it already lists npm, Scoop and friends.
+        let path = ProcessInfo.processInfo.environment["Path"] ?? ProcessInfo.processInfo.environment["PATH"] ?? ""
+        return path.split(separator: ";").map(String.init).filter { !$0.isEmpty }
+        #else
         // Per-user installers (uv, bun, deno, mise, rustup) put tools in the home folder.
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         return ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
             + [".local/bin", ".bun/bin", ".deno/bin", ".cargo/bin"].map { "\(home)/\($0)" }
+        #endif
     }()
 
-    static var childPATH: String { searchPaths.joined(separator: ":") }
+    static var childPATH: String {
+        #if os(Windows)
+        searchPaths.joined(separator: ";")
+        #else
+        searchPaths.joined(separator: ":")
+        #endif
+    }
+
+    /// File endings Windows tries when a command is named without one.
+    static let executableExtensions: [String] = {
+        #if os(Windows)
+        let ext = ProcessInfo.processInfo.environment["PATHEXT"] ?? ".COM;.EXE;.BAT;.CMD"
+        return ext.split(separator: ";").map { $0.lowercased() }
+        #else
+        return [""]
+        #endif
+    }()
 
     private static let lock = NSLock()
     private static var cache: [String: String] = [:]
 
     public static func locate(_ tool: String) -> String? {
-        if tool.hasPrefix("/") { return FileManager.default.isExecutableFile(atPath: tool) ? tool : nil }
+        if tool.hasPrefix("/") || (tool.count > 2 && Array(tool)[1] == ":") {
+            return FileManager.default.isExecutableFile(atPath: tool) ? tool : nil
+        }
         lock.lock(); defer { lock.unlock() }
         if let hit = cache[tool] { return hit }
         for dir in searchPaths {
-            let candidate = "\(dir)/\(tool)"
-            if FileManager.default.isExecutableFile(atPath: candidate) {
-                cache[tool] = candidate
-                return candidate
+            for ext in executableExtensions {
+                let candidate = "\(dir)/\(tool)\(ext)"
+                if FileManager.default.isExecutableFile(atPath: candidate) {
+                    cache[tool] = candidate
+                    return candidate
+                }
             }
         }
         return nil
@@ -45,8 +71,19 @@ public enum Shell {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: exe)
         p.arguments = Array(args.dropFirst())
+        #if os(Windows)
+        // npm, pnpm and friends are batch files, which only cmd can start.
+        let lower = exe.lowercased()
+        if lower.hasSuffix(".cmd") || lower.hasSuffix(".bat") {
+            let comspec = ProcessInfo.processInfo.environment["ComSpec"] ?? "C:\\Windows\\System32\\cmd.exe"
+            p.executableURL = URL(fileURLWithPath: comspec)
+            p.arguments = ["/d", "/s", "/c", exe] + Array(args.dropFirst())
+        }
+        #endif
         var env = ProcessInfo.processInfo.environment
+        #if !os(Windows)
         env["PATH"] = childPATH
+        #endif
         env.merge(extra) { _, new in new }
         p.environment = env
         let out = Pipe(), err = Pipe()

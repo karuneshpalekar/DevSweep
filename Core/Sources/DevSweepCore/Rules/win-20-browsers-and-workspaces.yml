@@ -1,0 +1,217 @@
+# Windows: browser caches (inside each profile), editors' per-project data,
+# Android system images and old Java versions.
+rules:
+  - id: win-chrome-cache
+    title: Chrome cache
+    platforms: [windows]
+    category: browsers
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["chrome"]
+    detector:
+      kind: browserProfileCaches
+      browser: Chrome
+      cacheRoot: "~/AppData/Local/Google/Chrome/User Data"
+      profileRoot: "~/AppData/Local/Google/Chrome/User Data"
+      names: ["Cache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Saved copies of images, scripts and fonts from sites you've visited in Chrome, so pages open faster. Each profile has its own."
+      why: "{{size}} across {{count}} Chrome profiles. In Review you can untick any profile to keep its cache."
+      ifDeleted: "Sites load a little slower the first time you revisit them in the profiles you clean."
+      wontLose: "Logins, passwords, bookmarks, history or extensions. Those live in the profile, not the cache."
+      before: "Quit Chrome. It may keep running in the background; check the system tray."
+
+  - id: win-edge-cache
+    title: Edge cache
+    platforms: [windows]
+    category: browsers
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["msedge"]
+    detector:
+      kind: browserProfileCaches
+      browser: Edge
+      cacheRoot: "~/AppData/Local/Microsoft/Edge/User Data"
+      profileRoot: "~/AppData/Local/Microsoft/Edge/User Data"
+      names: ["Cache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Saved copies of images, scripts and fonts from sites you've visited in Edge, so pages open faster. Each profile has its own."
+      why: "{{size}} across {{count}} Edge profiles. In Review you can untick any profile to keep its cache."
+      ifDeleted: "Sites load a little slower the first time you revisit them in the profiles you clean."
+      wontLose: "Logins, passwords, bookmarks, history or extensions. Those live in the profile, not the cache."
+      before: "Quit Edge. It may keep running in the background; check the system tray."
+
+  - id: win-brave-cache
+    title: Brave cache
+    platforms: [windows]
+    category: browsers
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["brave"]
+    detector:
+      kind: browserProfileCaches
+      browser: Brave
+      cacheRoot: "~/AppData/Local/BraveSoftware/Brave-Browser/User Data"
+      profileRoot: "~/AppData/Local/BraveSoftware/Brave-Browser/User Data"
+      names: ["Cache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Saved copies of images, scripts and fonts from sites you've visited in Brave, so pages open faster. Each profile has its own."
+      why: "{{size}} across {{count}} Brave profiles. In Review you can untick any profile to keep its cache."
+      ifDeleted: "Sites load a little slower the first time you revisit them in the profiles you clean."
+      wontLose: "Logins, passwords, bookmarks, history or extensions. Those live in the profile, not the cache."
+      before: "Quit Brave. It may keep running in the background; check the system tray."
+
+  - id: win-vscode-workspaces-missing
+    title: VS Code data for deleted projects
+    platforms: [windows]
+    category: ideVersions
+    risk: leftover
+    minSizeMB: 5
+    blockers: ["Code"]
+    detector:
+      kind: workspaceStorage
+      browser: VS Code
+      requireApps: ["~/AppData/Local/Programs/Microsoft VS Code", "C:/Program Files/Microsoft VS Code"]
+      paths: ["~/AppData/Roaming/Code/User/workspaceStorage"]
+    actions:
+      - kind: trash
+    explain:
+      what: "What {{app}} kept for projects whose folder is no longer on this PC: each one's search index, extension data and AI chat history."
+      why: "{{size}} kept for projects that were deleted or moved."
+      ifDeleted: "Nothing changes for projects you still have. If you open one of these projects again from a new location, {{app}} starts it fresh."
+      wontLose: "Settings, extensions, or anything about projects that still exist."
+      before: "Quit {{app}}."
+      undo: "Restore from History while it's still in the Recycle Bin."
+
+  - id: win-vscode-workspaces-idle
+    title: VS Code data for projects not opened lately
+    platforms: [windows]
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 20
+    blockers: ["Code"]
+    detector:
+      kind: workspaceStorage
+      browser: VS Code
+      staleDays: 90
+      requireApps: ["~/AppData/Local/Programs/Microsoft VS Code", "C:/Program Files/Microsoft VS Code"]
+      paths: ["~/AppData/Roaming/Code/User/workspaceStorage"]
+    actions:
+      - kind: trash
+    explain:
+      what: "What {{app}} keeps for projects you haven't opened in {{days}} days: each one's search index, extension data and AI chat history."
+      why: "{{size}} kept for projects you still have. None is selected until you tick it in Review."
+      ifDeleted: "The project itself isn't touched. Next time you open it, {{app}} re-indexes it, and its earlier AI chats are gone."
+      wontLose: "The project's files, your settings or extensions."
+      before: "Quit {{app}}."
+      undo: "Restore from History while it's still in the Recycle Bin."
+
+  - id: win-cursor-workspaces-missing
+    title: Cursor data for deleted projects
+    platforms: [windows]
+    category: ideVersions
+    risk: leftover
+    minSizeMB: 5
+    blockers: ["Cursor"]
+    detector:
+      kind: workspaceStorage
+      browser: Cursor
+      requireApps: ["~/AppData/Local/Programs/cursor"]
+      paths: ["~/AppData/Roaming/Cursor/User/workspaceStorage"]
+    actions:
+      - kind: trash
+    explain:
+      what: "What {{app}} kept for projects whose folder is no longer on this PC: each one's search index, extension data and AI chat history."
+      why: "{{size}} kept for projects that were deleted or moved."
+      ifDeleted: "Nothing changes for projects you still have. If you open one of these projects again from a new location, {{app}} starts it fresh."
+      wontLose: "Settings, extensions, or anything about projects that still exist."
+      before: "Quit {{app}}."
+      undo: "Restore from History while it's still in the Recycle Bin."
+
+  - id: win-cursor-workspaces-idle
+    title: Cursor data for projects not opened lately
+    platforms: [windows]
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 20
+    blockers: ["Cursor"]
+    detector:
+      kind: workspaceStorage
+      browser: Cursor
+      staleDays: 90
+      requireApps: ["~/AppData/Local/Programs/cursor"]
+      paths: ["~/AppData/Roaming/Cursor/User/workspaceStorage"]
+    actions:
+      - kind: trash
+    explain:
+      what: "What {{app}} keeps for projects you haven't opened in {{days}} days: each one's search index, extension data and AI chat history."
+      why: "{{size}} kept for projects you still have. None is selected until you tick it in Review."
+      ifDeleted: "The project itself isn't touched. Next time you open it, {{app}} re-indexes it, and its earlier AI chats are gone."
+      wontLose: "The project's files, your settings or extensions."
+      before: "Quit {{app}}."
+      undo: "Restore from History while it's still in the Recycle Bin."
+
+  - id: win-windsurf-workspaces-missing
+    title: Windsurf data for deleted projects
+    platforms: [windows]
+    category: ideVersions
+    risk: leftover
+    minSizeMB: 5
+    blockers: ["Windsurf"]
+    detector:
+      kind: workspaceStorage
+      browser: Windsurf
+      requireApps: ["~/AppData/Local/Programs/Windsurf"]
+      paths: ["~/AppData/Roaming/Windsurf/User/workspaceStorage"]
+    actions:
+      - kind: trash
+    explain:
+      what: "What {{app}} kept for projects whose folder is no longer on this PC: each one's search index, extension data and AI chat history."
+      why: "{{size}} kept for projects that were deleted or moved."
+      ifDeleted: "Nothing changes for projects you still have. If you open one of these projects again from a new location, {{app}} starts it fresh."
+      wontLose: "Settings, extensions, or anything about projects that still exist."
+      before: "Quit {{app}}."
+      undo: "Restore from History while it's still in the Recycle Bin."
+
+  - id: win-android-system-images
+    title: "Android {{level}} system image"
+    platforms: [windows]
+    category: android
+    risk: oldVersion
+    minSizeMB: 100
+    detector:
+      kind: androidSystemImages
+    actions:
+      - kind: trash
+      - kind: delete
+    explain:
+      what: "The Android OS image an emulator boots from."
+      why: "{{size}} for an image none of your emulators use."
+      ifDeleted: "You can't create an emulator on {{level}} until you download it again."
+      wontLose: "Your emulators or their data."
+      undo: "Android Studio, SDK Manager, SDK Platforms: tick {{level}} and apply."
+
+  - id: win-old-jdks
+    title: Old Java version
+    platforms: [windows]
+    category: toolchains
+    risk: oldVersion
+    minSizeMB: 50
+    detector:
+      kind: oldJDKs
+      paths: ["~/.jdks/*"]
+      minMajor: 11
+    actions:
+      - kind: trash
+      - kind: delete
+    explain:
+      what: "Java {{major}}, installed as {{name}}."
+      why: "{{size}}. You also have Java {{newer}}, and Java {{major}} no longer gets free updates."
+      ifDeleted: "Apps or projects that need exactly Java {{major}} won't start. That's rare today."
+      undo: "Restore it from History, or download it again from your IDE's JDK settings."

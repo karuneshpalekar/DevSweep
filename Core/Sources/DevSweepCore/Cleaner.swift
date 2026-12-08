@@ -89,14 +89,8 @@ public final class Cleaner {
                     if let users = openFileUsers(url), !users.isEmpty { throw SafetyError.inUse(url.path, users) }
                     let size = sizes[path] ?? FS.allocatedSize(url)
                     stopLaunchAgentIfNeeded(url)
-                    if item.action.kind == .trash {
-                        var landed: NSURL?
-                        try fm.trashItem(at: url, resultingItemURL: &landed)
-                        moved.append(MovedItem(original: path, trashed: (landed as URL?)?.path))
-                    } else {
-                        try fm.removeItem(at: url)
-                        moved.append(MovedItem(original: path, trashed: nil))
-                    }
+                    let trashed = try remove(url, toTrash: item.action.kind == .trash)
+                    moved.append(MovedItem(original: path, trashed: trashed?.path))
                     freed += size
                 } catch {
                     errors.append("\(FS.abbreviate(path, home: home)): \(error.localizedDescription)")
@@ -109,10 +103,47 @@ public final class Cleaner {
         }
     }
 
+    /// Moves `url` to the Trash (returning where it landed) or deletes it.
+    /// On Windows the item is first renamed: Windows refuses that while a
+    /// program has a file in it open, so nothing is touched then. If the
+    /// removal itself fails, the item goes back under its own name.
+    private func remove(_ url: URL, toTrash: Bool) throws -> URL? {
+        #if os(Windows)
+        let staged = try RecycleBin.stageForRemoval(url)
+        do {
+            if toTrash { return try RecycleBin.move(staged) }
+            try fm.removeItem(at: staged)
+            return nil
+        } catch {
+            if FS.exists(staged) { try? fm.moveItem(at: staged, to: url) }
+            throw error
+        }
+        #else
+        if toTrash {
+            #if os(macOS)
+            var landed: NSURL?
+            try fm.trashItem(at: url, resultingItemURL: &landed)
+            return landed as URL?
+            #else
+            // Linux builds are only for developing the core: a plain ~/.Trash.
+            let trash = home.appendingPathComponent(".Trash")
+            try fm.createDirectory(at: trash, withIntermediateDirectories: true)
+            let landed = trash.appendingPathComponent("\(url.lastPathComponent) \(UUID().uuidString.prefix(6))")
+            try fm.moveItem(at: url, to: landed)
+            return landed
+            #endif
+        }
+        try fm.removeItem(at: url)
+        return nil
+        #endif
+    }
+
     private func stopLaunchAgentIfNeeded(_ url: URL) {
         guard url.pathExtension == "plist",
               url.deletingLastPathComponent().path == home.appendingPathComponent("Library/LaunchAgents").path else { return }
+        #if os(macOS)
         Shell.run(["launchctl", "bootout", "gui/\(getuid())", url.path], timeout: 15)
+        #endif
     }
 
     private func recordHistory(_ item: PlannedAction, _ outcome: ActionOutcome, _ moved: [MovedItem]) {

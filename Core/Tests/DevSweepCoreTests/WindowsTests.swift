@@ -75,6 +75,8 @@ final class WindowsTests: XCTestCase {
                          "~/AppData/Local/uv/python", "~/AppData/Roaming/uv", "~/AppData/Local/Programs"]
         for r in windowsRules {
             for p in (r.detector.paths ?? []) + (r.detector.parents ?? []) {
+                // Editors' per-project data is the one thing taken from inside User.
+                if r.detector.kind == .workspaceStorage && p.hasSuffix("/User/workspaceStorage") { continue }
                 for f in forbidden {
                     XCTAssertFalse(p.lowercased() == f.lowercased() || p.lowercased().hasPrefix(f.lowercased() + "/"),
                                    "\(r.id) reaches \(p), which holds credentials, settings or tools")

@@ -112,7 +112,7 @@ public final class RuntimeScanner {
 
         for i in installs {
             let label = "\(name) \(i.version) (\(i.source.title))"
-            let when = i.supportEnds.map { $0.formatted(date: .abbreviated, time: .omitted) }
+            let when = i.supportEnds.map { Fmt.day($0) }
             switch i.support {
             case .endOfLife where i.isSystem:
                 issues.append(.init(level: .info, text: "\(label) is past end of life, but it belongs to macOS or an IDE. Leave it; your own copy is what matters."))
@@ -199,7 +199,7 @@ public final class RuntimeScanner {
         }
 
         var rec = recommended.map { "\(tool.name) \($0.cycle)\($0.isLTS ? " LTS" : "")" }
-        if let r = recommended, let ends = r.eolDate { rec! += ", supported until \(ends.formatted(date: .abbreviated, time: .omitted))" }
+        if let r = recommended, let ends = r.eolDate { rec! += ", supported until \(Fmt.day(ends))" }
         return RuntimeReport(id: tool.id, name: tool.name, installs: installs, issues: issues, steps: steps,
                              recommended: rec, dataSource: "endoflife.date/\(tool.product)", checkedAt: fetched,
                              note: tool.id == "java" ? "Java support dates follow Eclipse Temurin; other vendors differ slightly." : nil)

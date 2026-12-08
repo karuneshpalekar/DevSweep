@@ -25,7 +25,7 @@ extension Detectors {
                 guard let project = workspaceProject(dir) else { continue }
                 let exists = FileManager.default.fileExists(atPath: project.path)
                 let opened = lastOpened(dir)
-                let ago = opened.map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: Date()) } ?? "a while ago"
+                let ago = opened.map { Fmt.relative($0) } ?? "a while ago"
                 let shown = FS.abbreviate(project.path, home: ctx.home)
                 let name = projectName(project)
                 if let idleCutoff {
@@ -35,7 +35,7 @@ extension Detectors {
                 } else {
                     guard !exists else { continue }
                     dirs.append(dir)
-                    parts.append((name, "\(shown) · no longer on this Mac · last opened \(ago)"))
+                    parts.append((name, "\(shown) · no longer on this \(ctx.platform == .windows ? "PC" : "Mac") · last opened \(ago)"))
                 }
             }
         }
