@@ -31,13 +31,11 @@ enum Detectors {
 
     static func paths(_ rule: Rule, _ ctx: ScanContext) -> [Candidate] {
         if let apps = rule.detector.requireApps, !apps.isEmpty {
-            let dirs = [URL(fileURLWithPath: "/Applications"), ctx.home.appendingPathComponent("Applications")]
-            let installed = apps.contains { app in dirs.contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent(app).path) } }
-            guard installed else { return [] }
+            guard ctx.anyInstalled(apps) else { return [] }
         }
         var seen = Set<String>()
         var urls = (rule.detector.paths ?? [])
-            .flatMap { FS.glob($0, home: ctx.home) }
+            .flatMap { FS.glob($0, home: ctx.home, ignoreCase: ctx.platform.ignoresCase) }
             .filter { seen.insert($0.path).inserted }
         if let days = rule.detector.olderThanDays {
             let cutoff = Date().addingTimeInterval(-Double(days) * 86_400)
@@ -64,7 +62,7 @@ enum Detectors {
         struct Entry { var url: URL; var key: String; var version: String }
         var entries: [Entry] = []
         for parentPattern in spec.parents ?? [] {
-            for parent in FS.glob(parentPattern, home: ctx.home) {
+            for parent in FS.glob(parentPattern, home: ctx.home, ignoreCase: ctx.platform.ignoresCase) {
                 for child in FS.children(parent) {
                     let name = child.lastPathComponent
                     let range = NSRange(name.startIndex..., in: name)

@@ -12,18 +12,26 @@ enum FS {
         return URL(fileURLWithPath: path)
     }
 
-    /// Minimal glob: `*`, `?` and `[...]` inside any path component.
-    static func glob(_ pattern: String, home: URL) -> [URL] {
+    /// Minimal glob: `*`, `?` and `[...]` inside any path component. On
+    /// Windows, names match whatever their case, as the file system does.
+    static func glob(_ pattern: String, home: URL, ignoreCase: Bool = Platform.current.ignoresCase) -> [URL] {
         let url = expand(pattern, home: home)
-        let parts = url.pathComponents
+        var parts = Array(url.pathComponents.dropFirst())
         var current: [URL] = [URL(fileURLWithPath: "/")]
-        for part in parts.dropFirst() {
+        #if os(Windows)
+        // "C:" comes first on Windows; start from that drive's root.
+        if let drive = parts.first, drive.hasSuffix(":") {
+            current = [URL(fileURLWithPath: drive + "\\")]
+            parts.removeFirst()
+        }
+        #endif
+        for part in parts {
             let isPattern = part.contains("*") || part.contains("?") || part.contains("[")
             var next: [URL] = []
             for base in current {
                 if isPattern {
                     let children = (try? fm.contentsOfDirectory(atPath: base.path)) ?? []
-                    for child in children.sorted() where fnmatch(part, child, 0) == 0 {
+                    for child in children.sorted() where Wildcard.matches(part, child, ignoreCase: ignoreCase) {
                         next.append(base.appendingPathComponent(child))
                     }
                 } else {
@@ -151,6 +159,66 @@ enum FS {
         if path == h { return "~" }
         if path.hasPrefix(h + "/") { return "~" + path.dropFirst(h.count) }
         return path
+    }
+}
+
+/// Shell-style wildcards for one path component, as fnmatch with no flags:
+/// `*` any run of characters, `?` one character, `[abc]`, `[a-z]` and `[!a]`
+/// (or `[^a]`) one character from (or not from) a set. A `[` with no closing
+/// `]` matches itself. Written out because Windows has no fnmatch.
+enum Wildcard {
+    static func matches(_ pattern: String, _ name: String, ignoreCase: Bool = false) -> Bool {
+        let p = Array(ignoreCase ? pattern.lowercased() : pattern)
+        let n = Array(ignoreCase ? name.lowercased() : name)
+        var pi = 0, ni = 0
+        var starP = -1, starN = 0
+        while ni < n.count {
+            if pi < p.count {
+                switch p[pi] {
+                case "*":
+                    starP = pi; starN = ni; pi += 1
+                    continue
+                case "?":
+                    pi += 1; ni += 1
+                    continue
+                case "[":
+                    if let (hit, next) = matchSet(p, pi, n[ni]) {
+                        if hit { pi = next; ni += 1; continue }
+                    } else if n[ni] == "[" {
+                        pi += 1; ni += 1; continue
+                    }
+                default:
+                    if p[pi] == n[ni] { pi += 1; ni += 1; continue }
+                }
+            }
+            // Mismatch: let the last * take one more character, if there was one.
+            guard starP >= 0 else { return false }
+            starN += 1; ni = starN; pi = starP + 1
+        }
+        while pi < p.count && p[pi] == "*" { pi += 1 }
+        return pi == p.count
+    }
+
+    /// Matches `c` against the set starting at `p[start] == "["`. Returns
+    /// whether it matched and the index after `]`, or nil if the set never closes.
+    private static func matchSet(_ p: [Character], _ start: Int, _ c: Character) -> (Bool, Int)? {
+        var i = start + 1
+        var negate = false
+        if i < p.count && (p[i] == "!" || p[i] == "^") { negate = true; i += 1 }
+        var hit = false
+        var first = true
+        while i < p.count {
+            if p[i] == "]" && !first { return (hit != negate, i + 1) }
+            first = false
+            if i + 2 < p.count && p[i + 1] == "-" && p[i + 2] != "]" {
+                if p[i] <= c && c <= p[i + 2] { hit = true }
+                i += 3
+            } else {
+                if p[i] == c { hit = true }
+                i += 1
+            }
+        }
+        return nil
     }
 }
 

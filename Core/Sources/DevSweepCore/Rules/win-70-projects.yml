@@ -1,0 +1,44 @@
+# Windows: dependencies and build output in projects nobody touched in a
+# while. source/repos is where Visual Studio puts projects.
+rules:
+  - id: win-stale-project-artifacts
+    title: Dependencies in an idle project
+    platforms: [windows]
+    category: projects
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: staleProjectArtifacts
+      roots: ["~/source/repos", "~/Projects", "~/projects", "~/Code", "~/code", "~/src", "~/dev", "~/Downloads",
+              "~/Documents/GitHub", "~/Documents/Projects", "~/IdeaProjects", "~/AndroidStudioProjects", "~/StudioProjects"]
+      names: ["node_modules", ".venv", "venv"]
+      staleDays: 30
+    actions:
+      - kind: delete
+      - kind: trash
+    explain:
+      what: "Installed dependencies for {{project}}. They can be installed again from {{manifest}}."
+      why: "{{size}} in a project nobody has changed for {{days}} days."
+      ifDeleted: "Before you work on {{project}} again, run {{reinstall}}."
+      wontLose: "Your source code, {{manifest}} or git history."
+
+  - id: win-stale-build-output
+    title: Build output in an idle project
+    platforms: [windows]
+    category: projects
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: staleProjectArtifacts
+      roots: ["~/source/repos", "~/Projects", "~/projects", "~/Code", "~/code", "~/src", "~/dev", "~/Downloads",
+              "~/Documents/GitHub", "~/Documents/Projects", "~/IdeaProjects", "~/AndroidStudioProjects", "~/StudioProjects"]
+      names: ["target", "build", "dist"]
+      staleDays: 30
+    actions:
+      - kind: delete
+      - kind: trash
+    explain:
+      what: "What the last build of {{project}} produced. The build makes it again from your source."
+      why: "{{size}} in a project nobody has changed for {{days}} days."
+      ifDeleted: "The first build after you come back to {{project}} takes longer: {{reinstall}} makes everything again."
+      wontLose: "Your source code or git history. Folders with files in git are never listed."

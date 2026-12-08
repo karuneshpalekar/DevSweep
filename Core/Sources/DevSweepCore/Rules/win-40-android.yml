@@ -1,0 +1,119 @@
+# Windows: Android SDK, Android Studio and emulators.
+rules:
+  - id: win-android-build-tools
+    title: Old Android build tools
+    platforms: [windows]
+    category: android
+    risk: oldVersion
+    minSizeMB: 50
+    detector:
+      kind: versionedSiblings
+      parents: ["~/AppData/Local/Android/Sdk/build-tools"]
+      pattern: "^(?<version>[0-9][0-9.]*)$"
+      keep: 3
+    actions:
+      - kind: trash
+      - kind: delete
+    explain:
+      what: "Older versions of Android's build tools (aapt, d8, zipalign)."
+      why: "{{size}} for versions {{versions}}. {{kept}} stay installed."
+      ifDeleted: "An old project that pins one of these versions asks you to download it again."
+      undo: "Android Studio downloads the version a project asks for."
+
+  - id: win-android-platforms
+    title: Old Android platforms
+    platforms: [windows]
+    category: android
+    risk: oldVersion
+    minSizeMB: 50
+    detector:
+      kind: versionedSiblings
+      parents: ["~/AppData/Local/Android/Sdk/platforms"]
+      pattern: "^android-(?<version>[0-9]+)$"
+      keep: 3
+    actions:
+      - kind: trash
+      - kind: delete
+    explain:
+      what: "Android SDK platforms you compile against, one per API level."
+      why: "{{size}} for API levels {{versions}}. {{kept}} stay installed."
+      ifDeleted: "A project with an old compileSdk asks you to download that platform again."
+      undo: "Android Studio downloads the platform a project asks for."
+
+  - id: win-android-ndk
+    title: "Android NDK {{version}}"
+    platforms: [windows]
+    category: android
+    risk: oldVersion
+    minSizeMB: 100
+    detector:
+      kind: versionedSiblings
+      parents: ["~/AppData/Local/Android/Sdk/ndk"]
+      pattern: "^(?<version>[0-9][0-9.]*)$"
+      keep: 1
+      groupEach: true
+    actions:
+      - kind: trash
+      - kind: delete
+    explain:
+      what: "Native development kit for C and C++ code in Android apps."
+      why: "{{size}}. NDK {{newest}} is also installed."
+      ifDeleted: "A project that pins NDK {{version}} asks you to download it again, or you move it to NDK {{newest}}."
+
+  - id: win-android-studio-old
+    title: "Android Studio {{version}} settings and caches"
+    platforms: [windows]
+    category: ideVersions
+    risk: oldVersion
+    minSizeMB: 10
+    detector:
+      kind: versionedSiblings
+      parents: ["~/AppData/Local/Google", "~/AppData/Roaming/Google"]
+      pattern: "^AndroidStudio(?<version>[0-9][0-9.]*)$"
+      keep: 1
+      groupEach: true
+    actions:
+      - kind: trash
+      - kind: delete
+    explain:
+      what: "Settings, caches and logs from Android Studio {{version}}."
+      why: "{{size}}. You use Android Studio {{newest}}, which copied your settings when you first opened it."
+      ifDeleted: "Nothing changes in Android Studio {{newest}}."
+      wontLose: "Your projects, SDK or emulators."
+
+  - id: win-android-emulators
+    title: "Android emulator {{name}}"
+    platforms: [windows]
+    category: android
+    risk: holdsData
+    minSizeMB: 100
+    blockers: ["qemu-system-x86_64", "qemu-system-aarch64"]
+    detector:
+      kind: androidEmulators
+      unusedDays: 60
+    actions:
+      - kind: trash
+    explain:
+      what: "The Android emulator {{name}}: its disk, installed apps, settings and saved snapshots."
+      why: "{{size}}, last used {{ago}}."
+      ifDeleted: "It disappears from Android Studio's Device Manager, with the apps and data inside it. You can create a new one in a minute."
+      wontLose: "Your projects or the Android system image. Other emulators keep working."
+      before: "Quit the Android emulator."
+      undo: "Restore it from History while it's still in the Recycle Bin."
+
+  - id: win-android-cache
+    title: Android SDK cache
+    platforms: [windows]
+    category: android
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ["~/.android/cache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Lists and downloads the Android SDK tools keep while checking for updates."
+      why: "{{size}} of cached downloads."
+      ifDeleted: "The SDK Manager fetches the lists again next time."
+      wontLose: "Emulators, debug keys or SDK packages."

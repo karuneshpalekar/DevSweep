@@ -19,7 +19,7 @@ extension Detectors {
 
         var out: [Candidate] = []
         for parentPattern in spec.parents ?? [] {
-            for root in FS.glob(parentPattern, home: ctx.home) where FS.isDirectory(root) {
+            for root in FS.glob(parentPattern, home: ctx.home, ignoreCase: ctx.platform.ignoresCase) where FS.isDirectory(root) {
                 let builds = FS.children(root).filter { url in
                     let name = url.lastPathComponent
                     return regex.firstMatch(in: name, range: NSRange(name.startIndex..., in: name)) != nil

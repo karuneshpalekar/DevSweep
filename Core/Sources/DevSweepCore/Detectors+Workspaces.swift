@@ -14,9 +14,7 @@ extension Detectors {
     static func workspaceStorage(_ rule: Rule, _ ctx: ScanContext) -> [Candidate] {
         let spec = rule.detector
         if let apps = spec.requireApps, !apps.isEmpty {
-            let dirs = [URL(fileURLWithPath: "/Applications"), ctx.home.appendingPathComponent("Applications")]
-            guard apps.contains(where: { app in dirs.contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent(app).path) } })
-            else { return [] }
+            guard ctx.anyInstalled(apps) else { return [] }
         }
         let app = spec.browser ?? "the editor"
         let idleCutoff = spec.staleDays.map { Date().addingTimeInterval(-Double($0) * 86_400) }

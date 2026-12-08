@@ -1,0 +1,99 @@
+# Windows: what AI coding tools leave behind. Logins, settings, sessions and
+# memory are never listed; only named caches and old builds.
+rules:
+  - id: win-claude-code-old-versions
+    title: Old Claude Code versions
+    platforms: [windows]
+    category: toolchains
+    risk: oldVersion
+    minSizeMB: 50
+    detector:
+      kind: agentVersions
+      parents: ["~/.local/share/claude/versions"]
+      activeLink: "~/.local/bin/claude.exe"
+      keep: 1
+    actions:
+      - kind: trash
+      - kind: delete
+    explain:
+      what: "Earlier builds of Claude Code. It downloads each update next to the old ones and switches to it."
+      why: "{{size}} for versions {{versions}}. {{kept}} stay."
+      ifDeleted: "Nothing changes. The claude command keeps using {{active}}."
+      wontLose: "Your settings, sessions, memory or logins in .claude."
+
+  - id: win-chrome-devtools-mcp-caches
+    title: Chrome DevTools MCP browser caches
+    platforms: [windows]
+    category: browsers
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["chrome-devtools-mcp"]
+    detector:
+      kind: paths
+      paths: ["~/.cache/chrome-devtools-mcp/chrome-profile/Default/Cache", "~/.cache/chrome-devtools-mcp/chrome-profile/Default/Code Cache",
+              "~/.cache/chrome-devtools-mcp/chrome-profile/Default/GPUCache", "~/.cache/chrome-devtools-mcp/chrome-profile/component_crx_cache",
+              "~/.cache/chrome-devtools-mcp/chrome-profile/extensions_crx_cache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Web cache of the Chrome window chrome-devtools-mcp opens for AI agents."
+      why: "{{size}} of caches."
+      ifDeleted: "Pages load a little slower the first time an agent visits them again."
+      wontLose: "The sign-ins and cookies in that Chrome profile."
+      before: "Stop agents that are using it."
+
+  - id: win-ollama-models
+    title: "{{name}}"
+    platforms: [windows]
+    category: aiModels
+    risk: holdsData
+    minSizeMB: 100
+    blockers: ["ollama", "ollama app"]
+    detector:
+      kind: ollamaModels
+      paths: ["~/.ollama/models"]
+    actions:
+      - kind: trash
+    explain:
+      what: "The Ollama model {{model}}, downloaded for running locally."
+      why: "{{size}}, downloaded {{ago}}."
+      ifDeleted: "Ollama no longer lists it. ollama pull {{model}} downloads it again."
+      wontLose: "Other models. Files another model also uses are kept."
+      before: "Quit Ollama, so it isn't using the model."
+
+  - id: win-lmstudio-models
+    title: "{{name}}"
+    platforms: [windows]
+    category: aiModels
+    risk: holdsData
+    minSizeMB: 100
+    blockers: ["LM Studio"]
+    detector:
+      kind: lmStudioModels
+      paths: ["~/.lmstudio/models", "~/.cache/lm-studio/models"]
+    actions:
+      - kind: trash
+    explain:
+      what: "The LM Studio model {{model}}, downloaded for running locally."
+      why: "{{size}}, downloaded {{ago}}."
+      ifDeleted: "LM Studio no longer lists it. You can download it again from LM Studio's model search."
+      wontLose: "Other models, chats or settings."
+      before: "Quit LM Studio, or at least unload the model."
+
+  - id: win-huggingface-models
+    title: Hugging Face model cache
+    platforms: [windows]
+    category: aiModels
+    risk: rebuilds
+    minSizeMB: 200
+    detector:
+      kind: paths
+      paths: ["~/.cache/huggingface/hub"]
+    actions:
+      - kind: trash
+      - kind: delete
+    explain:
+      what: "Models and datasets downloaded by Hugging Face libraries like transformers and diffusers."
+      why: "{{size}} of models and datasets."
+      ifDeleted: "Any code that loads these models downloads them again on first use."
+      better: "Delete single models with huggingface-cli delete-cache to keep the ones you still use."

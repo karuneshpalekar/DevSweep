@@ -45,15 +45,46 @@ public enum Safety {
         ".android/avd", ".kube/config", "Library/pnpm", ".gem", ".bundle",
     ]
 
+    /// Windows: the AppData roots and the shell folders, the tool folders
+    /// that hold logins or installed toolchains, and where Visual Studio puts
+    /// projects. Compared without regard to case.
+    static let protectedRelativeWindows: Set<String> = [
+        "AppData", "AppData/Local", "AppData/Roaming", "AppData/LocalLow", "AppData/Local/Temp",
+        "AppData/Local/Programs", "AppData/Local/Microsoft", "AppData/Roaming/Microsoft", "AppData/Local/Packages",
+        "AppData/Local/Google", "AppData/Roaming/Google", "AppData/Local/Android", "AppData/Local/Android/Sdk",
+        "AppData/Local/JetBrains", "AppData/Roaming/JetBrains", "AppData/Roaming/Code", "AppData/Roaming/Code/User",
+        "AppData/Roaming/Cursor", "AppData/Roaming/Cursor/User", "AppData/Roaming/Claude", "AppData/Roaming/npm",
+        "AppData/Local/Pub", "AppData/Local/Pub/Cache", "AppData/Roaming/terraform.d", "AppData/Roaming/Postman",
+        "AppData/Roaming/GitHub Desktop", "AppData/Roaming/Insomnia", "AppData/Roaming/MongoDB Compass",
+        "Documents", "Desktop", "Downloads", "Pictures", "Videos", "Music", "Favorites", "Links", "Contacts",
+        "Saved Games", "Searches", "OneDrive", "source", "source/repos", "scoop", "scoop/apps", "scoop/persist",
+        ".Trash", ".cache", ".config", ".local", ".local/share", ".local/share/claude", ".local/bin", ".ssh", ".gnupg",
+        ".aws", ".azure", ".kube", ".docker", ".android", ".android/avd", ".gradle", ".m2", ".m2/repository",
+        ".nuget", ".cargo", ".rustup", ".bun", ".codex", ".claude", ".gemini", ".copilot", ".cursor", ".vscode",
+        ".vscode/extensions", ".cursor/extensions", ".ollama", ".lmstudio", ".conda", ".stack", ".stack/programs",
+        "miniconda3", "anaconda3", "miniforge3",
+    ].reduce(into: Set<String>()) { $0.insert($1.lowercased()) }
+
     /// Folder names that usually hold build output.
     public static let buildFolderNames: Set<String> = ["target", "build", "dist", ".build", "node_modules"]
 
-    public static func check(_ url: URL, home: URL) throws {
+    /// A path in a form that compares the way the platform's disks do: forward
+    /// slashes, and on Windows lower case ("C:\\Users\\Me" == "c:/users/me").
+    static func comparable(_ path: String, _ platform: Platform) -> String {
+        guard platform == .windows else { return path }
+        var p = path.replacingOccurrences(of: "\\", with: "/").lowercased()
+        while p.count > 1 && p.hasSuffix("/") { p.removeLast() }
+        return p
+    }
+
+    public static func check(_ url: URL, home: URL, platform: Platform = .current) throws {
         let path = url.standardizedFileURL.path
         let homePath = home.standardizedFileURL.path
-        guard path.hasPrefix(homePath + "/") else { throw SafetyError.outsideHome(path) }
-        let relative = String(path.dropFirst(homePath.count + 1))
-        if protectedRelative.contains(relative) { throw SafetyError.protected(path) }
+        let p = comparable(path, platform), h = comparable(homePath, platform)
+        guard p.hasPrefix(h + "/") else { throw SafetyError.outsideHome(path) }
+        let relative = String(p.dropFirst(h.count + 1))
+        let protected = platform == .windows ? protectedRelativeWindows : protectedRelative
+        if protected.contains(relative) { throw SafetyError.protected(path) }
         let depth = relative.split(separator: "/").count
         // Top-level items are only allowed when they are hidden tool folders
         // like ~/.konan; never a visible folder such as ~/Projects.
@@ -64,13 +95,14 @@ public enum Safety {
     /// changed since the scan: the path now leads elsewhere through a link, a
     /// build folder holds files in git, or it grew far past what was measured.
     /// Returns false when the item is gone, so there's nothing to do.
-    public static func recheck(_ url: URL, home: URL, scannedBytes: Int64?, currentBytes: Int64?) throws -> Bool {
+    public static func recheck(_ url: URL, home: URL, scannedBytes: Int64?, currentBytes: Int64?,
+                               platform: Platform = .current) throws -> Bool {
         guard FS.exists(url) else { return false }
-        try check(url, home: home)
+        try check(url, home: home, platform: platform)
         // A link anywhere along the way (the item itself or a folder above it)
         // must still end up inside the home folder.
-        let realHome = home.resolvingSymlinksInPath().standardizedFileURL.path
-        let real = url.resolvingSymlinksInPath().standardizedFileURL.path
+        let realHome = comparable(home.resolvingSymlinksInPath().standardizedFileURL.path, platform)
+        let real = comparable(url.resolvingSymlinksInPath().standardizedFileURL.path, platform)
         if !FS.isInside(real, realHome) { throw SafetyError.linksOutsideHome(url.path) }
         if buildFolderNames.contains(url.lastPathComponent) {
             let tracked = trackedFileCount(in: url)

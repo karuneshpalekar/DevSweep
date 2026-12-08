@@ -1,0 +1,57 @@
+# Windows: old crash dumps and temporary files. Only what's untouched for a
+# while; anything newer may still be in use or help explain a problem.
+rules:
+  - id: win-crash-dumps
+    title: Old crash dumps
+    platforms: [windows]
+    category: leftovers
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      olderThanDays: 30
+      paths: ["~/AppData/Local/CrashDumps/*"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Memory dumps Windows saved when programs crashed, more than 30 days ago."
+      why: "{{size}} of old dumps."
+      ifDeleted: "Nothing changes. They're only useful if you're still reporting one of those crashes."
+      wontLose: "Recent crash dumps."
+
+  - id: win-dev-tool-logs
+    title: Old developer tool logs
+    platforms: [windows]
+    category: leftovers
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      olderThanDays: 30
+      paths: ["~/AppData/Roaming/Code/logs/*", "~/AppData/Roaming/Cursor/logs/*", "~/AppData/Roaming/Claude/logs/*",
+              "~/AppData/Local/JetBrains/*/log"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Logs written by VS Code, Cursor, the Claude app and JetBrains IDEs, none changed in the last 30 days."
+      why: "{{size}} of old logs."
+      ifDeleted: "Nothing changes. The tools start new logs as they run."
+      wontLose: "Recent logs, or anything the tools need to run."
+
+  - id: win-old-temp-files
+    title: Old temporary files
+    platforms: [windows]
+    category: leftovers
+    risk: rebuilds
+    minSizeMB: 200
+    detector:
+      kind: paths
+      olderThanDays: 14
+      paths: ["~/AppData/Local/Temp/*"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Files and folders programs left in your temporary folder and haven't touched in two weeks."
+      why: "{{size}} of temporary files."
+      ifDeleted: "Nothing you'll notice. Programs make new temporary files when they need them."
+      wontLose: "Anything newer than two weeks, or anything a running program has open."
