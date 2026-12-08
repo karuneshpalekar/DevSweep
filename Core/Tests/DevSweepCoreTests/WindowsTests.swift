@@ -113,7 +113,8 @@ final class WindowsTests: XCTestCase {
         try file("scoop/cache/git.7z")
         try file("scoop/apps/git/current/git.exe")
         let found = await scan()
-        let paths = Set(found.flatMap(\.paths).map { FS.abbreviate($0, home: home) })
+        // Only the fake user folder: rules for system files (C:/Windows/...) see the real machine.
+        let paths = Set(found.flatMap(\.paths).map { FS.abbreviate($0, home: home) }.filter { $0.hasPrefix("~") })
         XCTAssertEqual(paths, ["~/AppData/Local/npm-cache/_cacache", "~/AppData/Local/pypoetry/Cache/cache",
                                "~/AppData/Local/Pub/Cache/hosted", "~/scoop/cache"])
     }
