@@ -20,29 +20,34 @@ Goal: the same promise on Windows. DevSweep finds what's safe to clean on a deve
 - [x] Tests that run the Windows rules against a fake `C:\Users\me` built in a temp folder.
 - [x] A path inside a folder another rule already claimed is no longer counted twice. The Windows packs exposed this: a JetBrains `log` folder sat inside an old version's folder.
 
-### Phase 2: Windows OS services (needs a Windows machine or CI)
-- `ScanContext`: running programs from `tasklist` (names and command lines from `Get-CimInstance Win32_Process`), instead of `NSWorkspace` and `ps`.
-- `Shell`: find tools on `PATH` with `PATHEXT` (`npm.cmd`, `pnpm.cmd`), and run `.cmd`/`.bat` through `cmd /c`.
-- **Files in use:** Windows locks open files, so right before removal DevSweep renames the folder to a temporary name. If the rename fails, something has it open, and nothing is touched. If it works, DevSweep removes the renamed folder. This replaces `lsof`.
-- **Recycle Bin:** move items with `SHFileOperation`/`IFileOperation` (`FOF_ALLOWUNDO`). History needs the item's place in the Recycle Bin to restore it (see Open questions).
-- **Disk space** from `GetDiskFreeSpaceEx`. Drop `CoreServices`/Spotlight on Windows; "last opened" uses file dates there.
-- Point the Android system-image and JDK detectors at Windows locations (`~/AppData/Local/Android/Sdk/system-images`, `~/.jdks`). Make editor workspace storage read Windows `file:///c%3A/...` URIs, then add Windows rules for both.
-- Chromium browser caches (Chrome, Edge, Brave) sit inside each profile on Windows (`User Data/<profile>/Cache`). `browserProfileCaches` needs a mode for that.
-- Guard the macOS-only detectors with `#if os(macOS)`: simulators, Time Machine, iOS backups, launchd, orphaned app data and the macOS ports scanner.
-- **CI:** a GitHub Actions job on `windows-latest` that installs Swift, builds the core and CLI, and runs `swift test`.
+### Phase 2: Windows OS services (done; verified by Windows CI)
+- [x] Running programs and their command lines come from `Win32_Process` (one PowerShell call). `NSWorkspace` and `ps` are only used on macOS.
+- [x] `Shell` finds tools on `PATH` with `PATHEXT` (`npm.cmd`, `pnpm.cmd`), and runs `.cmd`/`.bat` through `cmd /c`.
+- [x] **Files in use:** right before removal, DevSweep renames the item to a hidden temporary name. Windows refuses that while a program has a file in it open, so nothing is touched then. If the removal fails, the item gets its name back.
+- [x] **Recycle Bin:** items move there with `SHFileOperationW` (undo allowed). DevSweep then reads the `$I` records to find the `$R` item, so History can restore it. Restoring also removes the `$I` record.
+- [x] **Disk space** from `GetDiskFreeSpaceExW`. Spotlight, `launchctl`, `opendir` and `kill` are macOS/POSIX-only; Windows uses file dates, `taskkill` and plain folder listing.
+- [x] Android SDK, AVD configs (backslash paths), JDKs (`~/.jdks`, Program Files) and editor workspace data on Windows.
+- [x] Chromium caches inside each profile (`User Data/<profile>/Cache`): Chrome, Edge and Brave.
+- [x] App data lives in `%LOCALAPPDATA%\DevSweep` on Windows.
+- [x] **CI:** Linux, macOS (core tests and the Mac app build) and Windows (Swift 6.2: build, test, read-only scan).
 
-### Phase 3: Windows CLI release
-- `devsweep scan --explain/--json`, `history` and `restore` on Windows, released as a zip with `devsweep.exe` and the Swift runtime DLLs (later `winget` and `scoop` manifests).
-- Run it on real Windows 10 and 11 machines with real tool installs. Check every path in the `win-*` packs and correct any that are wrong.
+### Phase 3: Windows CLI (done, not published)
+- [x] Commands a front end needs: `scan --json-full`, `apply-plan --confirm` (a reviewed plan as JSON), `history --json`, ignored items, folders never scanned and project folders.
+- [x] `scripts/package-windows.ps1`: a release build zipped with its rule packs and the Swift runtime, smoke-tested with Swift removed from `PATH`. CI uploads it as an artifact.
+- [ ] Run it on real Windows 10 and 11 machines with real tool installs. Check every path in the `win-*` packs and correct any that are wrong. (Needs a person with a PC.)
+- [ ] Publish: a GitHub release, then `winget` and `scoop` manifests. (Maintainer's call.)
 
-### Phase 4: Windows app
-- A desktop app built on the CLI's JSON or on the core: scan, explain, review, clean, history and the Settings lists (project folders, folders DevSweep never scans, ignored items).
-- An installer (MSIX or Inno Setup), signing, and update checks against GitHub releases.
+### Phase 4: Windows app (done, not published)
+- [x] WinUI 3, unpackaged and self-contained (`Windows/DevSweep.App`): Home, Clean up (grouped by risk, explanations, pieces, action choice, always ignore), Review, History with restore, and Settings (project folders, folders never scanned, ignored items, update check).
+- [x] Everything goes through `devsweep.exe`, shipped in the app's `cli` folder (`DevSweep.exe` and `devsweep.exe` would clash). The app sends each finding back exactly as the CLI printed it. The core checks everything again before it touches anything.
+- [x] The logic is in `DevSweep.Shared`, tested with xUnit against real CLI output. The Swift side accepting the app's plan format was checked end to end on fake files.
+- [x] A per-user Inno Setup installer (no admin rights), built in CI.
+- [ ] Code signing (needs a certificate), an app icon, and screenshots on a real PC.
 
-### Phase 5: Windows-only extras (later)
-- Windows Update cleanup, `WinSxS`, Delivery Optimization and hibernation files. These need admin rights, so the app would show the commands (`manual` actions), as macOS does today.
-- WSL distro disks (`ext4.vhdx`) and Docker Desktop's disk image: show their size and give `wsl --manage --set-sparse`/`Optimize-VHD` instructions.
-- Visual Studio caches (ComponentModelCache, symbol cache), the old Xamarin/MAUI SDK and NuGet fallback folders.
+### Phase 5: Windows-only extras (done)
+- [x] Visual Studio component and symbol caches, and settings of older Visual Studio versions.
+- [x] WSL and Docker Desktop disks, the hibernation file and Windows Update downloads. These are shown with what they are and the commands to run. DevSweep never removes them itself.
+- [ ] Later: Delivery Optimization (needs admin to even measure), Xamarin/MAUI leftovers and NuGet fallback folders. Their paths need confirming first.
 
 ## Safety on Windows
 
