@@ -41,12 +41,12 @@ final class DevSweepCoreTests: XCTestCase {
     }
 
     func testSafetyRefusesProtectedAndShallowPaths() {
-        XCTAssertThrowsError(try Safety.check(home.appendingPathComponent("Library"), home: home))
-        XCTAssertThrowsError(try Safety.check(home.appendingPathComponent("Projects"), home: home))
-        XCTAssertThrowsError(try Safety.check(URL(fileURLWithPath: "/usr/local/bin"), home: home))
-        XCTAssertThrowsError(try Safety.check(home.appendingPathComponent("Library/Caches/../"), home: home))
-        XCTAssertNoThrow(try Safety.check(home.appendingPathComponent(".konan"), home: home))
-        XCTAssertNoThrow(try Safety.check(home.appendingPathComponent("Library/Caches/pip"), home: home))
+        XCTAssertThrowsError(try Safety.check(home.appendingPathComponent("Library"), home: home, platform: .macOS))
+        XCTAssertThrowsError(try Safety.check(home.appendingPathComponent("Projects"), home: home, platform: .macOS))
+        XCTAssertThrowsError(try Safety.check(URL(fileURLWithPath: "/usr/local/bin"), home: home, platform: .macOS))
+        XCTAssertThrowsError(try Safety.check(home.appendingPathComponent("Library/Caches/../"), home: home, platform: .macOS))
+        XCTAssertNoThrow(try Safety.check(home.appendingPathComponent(".konan"), home: home, platform: .macOS))
+        XCTAssertNoThrow(try Safety.check(home.appendingPathComponent("Library/Caches/pip"), home: home, platform: .macOS))
     }
 
     func testVersionedSiblingsKeepsNewest() throws {
@@ -58,7 +58,7 @@ final class DevSweepCoreTests: XCTestCase {
                                                pattern: "^(?<version>[0-9][0-9.]*)$", keep: 3),
                         explain: Explanation(what: "", why: "{{versions}} / {{kept}}", ifDeleted: ""),
                         actions: [CleanAction(kind: .trash)])
-        let found = Detectors.run(rule, ScanContext(home: home))
+        let found = Detectors.run(rule, ScanContext(home: home, platform: .macOS))
         XCTAssertEqual(found.count, 1)
         XCTAssertEqual(Set(found[0].paths.map(\.lastPathComponent)), ["28.0.3", "30.0.2"])
         XCTAssertEqual(found[0].facts["kept"], "36.0.0, 35.0.0 and 34.0.0")
@@ -87,7 +87,7 @@ final class DevSweepCoreTests: XCTestCase {
     }
 
     func testBundledRulesParse() {
-        let (rules, errors) = RuleLoader.loadAll()
+        let (rules, errors) = RuleLoader.loadAll(platform: .macOS)
         XCTAssertEqual(errors, [])
         XCTAssertGreaterThan(rules.count, 20)
         XCTAssertEqual(Set(rules.map(\.id)).count, rules.count, "rule ids must be unique")

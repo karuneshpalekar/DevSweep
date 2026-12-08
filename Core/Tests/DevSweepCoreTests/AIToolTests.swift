@@ -34,7 +34,7 @@ final class AIToolTests: XCTestCase {
         try write(home, "\(m)/manifests/registry.ollama.ai/someone/coder/7b", manifest(["sha256:cfg3", "sha256:w3"]))
         for b in ["cfg1", "cfg2", "cfg3", "shared", "w1", "w2", "w3"] { try write(home, "\(m)/blobs/sha256-\(b)", Data([1])) }
 
-        let found = Detectors.ollamaModels(rule(.ollamaModels, paths: ["~/.ollama/models"]), ScanContext(home: home))
+        let found = Detectors.ollamaModels(rule(.ollamaModels, paths: ["~/.ollama/models"]), ScanContext(home: home, platform: .macOS))
         let byKey = Dictionary(uniqueKeysWithValues: found.map { ($0.key, $0) })
         XCTAssertEqual(Set(byKey.keys), ["llama3:8b", "llama3:latest", "someone/coder:7b"], "library models drop the registry and namespace")
         let llama = try XCTUnwrap(byKey["llama3:8b"])
@@ -50,7 +50,7 @@ final class AIToolTests: XCTestCase {
         try write(home, ".lmstudio/models/lmstudio-community/Qwen2.5-7B-GGUF/model.gguf", Data([1]))
         try write(home, ".lmstudio/models/bartowski/Llama-3-8B-GGUF/model.gguf", Data([1]))
         try write(home, ".cache/lm-studio/models/lmstudio-community/Qwen2.5-7B-GGUF/model.gguf", Data([1]))
-        let found = Detectors.lmStudioModels(rule(.lmStudioModels, paths: ["~/.lmstudio/models", "~/.cache/lm-studio/models"]), ScanContext(home: home))
+        let found = Detectors.lmStudioModels(rule(.lmStudioModels, paths: ["~/.lmstudio/models", "~/.cache/lm-studio/models"]), ScanContext(home: home, platform: .macOS))
         XCTAssertEqual(Set(found.map(\.key)), ["lmstudio-community/Qwen2.5-7B-GGUF", "bartowski/Llama-3-8B-GGUF"],
                        "the same model in the old location isn't listed twice")
         XCTAssertTrue(found.contains { $0.title == "LM Studio · Llama-3-8B-GGUF" })
@@ -64,15 +64,15 @@ final class AIToolTests: XCTestCase {
         spec.requireApps = ["Zap-not-installed-\(UUID().uuidString).app"]
         let r = Rule(id: "zap", title: "Zap caches", category: .ideVersions, risk: .rebuilds, detector: spec,
                      explain: Explanation(what: "", why: "", ifDeleted: ""), actions: [CleanAction(kind: .delete)])
-        XCTAssertTrue(Detectors.paths(r, ScanContext(home: home)).isEmpty, "an uninstalled app's folders are left to the leftovers check")
+        XCTAssertTrue(Detectors.paths(r, ScanContext(home: home, platform: .macOS)).isEmpty, "an uninstalled app's folders are left to the leftovers check")
         try FileManager.default.createDirectory(at: home.appendingPathComponent("Applications/Zap.app"), withIntermediateDirectories: true)
         var installed = r
         installed.detector.requireApps = ["Zap.app"]
-        XCTAssertEqual(Detectors.paths(installed, ScanContext(home: home)).count, 1, "found in ~/Applications")
+        XCTAssertEqual(Detectors.paths(installed, ScanContext(home: home, platform: .macOS)).count, 1, "found in ~/Applications")
     }
 
     func testNewRulesLoad() {
-        let (rules, errors) = RuleLoader.loadAll()
+        let (rules, errors) = RuleLoader.loadAll(platform: .macOS)
         XCTAssertTrue(errors.isEmpty, "\(errors)")
         let ids = Set(rules.map(\.id))
         for id in ["cursor-caches", "windsurf-caches", "antigravity-caches", "kiro-caches", "trae-caches", "void-caches",

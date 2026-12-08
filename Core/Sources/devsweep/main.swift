@@ -113,6 +113,8 @@ switch args.first {
 case "scan":
     await scan(json: args.contains("--json"), full: args.contains("--json-full"),
                explain: args.contains("--explain"), report: args.contains("--report"))
+case "runtimes" where Platform.current == .windows:
+    print("Tool versions aren't available on Windows yet.")
 case "runtimes":
     let result = await RuntimeScanner().scan()
     if args.contains("--json") {

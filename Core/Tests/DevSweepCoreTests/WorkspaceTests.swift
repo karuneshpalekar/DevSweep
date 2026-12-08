@@ -49,7 +49,7 @@ final class WorkspaceTests: XCTestCase {
 
     func testDeletedProjectsAreOneItemWithTickedParts() throws {
         try setUpProjects()
-        let found = Detectors.workspaceStorage(rule(staleDays: nil), ScanContext(home: home))
+        let found = Detectors.workspaceStorage(rule(staleDays: nil), ScanContext(home: home, platform: .macOS))
         let c = try XCTUnwrap(found.first)
         XCTAssertEqual(found.count, 1)
         XCTAssertEqual(c.title, "Cursor data for deleted projects")
@@ -60,14 +60,14 @@ final class WorkspaceTests: XCTestCase {
 
     func testIdleProjectsStartUnticked() async throws {
         try setUpProjects()
-        let found = Detectors.workspaceStorage(rule(staleDays: 90), ScanContext(home: home))
+        let found = Detectors.workspaceStorage(rule(staleDays: 90), ScanContext(home: home, platform: .macOS))
         let c = try XCTUnwrap(found.first)
         XCTAssertEqual(c.paths.map(\.lastPathComponent), ["b2"], "exists, not opened for 200 days; the recent one stays out")
         XCTAssertFalse(c.partsSelected)
         XCTAssertTrue(c.checks.contains { $0.text.contains("AI chat history") })
 
         var r = rule(staleDays: 90); r.minSizeMB = 1
-        let result = await Scanner(rules: [r], context: ScanContext(home: home)).scan()
+        let result = await Scanner(rules: [r], context: ScanContext(home: home, platform: .macOS)).scan()
         let part = try XCTUnwrap(result.findings.first?.parts?.first)
         XCTAssertFalse(part.selectedByDefault)
         XCTAssertGreaterThan(part.size, 1_400_000)
@@ -79,11 +79,11 @@ final class WorkspaceTests: XCTestCase {
         var r = rule(staleDays: nil)
         r.detector.requireApps = ["Cursor-\(UUID().uuidString).app"]
         // The paths detector checks requireApps; the workspace detector is guarded by the same rule field.
-        XCTAssertTrue(Detectors.run(r, ScanContext(home: home)).isEmpty)
+        XCTAssertTrue(Detectors.run(r, ScanContext(home: home, platform: .macOS)).isEmpty)
     }
 
     func testRulesLoad() {
-        let (rules, errors) = RuleLoader.loadAll()
+        let (rules, errors) = RuleLoader.loadAll(platform: .macOS)
         XCTAssertTrue(errors.isEmpty, "\(errors)")
         let ids = Set(rules.map(\.id))
         for id in ["vscode-workspaces-missing", "vscode-workspaces-idle", "cursor-workspaces-missing", "cursor-workspaces-idle",

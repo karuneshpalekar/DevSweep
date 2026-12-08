@@ -89,6 +89,8 @@ final class RuntimeTests: XCTestCase {
     }
 }
 
+// Checks the macOS Terminal scripts with zsh, which Windows doesn't have.
+#if !os(Windows)
 final class TerminalScriptTests: XCTestCase {
     /// zsh -n parses a script without running anything.
     private func assertValidZsh(_ script: String, _ label: String, file: StaticString = #filePath, line: UInt = #line) throws {
@@ -120,3 +122,4 @@ final class TerminalScriptTests: XCTestCase {
         }
     }
 }
+#endif

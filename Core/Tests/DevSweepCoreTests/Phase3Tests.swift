@@ -56,7 +56,7 @@ final class Phase3Tests: XCTestCase {
         try file("Downloads/Thing.app/Contents/huge.bin", bytes: 3_000_000, modified: old)
         try file("Downloads/Installer.dmg", bytes: 3_000_000, modified: old)
 
-        let ctx = ScanContext(home: home)
+        let ctx = ScanContext(home: home, platform: .macOS)
         let large = Detectors.largeOldFiles(rule(.largeOldFiles) { $0.roots = ["~/Downloads"]; $0.fileMinMB = 2; $0.unusedDays = 120 }, ctx)
         XCTAssertEqual(Set(large.map { $0.paths[0].lastPathComponent }), ["old-video.mov", "Installer.dmg"],
                        "skips recent files, small files and anything inside app bundles")
@@ -83,7 +83,7 @@ final class Phase3Tests: XCTestCase {
         try backup("b-only", device: "Old iPad", udid: "BBB", daysAgo: 400)
         try backup("c-recent", device: "Work iPhone", udid: "CCC", daysAgo: 10)
 
-        let found = Detectors.iosBackups(rule(.iosBackups) { $0.unusedDays = 90 }, ScanContext(home: home))
+        let found = Detectors.iosBackups(rule(.iosBackups) { $0.unusedDays = 90 }, ScanContext(home: home, platform: .macOS))
         let keys = Set(found.map(\.key))
         XCTAssertEqual(keys, ["a-old", "b-only"], "the newest recent backup of each device is kept")
         let superseded = found.first { $0.key == "a-old" }!
@@ -122,7 +122,7 @@ final class Phase3Tests: XCTestCase {
         spec.browser = "Chrome"; spec.cacheRoot = "~/Library/Caches/Google/Chrome"; spec.profileRoot = "~/Library/Application Support/Google/Chrome"
         let r = Rule(id: "chrome-cache", title: "Chrome cache", category: .browsers, risk: .rebuilds, detector: spec,
                      explain: Explanation(what: "", why: "", ifDeleted: ""), actions: [CleanAction(kind: .delete)])
-        let found = Detectors.browserProfileCaches(r, ScanContext(home: home))
+        let found = Detectors.browserProfileCaches(r, ScanContext(home: home, platform: .macOS))
         XCTAssertEqual(found.count, 1, "one item for the browser")
         let c = try XCTUnwrap(found.first)
         XCTAssertEqual(c.title, "Chrome cache")
@@ -140,7 +140,7 @@ final class Phase3Tests: XCTestCase {
         try Data(repeating: 1, count: 3_000_000).write(to: caches.appendingPathComponent("Profile 3/Cache/data"))
         try Data(repeating: 1, count: 1_000_000).write(to: caches.appendingPathComponent("Default/Cache/data"))
         var rr = r; rr.minSizeMB = 1
-        let result = await Scanner(rules: [rr], context: ScanContext(home: home)).scan()
+        let result = await Scanner(rules: [rr], context: ScanContext(home: home, platform: .macOS)).scan()
         let f = try XCTUnwrap(result.findings.first)
         let fp = try XCTUnwrap(f.parts)
         XCTAssertEqual(fp.first?.title, "Work", "parts are sorted biggest first")
@@ -175,14 +175,14 @@ final class Phase3Tests: XCTestCase {
         let data = try JSONSerialization.data(withJSONObject: state)
         try data.write(to: home.appendingPathComponent("\(base)/Local State"))
 
-        let found = Detectors.chromeProfiles(rule(.chromeProfiles) { $0.unusedDays = 180 }, ScanContext(home: home))
+        let found = Detectors.chromeProfiles(rule(.chromeProfiles) { $0.unusedDays = 180 }, ScanContext(home: home, platform: .macOS))
         XCTAssertEqual(Set(found.map(\.key)), ["Profile 3", "Profile 7"])
         XCTAssertTrue(found.first { $0.key == "Profile 3" }!.checks.contains { $0.text.contains("me@old.example") })
         XCTAssertTrue(found.first { $0.key == "Profile 7" }!.checks.contains { $0.status == .warning }, "unsynced profile warns")
     }
 
     func testPhase3RulesLoad() {
-        let ids = Set(RuleLoader.loadAll().rules.map(\.id))
+        let ids = Set(RuleLoader.loadAll(platform: .macOS).rules.map(\.id))
         for id in ["docker-build-cache", "docker-images", "docker-containers", "docker-volumes", "old-installers",
                    "large-old-files", "ios-backups", "time-machine-snapshots", "chrome-profiles"] {
             XCTAssertTrue(ids.contains(id), id)
@@ -212,7 +212,7 @@ final class BlockerTests: XCTestCase {
     }
 
     func testVSCodeRuleOnlyWaitsForTheApp() {
-        let rule = RuleLoader.loadAll().rules.first { $0.id == "vscode-caches" }
+        let rule = RuleLoader.loadAll(platform: .macOS).rules.first { $0.id == "vscode-caches" }
         XCTAssertEqual(rule?.blockers, ["Visual Studio Code"])
     }
 }
