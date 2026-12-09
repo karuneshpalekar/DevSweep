@@ -10,6 +10,8 @@ brew install --cask karuneshpalekar/tap/devsweep
 
 Or download the `.dmg` from [Releases](https://github.com/karuneshpalekar/DevSweep/releases/latest). macOS 14 or later, free and open source (MIT).
 
+**On Windows** (10 or later, 64-bit), download `DevSweep-<version>-windows-x64-setup.exe` from the same [release](https://github.com/karuneshpalekar/DevSweep/releases/latest). See the [Windows guide](docs/windows/README.md).
+
 <p align="center">
   <img alt="DevSweep walkthrough: scan, explain, review, projects, health" src="docs/demo.gif" width="90%">
 </p>

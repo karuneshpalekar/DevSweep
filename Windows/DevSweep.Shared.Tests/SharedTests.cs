@@ -101,4 +101,18 @@ public class UpdateTests
         Assert.Equal("v1.0.0", r.Version);
         Assert.Equal("https://x/win.exe", r.WindowsDownload);
     }
+
+    [Fact]
+    public void PrefersTheInstallerOverTheZips()
+    {
+        var json = """
+        {"tag_name":"v0.10.0","html_url":"https://github.com/karuneshpalekar/DevSweep/releases/tag/v0.10.0",
+         "assets":[{"name":"devsweep-0.10.0-windows-x64.zip","browser_download_url":"https://x/cli.zip"},
+                   {"name":"devsweep-0.10.0-windows-x64.zip.sha256","browser_download_url":"https://x/cli.sha"},
+                   {"name":"DevSweep-0.10.0-windows-x64.zip","browser_download_url":"https://x/app.zip"},
+                   {"name":"DevSweep-0.10.0-windows-x64-setup.exe","browser_download_url":"https://x/setup.exe"},
+                   {"name":"DevSweep-0.10.0.dmg","browser_download_url":"https://x/mac.dmg"}]}
+        """;
+        Assert.Equal("https://x/setup.exe", Updates.ParseRelease(json)!.WindowsDownload);
+    }
 }
