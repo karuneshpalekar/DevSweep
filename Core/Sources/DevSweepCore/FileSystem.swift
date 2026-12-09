@@ -12,18 +12,26 @@ enum FS {
         return URL(fileURLWithPath: path)
     }
 
-    /// Minimal glob: `*`, `?` and `[...]` inside any path component.
-    static func glob(_ pattern: String, home: URL) -> [URL] {
+    /// Minimal glob: `*`, `?` and `[...]` inside any path component. On
+    /// Windows, names match whatever their case, as the file system does.
+    static func glob(_ pattern: String, home: URL, ignoreCase: Bool = Platform.current.ignoresCase) -> [URL] {
         let url = expand(pattern, home: home)
-        let parts = url.pathComponents
+        var parts = Array(url.pathComponents.dropFirst())
         var current: [URL] = [URL(fileURLWithPath: "/")]
-        for part in parts.dropFirst() {
+        #if os(Windows)
+        // "C:" comes first on Windows; start from that drive's root.
+        if let drive = parts.first, drive.hasSuffix(":") {
+            current = [URL(fileURLWithPath: drive + "\\")]
+            parts.removeFirst()
+        }
+        #endif
+        for part in parts {
             let isPattern = part.contains("*") || part.contains("?") || part.contains("[")
             var next: [URL] = []
             for base in current {
                 if isPattern {
                     let children = (try? fm.contentsOfDirectory(atPath: base.path)) ?? []
-                    for child in children.sorted() where fnmatch(part, child, 0) == 0 {
+                    for child in children.sorted() where Wildcard.matches(part, child, ignoreCase: ignoreCase) {
                         next.append(base.appendingPathComponent(child))
                     }
                 } else {
@@ -40,6 +48,12 @@ enum FS {
     /// True for files, folders and symlinks (even dangling ones).
     static func exists(_ url: URL) -> Bool {
         (try? url.resourceValues(forKeys: [.isSymbolicLinkKey])) != nil || fm.fileExists(atPath: url.path)
+    }
+
+    /// A file (not a folder) at `path`.
+    static func fileExists(_ path: String) -> Bool {
+        var isDir: ObjCBool = false
+        return fm.fileExists(atPath: path, isDirectory: &isDir) && !isDir.boolValue
     }
 
     static func isDirectory(_ url: URL) -> Bool {
@@ -59,21 +73,27 @@ enum FS {
     /// far with `complete` false: a cache with hundreds of thousands of files can
     /// take minutes on a slow disk, and a partial size beats no answer.
     static func measure(_ url: URL, until deadline: Date?) -> (bytes: Int64, files: Int, complete: Bool) {
-        let keys: Set<URLResourceKey> = [.totalFileAllocatedSizeKey, .fileAllocatedSizeKey, .isSymbolicLinkKey, .isDirectoryKey]
+        let keys: Set<URLResourceKey> = [.totalFileAllocatedSizeKey, .fileAllocatedSizeKey, .fileSizeKey, .isSymbolicLinkKey, .isDirectoryKey]
         guard let values = try? url.resourceValues(forKeys: keys) else { return (0, 0, true) }
         if values.isSymbolicLink == true { return (0, 0, true) }
         if values.isDirectory != true {
-            return (Int64(values.totalFileAllocatedSize ?? values.fileAllocatedSize ?? 0), 1, true)
+            return (bytes(values), 1, true)
         }
         var total: Int64 = 0, files = 0
         guard let e = fm.enumerator(at: url, includingPropertiesForKeys: Array(keys), options: [], errorHandler: { _, _ in true }) else { return (0, 0, true) }
         for case let child as URL in e {
             guard let v = try? child.resourceValues(forKeys: keys), v.isSymbolicLink != true else { continue }
-            total += Int64(v.totalFileAllocatedSize ?? v.fileAllocatedSize ?? 0)
+            total += bytes(v)
             files += 1
             if files % 2000 == 0, let deadline, Date() >= deadline { return (total, files, false) }
         }
         return (total, files, true)
+    }
+
+    /// Space a file takes on disk. Foundation on Windows doesn't report
+    /// allocated size, so the file's length stands in there.
+    static func bytes(_ v: URLResourceValues) -> Int64 {
+        Int64(v.totalFileAllocatedSize ?? v.fileAllocatedSize ?? v.fileSize ?? 0)
     }
 
     /// Each folder's own size, measured side by side.
@@ -104,9 +124,12 @@ enum FS {
     static func uniqueDirectories(_ paths: [String], home: URL) -> [URL] {
         var seen: [NSObject] = []
         var out: [URL] = []
+        var seenPaths = Set<String>()
         for p in paths {
             let url = expand(p, home: home)
             guard isDirectory(url) else { continue }
+            // Windows has no file identity here; its disks ignore case, so compare that way.
+            if Platform.current == .windows, !seenPaths.insert(Safety.comparable(url.standardizedFileURL.path, .windows)).inserted { continue }
             if let id = (try? url.resourceValues(forKeys: [.fileResourceIdentifierKey]))?.fileResourceIdentifier as? NSObject {
                 if seen.contains(where: { $0.isEqual(id) }) { continue }
                 seen.append(id)
@@ -141,6 +164,18 @@ enum FS {
         return newest
     }
 
+    /// The path as the operating system writes it: on Windows "C:\\Users\\me"
+    /// rather than Foundation's "/C:/Users/me"; elsewhere just the path.
+    static func nativePath(_ url: URL) -> String {
+        #if os(Windows)
+        var p = url.standardizedFileURL.path
+        if p.hasPrefix("/"), p.count >= 3, Array(p)[2] == ":" { p.removeFirst() }
+        return p.replacingOccurrences(of: "/", with: "\\")
+        #else
+        return url.path
+        #endif
+    }
+
     /// Whether `path` is `folder` or inside it.
     static func isInside(_ path: String, _ folder: String) -> Bool {
         path == folder || path.hasPrefix(folder.hasSuffix("/") ? folder : folder + "/")
@@ -151,6 +186,66 @@ enum FS {
         if path == h { return "~" }
         if path.hasPrefix(h + "/") { return "~" + path.dropFirst(h.count) }
         return path
+    }
+}
+
+/// Shell-style wildcards for one path component, as fnmatch with no flags:
+/// `*` any run of characters, `?` one character, `[abc]`, `[a-z]` and `[!a]`
+/// (or `[^a]`) one character from (or not from) a set. A `[` with no closing
+/// `]` matches itself. Written out because Windows has no fnmatch.
+enum Wildcard {
+    static func matches(_ pattern: String, _ name: String, ignoreCase: Bool = false) -> Bool {
+        let p = Array(ignoreCase ? pattern.lowercased() : pattern)
+        let n = Array(ignoreCase ? name.lowercased() : name)
+        var pi = 0, ni = 0
+        var starP = -1, starN = 0
+        while ni < n.count {
+            if pi < p.count {
+                switch p[pi] {
+                case "*":
+                    starP = pi; starN = ni; pi += 1
+                    continue
+                case "?":
+                    pi += 1; ni += 1
+                    continue
+                case "[":
+                    if let (hit, next) = matchSet(p, pi, n[ni]) {
+                        if hit { pi = next; ni += 1; continue }
+                    } else if n[ni] == "[" {
+                        pi += 1; ni += 1; continue
+                    }
+                default:
+                    if p[pi] == n[ni] { pi += 1; ni += 1; continue }
+                }
+            }
+            // Mismatch: let the last * take one more character, if there was one.
+            guard starP >= 0 else { return false }
+            starN += 1; ni = starN; pi = starP + 1
+        }
+        while pi < p.count && p[pi] == "*" { pi += 1 }
+        return pi == p.count
+    }
+
+    /// Matches `c` against the set starting at `p[start] == "["`. Returns
+    /// whether it matched and the index after `]`, or nil if the set never closes.
+    private static func matchSet(_ p: [Character], _ start: Int, _ c: Character) -> (Bool, Int)? {
+        var i = start + 1
+        var negate = false
+        if i < p.count && (p[i] == "!" || p[i] == "^") { negate = true; i += 1 }
+        var hit = false
+        var first = true
+        while i < p.count {
+            if p[i] == "]" && !first { return (hit != negate, i + 1) }
+            first = false
+            if i + 2 < p.count && p[i + 1] == "-" && p[i + 2] != "]" {
+                if p[i] <= c && c <= p[i + 2] { hit = true }
+                i += 3
+            } else {
+                if p[i] == c { hit = true }
+                i += 1
+            }
+        }
+        return nil
     }
 }
 

@@ -19,7 +19,7 @@ extension Detectors {
 
         var out: [Candidate] = []
         for parentPattern in spec.parents ?? [] {
-            for root in FS.glob(parentPattern, home: ctx.home) where FS.isDirectory(root) {
+            for root in FS.glob(parentPattern, home: ctx.home, ignoreCase: ctx.platform.ignoresCase) where FS.isDirectory(root) {
                 let builds = FS.children(root).filter { url in
                     let name = url.lastPathComponent
                     return regex.firstMatch(in: name, range: NSRange(name.startIndex..., in: name)) != nil
@@ -107,7 +107,7 @@ extension Detectors {
                 if kv[0] == "image.sysdir.1" { image = kv[1] }
             }
             let days = Int(Date().timeIntervalSince(last) / 86_400)
-            let ago = RelativeDateTimeFormatter().localizedString(for: last, relativeTo: Date())
+            let ago = Fmt.relative(last)
             var checks: [Check] = [.passed("Not started for \(days) days (newest file in it is from \(ago))"),
                                    .passed("It isn't running")]
             if !image.isEmpty {

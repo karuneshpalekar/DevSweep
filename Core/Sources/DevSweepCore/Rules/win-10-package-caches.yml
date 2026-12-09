@@ -1,0 +1,509 @@
+# Windows: package-manager and language caches. Paths are written from the
+# home folder: ~/AppData/Local is %LOCALAPPDATA% and ~/AppData/Roaming is
+# %APPDATA% unless someone moved them. Only download and build caches;
+# installed tools, environments and settings are never listed.
+rules:
+  # MARK: JavaScript
+
+  - id: win-npm-cache
+    title: npm cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/npm-cache/_cacache"]
+    actions:
+      - kind: command
+        label: Delete
+        command: ["npm", "cache", "clean", "--force"]
+        detail: "Runs npm cache clean --force."
+      - kind: delete
+    explain:
+      what: "Every package npm has downloaded, kept so the next install can skip the download."
+      why: "{{size}} of downloaded packages."
+      ifDeleted: "The next npm install in each project downloads its packages again, so it's slower once."
+      wontLose: "Your projects, their node_modules folders, or global npm tools."
+
+  - id: win-npx-cache
+    title: npx tool cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/npm-cache/_npx"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Tools you've run once with npx, like create-next-app, kept for the next run."
+      why: "{{size}} of one-off tools."
+      ifDeleted: "The next time you run one of these tools with npx, it downloads again."
+      wontLose: "Globally installed npm packages or your projects."
+
+  - id: win-yarn-cache
+    title: Yarn cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/Yarn/Cache", "~/AppData/Local/Yarn/Berry/cache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Packages Yarn has downloaded, shared across your projects."
+      why: "{{size}} of downloaded packages."
+      ifDeleted: "The next yarn install downloads packages again."
+      wontLose: "Your projects or their node_modules folders."
+
+  - id: win-pnpm-store
+    title: pnpm store
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 200
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/pnpm/store"]
+    actions:
+      - kind: command
+        label: Prune
+        command: ["pnpm", "store", "prune"]
+        detail: "Runs pnpm store prune, which removes only packages no project uses."
+      - kind: delete
+    explain:
+      what: "Every package pnpm has downloaded. Projects link to it instead of keeping their own copy."
+      why: "{{size}} of packages, including old versions no project uses any more."
+      ifDeleted: "Prune removes only unused packages, so nothing changes in your projects. Deleting the whole store means the next pnpm install downloads everything again."
+      better: "Prune first. It's what pnpm recommends and usually frees most of the space."
+
+  - id: win-bun-cache
+    title: Bun package cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ["~/.bun/install/cache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Packages Bun has downloaded, shared across your projects."
+      why: "{{size}} of downloaded packages."
+      ifDeleted: "The next bun install downloads packages again."
+      wontLose: "Bun itself, global tools or your projects."
+
+  - id: win-corepack-cache
+    title: Corepack cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/node/corepack"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Copies of pnpm and Yarn that Corepack downloaded for projects that pin a version."
+      why: "{{size}} of package manager versions."
+      ifDeleted: "The next time a project runs pnpm or yarn, Corepack downloads that version again."
+      wontLose: "Node.js or your projects."
+
+  - id: win-deno-cache
+    title: Deno cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/deno"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Modules Deno has downloaded and compiled."
+      why: "{{size}} of downloaded modules."
+      ifDeleted: "Scripts download and compile their modules again the next time they run."
+      wontLose: "Deno itself or tools you installed with deno install."
+
+  - id: win-dev-tool-caches
+    title: Developer tool caches
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/node-gyp/Cache", "~/AppData/Local/electron/Cache", "~/AppData/Local/electron-builder/Cache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Downloads kept by node-gyp (Node.js headers), Electron and electron-builder."
+      why: "{{size}} of caches."
+      ifDeleted: "Each tool downloads what it needs again the next time it runs."
+
+  - id: win-playwright-browsers
+    title: Playwright test browsers
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/ms-playwright"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Chromium, Firefox and WebKit builds Playwright downloaded for automated tests."
+      why: "{{size}} of test browsers."
+      ifDeleted: "Tests that use Playwright fail until you run npx playwright install again."
+      undo: "Run npx playwright install in a project that uses Playwright."
+
+  - id: win-puppeteer-browsers
+    title: Puppeteer browsers
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    blockers: [".cache\\puppeteer"]
+    detector:
+      kind: paths
+      paths: ["~/.cache/puppeteer"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Chrome builds Puppeteer downloaded for scripts, tests and AI tools that drive a browser."
+      why: "{{size}} of browsers, often one per Puppeteer version you've installed."
+      ifDeleted: "Scripts that use Puppeteer fail until you run npx puppeteer browsers install chrome."
+      undo: "Run npx puppeteer browsers install chrome."
+
+  # MARK: Python
+
+  - id: win-pip-cache
+    title: pip cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/pip/Cache"]
+    actions:
+      - kind: command
+        label: Delete
+        command: ["pip", "cache", "purge"]
+        detail: "Runs pip cache purge."
+      - kind: delete
+    explain:
+      what: "Python packages pip has downloaded or built, kept to speed up future installs."
+      why: "{{size}} of downloaded and built packages."
+      ifDeleted: "The next pip install downloads packages again."
+      wontLose: "Packages already installed in your Python environments."
+
+  - id: win-uv-cache
+    title: uv cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/uv/cache"]
+    actions:
+      - kind: command
+        label: Delete
+        command: ["uv", "cache", "clean"]
+        detail: "Runs uv cache clean."
+      - kind: delete
+    explain:
+      what: "Python packages uv has downloaded and built, shared across your projects."
+      why: "{{size}} of packages."
+      ifDeleted: "The next uv sync or uv pip install downloads them again. Environments that already exist keep working."
+      wontLose: "Python versions or tools you installed with uv. Those are in other folders."
+
+  - id: win-poetry-cache
+    title: Poetry cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/pypoetry/Cache/cache", "~/AppData/Local/pypoetry/Cache/artifacts"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Packages Poetry has downloaded, kept to speed up installs."
+      why: "{{size}} of downloads."
+      ifDeleted: "The next poetry install downloads packages again."
+      wontLose: "Your projects' virtual environments. Poetry keeps them next to the cache, but DevSweep leaves them alone."
+
+  - id: win-conda-package-cache
+    title: Conda package cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 200
+    detector:
+      kind: paths
+      paths: ["~/miniconda3/pkgs", "~/anaconda3/pkgs", "~/miniforge3/pkgs", "~/mambaforge/pkgs", "~/.conda/pkgs",
+              "~/AppData/Local/Continuum/*/pkgs"]
+    actions:
+      - kind: command
+        label: Clean up
+        command: ["conda", "clean", "--all", "--yes"]
+        detail: "Runs conda clean --all --yes."
+      - kind: delete
+    explain:
+      what: "Packages conda or mamba downloaded and unpacked to build your environments."
+      why: "{{size}} of packages."
+      ifDeleted: "Creating or updating an environment downloads what it needs again. Your existing environments keep working."
+      wontLose: "Your environments. DevSweep never touches the envs folder."
+
+  - id: win-pre-commit-cache
+    title: pre-commit hook environments
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ["~/.cache/pre-commit"]
+    actions:
+      - kind: delete
+    explain:
+      what: "The tools your repositories' pre-commit hooks run, installed once per hook version."
+      why: "{{size}}, often for hook versions no repository uses any more."
+      ifDeleted: "The next commit in each repository installs its hooks again, which takes a minute."
+      wontLose: "Your hook settings. They live in each repository's .pre-commit-config.yaml."
+
+  # MARK: JVM, .NET, Go, Rust and others
+
+  - id: win-gradle-caches
+    title: Gradle dependency cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 500
+    blockers: ["GradleDaemon"]
+    detector:
+      kind: paths
+      paths: ["~/.gradle/caches"]
+    actions:
+      - kind: delete
+      - kind: trash
+    explain:
+      what: "Every library and plugin Gradle has downloaded for Android and Kotlin builds."
+      why: "{{size}} of downloaded libraries."
+      ifDeleted: "The next build of each Gradle project downloads everything again, which can take several minutes."
+      before: "Stop running Gradle builds."
+
+  - id: win-gradle-wrappers
+    title: Old Gradle versions
+    platforms: [windows]
+    category: android
+    risk: oldVersion
+    minSizeMB: 50
+    detector:
+      kind: versionedSiblings
+      parents: ["~/.gradle/wrapper/dists"]
+      pattern: "^gradle-(?<version>[0-9][0-9.]*(-rc-?[0-9]+)?)-(bin|all)$"
+      keep: 2
+    actions:
+      - kind: trash
+      - kind: delete
+    explain:
+      what: "Copies of Gradle downloaded by projects' gradle wrappers."
+      why: "{{size}} for Gradle {{versions}}. {{kept}} stay."
+      ifDeleted: "A project still on one of these versions downloads it again on its next build."
+
+  - id: win-nuget-packages
+    title: NuGet packages
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 200
+    blockers: ["MSBuild", "VBCSCompiler", "devenv"]
+    detector:
+      kind: paths
+      paths: ["~/.nuget/packages", "~/AppData/Local/NuGet/v3-cache", "~/AppData/Local/NuGet/plugins-cache", "~/AppData/Local/Temp/NuGetScratch"]
+    actions:
+      - kind: command
+        label: Delete
+        command: ["dotnet", "nuget", "locals", "all", "--clear"]
+        detail: "Runs dotnet nuget locals all --clear."
+      - kind: delete
+    explain:
+      what: ".NET packages NuGet downloaded. Every project restores from here."
+      why: "{{size}} of packages."
+      ifDeleted: "The next restore or build downloads every package again, which needs the internet."
+      wontLose: "The .NET SDK, Visual Studio, global tools or your projects."
+      before: "Close Visual Studio and stop running .NET builds."
+
+  - id: win-go-build-cache
+    title: Go build cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/go-build"]
+    actions:
+      - kind: command
+        label: Delete
+        command: ["go", "clean", "-cache"]
+        detail: "Runs go clean -cache."
+      - kind: delete
+    explain:
+      what: "Compiled Go packages, kept so builds only recompile what changed."
+      why: "{{size}} of compiled output."
+      ifDeleted: "The next go build compiles everything from scratch once."
+
+  - id: win-cargo-cache
+    title: Cargo download cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ["~/.cargo/registry/cache", "~/.cargo/registry/src", "~/.cargo/git/checkouts"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Rust crates Cargo has downloaded and unpacked."
+      why: "{{size}} of downloaded crates."
+      ifDeleted: "The next cargo build downloads the crates it needs again."
+      wontLose: "Installed Rust toolchains or tools from cargo install."
+
+  - id: win-composer-cache
+    title: Composer cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/Composer"]
+    actions:
+      - kind: command
+        label: Delete
+        command: ["composer", "clear-cache"]
+        detail: "Runs composer clear-cache."
+      - kind: delete
+    explain:
+      what: "PHP packages Composer has downloaded."
+      why: "{{size}} of downloads."
+      ifDeleted: "The next composer install downloads packages again."
+      wontLose: "Your projects' vendor folders or global Composer tools, which live in AppData/Roaming."
+
+  - id: win-dart-pub-cache
+    title: Dart and Flutter package cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/Pub/Cache/hosted", "~/AppData/Local/Pub/Cache/git"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Packages dart pub and flutter pub downloaded for your projects."
+      why: "{{size}} of downloads."
+      ifDeleted: "Run flutter pub get or dart pub get in a project before building it again."
+      wontLose: "Tools you activated with dart pub global activate. They're in other folders of the Pub cache."
+
+  - id: win-zig-cache
+    title: Zig cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/zig"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Packages Zig downloaded and code it compiled, shared across projects."
+      why: "{{size}} of build output and downloads."
+      ifDeleted: "The next zig build compiles and downloads what it needs again."
+
+  - id: win-bazelisk-cache
+    title: Bazel downloads
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ["~/AppData/Local/bazelisk"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Bazel versions Bazelisk downloaded."
+      why: "{{size}} of Bazel versions."
+      ifDeleted: "The next bazel command downloads the version a project asks for."
+
+  - id: win-terraform-plugin-cache
+    title: Terraform provider cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ["~/AppData/Roaming/terraform.d/plugin-cache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Terraform providers kept so every project doesn't download its own copy."
+      why: "{{size}} of providers."
+      ifDeleted: "The next terraform init downloads the providers it needs."
+      wontLose: "Your state, your credentials or your Terraform settings."
+
+  - id: win-kube-cache
+    title: Kubernetes client cache
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ["~/.kube/cache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "What kubectl learned about your clusters' APIs, saved to speed it up."
+      why: "{{size}} of cached API descriptions."
+      ifDeleted: "The next kubectl command is a little slower once."
+      wontLose: "Your kubeconfig, clusters or credentials."
+
+  - id: win-scoop-cache
+    title: Scoop downloads
+    platforms: [windows]
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ["~/scoop/cache"]
+    actions:
+      - kind: command
+        label: Delete
+        command: ["scoop", "cache", "rm", "*"]
+        detail: "Runs scoop cache rm *."
+      - kind: delete
+    explain:
+      what: "Installers Scoop downloaded for the apps it installed."
+      why: "{{size}} of installers."
+      ifDeleted: "Nothing changes for installed apps. Reinstalling one downloads it again."
+      wontLose: "Apps you installed with Scoop or their settings."

@@ -11,7 +11,7 @@ public final class ExcludedFolders: @unchecked Sendable {
 
     public init(home: URL = FileManager.default.homeDirectoryForCurrentUser, url: URL? = nil) {
         self.home = home
-        self.url = url ?? home.appendingPathComponent("Library/Application Support/DevSweep/excluded-folders.json")
+        self.url = url ?? home.appendingPathComponent(AppDirs.support).appendingPathComponent("excluded-folders.json")
         if let data = try? Data(contentsOf: self.url), let list = try? JSONDecoder().decode([String].self, from: data) {
             folders = list
         }

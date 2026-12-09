@@ -45,7 +45,7 @@ extension Detectors {
                 .map { blobsDir.appendingPathComponent($0.replacingOccurrences(of: ":", with: "-")) }
                 .filter { fm.fileExists(atPath: $0.path) }
             let shared = Set(m.digests).count - blobs.count
-            let ago = m.date.map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: Date()) } ?? "a while ago"
+            let ago = m.date.map { Fmt.relative($0) } ?? "a while ago"
             var checks: [Check] = [.passed("Only this model's files")]
             if shared > 0 { checks.append(.passed("\(shared) file\(shared == 1 ? "" : "s") another model also uses \(shared == 1 ? "is" : "are") kept")) }
             return Candidate(
@@ -70,7 +70,7 @@ extension Detectors {
                     let slug = publisher.lastPathComponent + "/" + model.lastPathComponent
                     guard seen.insert(slug).inserted else { continue }
                     let date = FS.modificationDate(model)
-                    let ago = date.map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: Date()) } ?? "a while ago"
+                    let ago = date.map { Fmt.relative($0) } ?? "a while ago"
                     out.append(Candidate(
                         key: slug, paths: [model],
                         title: "LM Studio · \(model.lastPathComponent)",

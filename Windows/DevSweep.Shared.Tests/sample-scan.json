@@ -1,0 +1,177 @@
+{
+  "blockedFolders" : [
+
+  ],
+  "diskFree" : 58386272256,
+  "diskTotal" : 270553174016,
+  "findings" : [
+    {
+      "actions" : [
+        {
+          "command" : [
+            "uv",
+            "cache",
+            "clean"
+          ],
+          "detail" : "Runs uv cache clean.",
+          "kind" : "command",
+          "label" : "Delete"
+        },
+        {
+          "kind" : "delete"
+        }
+      ],
+      "blockers" : [
+
+      ],
+      "blockingApps" : [
+
+      ],
+      "category" : "packageCaches",
+      "checks" : [
+
+      ],
+      "explanation" : {
+        "ifDeleted" : "The next uv sync or uv pip install downloads them again. Environments that already exist keep working.",
+        "what" : "Python packages uv has downloaded and built, shared across your projects.",
+        "why" : "960 MB of packages.",
+        "wontLose" : "Python versions or tools you installed with uv. Those are in a different folder."
+      },
+      "id" : "uv-cache:all",
+      "paths" : [
+        "/root/.cache/uv"
+      ],
+      "risk" : "rebuilds",
+      "ruleID" : "uv-cache",
+      "size" : 960036864,
+      "subtitle" : "~/.cache/uv",
+      "title" : "uv cache"
+    },
+    {
+      "actions" : [
+        {
+          "kind" : "delete"
+        }
+      ],
+      "blockers" : [
+
+      ],
+      "blockingApps" : [
+
+      ],
+      "category" : "packageCaches",
+      "checks" : [
+
+      ],
+      "explanation" : {
+        "ifDeleted" : "The next poetry install downloads packages again.",
+        "what" : "Packages Poetry has downloaded, kept to speed up installs.",
+        "why" : "480 MB of downloads.",
+        "wontLose" : "Your projects' virtual environments. Poetry keeps them in the same Caches folder, but DevSweep leaves them alone."
+      },
+      "id" : "poetry-cache:all",
+      "paths" : [
+        "/root/Library/Caches/pypoetry/cache"
+      ],
+      "risk" : "rebuilds",
+      "ruleID" : "poetry-cache",
+      "size" : 480018432,
+      "subtitle" : "~/Library/Caches/pypoetry/cache",
+      "title" : "Poetry cache"
+    },
+    {
+      "actions" : [
+        {
+          "kind" : "trash"
+        },
+        {
+          "kind" : "delete"
+        }
+      ],
+      "blockers" : [
+
+      ],
+      "blockingApps" : [
+
+      ],
+      "category" : "toolchains",
+      "checks" : [
+        {
+          "status" : "passed",
+          "text" : "claude uses 1.2.0, which stays"
+        },
+        {
+          "status" : "passed",
+          "text" : "1.1.0 also stays as a spare"
+        }
+      ],
+      "explanation" : {
+        "ifDeleted" : "Nothing changes. The claude command keeps using 1.2.0.",
+        "undo" : "Restore from History while they're still in the Trash.",
+        "what" : "Earlier builds of Claude Code. It downloads each update next to the old ones and switches to it.",
+        "why" : "560 MB for versions 1.0.0. 1.2.0 and 1.1.0 stay.",
+        "wontLose" : "Your settings, sessions, memory or logins in ~/.claude."
+      },
+      "id" : "claude-code-old-versions:/root/.local/share/claude/versions",
+      "paths" : [
+        "/root/.local/share/claude/versions/1.0.0"
+      ],
+      "risk" : "oldVersion",
+      "ruleID" : "claude-code-old-versions",
+      "size" : 560005120,
+      "subtitle" : "Versions 1.0.0",
+      "title" : "Old Claude Code versions"
+    },
+    {
+      "actions" : [
+        {
+          "kind" : "trash"
+        }
+      ],
+      "blockers" : [
+        "qemu-system"
+      ],
+      "blockingApps" : [
+
+      ],
+      "category" : "android",
+      "checks" : [
+        {
+          "status" : "passed",
+          "text" : "Not started for 100 days (newest file in it is from 3 months ago)"
+        },
+        {
+          "status" : "passed",
+          "text" : "It isn't running"
+        },
+        {
+          "status" : "passed",
+          "text" : "qemu-system is not running"
+        }
+      ],
+      "explanation" : {
+        "before" : "Quit the Android emulator.",
+        "ifDeleted" : "It disappears from Android Studio's Device Manager, with the apps and data inside it. You can create a new one in a minute.",
+        "undo" : "Restore from History while it's still in the Trash. It shows up again in Device Manager.",
+        "what" : "The Android emulator Old Phone API 33: its disk, installed apps, settings and saved snapshots.",
+        "why" : "1.2 GB, last used 3 months ago.",
+        "wontLose" : "Your projects or the Android system image. Other emulators keep working."
+      },
+      "id" : "android-emulators:Old_Phone",
+      "paths" : [
+        "/root/.android/avd/Old_Phone.avd"
+      ],
+      "risk" : "holdsData",
+      "ruleID" : "android-emulators",
+      "size" : 1200062464,
+      "subtitle" : "Last used 3 months ago",
+      "title" : "Android emulator Old Phone API 33"
+    }
+  ],
+  "platform" : "macOS",
+  "ruleErrors" : [
+
+  ],
+  "summary" : "Finished in under a second · 121 checks",
+  "totalSize" : 3200122880
+}

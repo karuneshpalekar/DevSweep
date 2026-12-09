@@ -145,7 +145,7 @@ public struct CleanAction: Codable, Hashable, Sendable, Identifiable {
         if let label { return label }
         switch kind {
         case .delete: return "Delete"
-        case .trash: return "Move to Trash"
+        case .trash: return Platform.current == .windows ? "Move to Recycle Bin" : "Move to Trash"
         case .command: return "Run \(command?.first ?? "command")"
         case .manual: return "Show commands"
         }
@@ -155,7 +155,7 @@ public struct CleanAction: Codable, Hashable, Sendable, Identifiable {
         if let detail { return detail }
         switch kind {
         case .delete: return "Removed right away. It rebuilds when needed."
-        case .trash: return "Restorable from History until you empty the Trash."
+        case .trash: return "Restorable from History until you empty the \(Platform.current == .windows ? "Recycle Bin" : "Trash")."
         case .command: return "Runs \(command?.joined(separator: " ") ?? "the tool's own command")."
         case .manual: return "DevSweep shows the commands; you run them."
         }
@@ -250,11 +250,7 @@ public struct DiskInfo: Sendable, Hashable {
     public var free: Int64
 
     public static func current(for url: URL = URL(fileURLWithPath: NSHomeDirectory())) -> DiskInfo? {
-        let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]
-        guard let values = try? url.resourceValues(forKeys: keys),
-              let total = values.volumeTotalCapacity,
-              let free = values.volumeAvailableCapacityForImportantUsage else { return nil }
-        return DiskInfo(total: Int64(total), free: free)
+        measure(url)
     }
 }
 

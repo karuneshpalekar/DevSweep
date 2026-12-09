@@ -30,7 +30,7 @@ final class MoreCachesTests: XCTestCase {
     }
 
     private func age(_ url: URL, _ daysAgo: Double) throws {
-        try fm.setAttributes([.modificationDate: Date().addingTimeInterval(-daysAgo * 86_400)], ofItemAtPath: url.path)
+        try setModificationDate(Date().addingTimeInterval(-daysAgo * 86_400), url.path)
     }
 
     /// Ages a folder and everything in it.
@@ -42,7 +42,7 @@ final class MoreCachesTests: XCTestCase {
     }
 
     private func rule(_ id: String) throws -> Rule {
-        try XCTUnwrap(RuleLoader.loadAll().rules.first { $0.id == id }, "no rule \(id)")
+        try XCTUnwrap(RuleLoader.loadAll(platform: .macOS).rules.first { $0.id == id }, "no rule \(id)")
     }
 
     // MARK: - Rule packs
@@ -61,7 +61,7 @@ final class MoreCachesTests: XCTestCase {
     ]
 
     func testAllRulesLoadWithTheNewOnes() {
-        let (rules, errors) = RuleLoader.loadAll()
+        let (rules, errors) = RuleLoader.loadAll(platform: .macOS)
         XCTAssertEqual(errors, [])
         let ids = Set(rules.map(\.id))
         XCTAssertEqual(ids.count, rules.count, "rule ids must be unique")
@@ -85,9 +85,9 @@ final class MoreCachesTests: XCTestCase {
         }
         try file("Library/Caches/com.tinyapp.TablePlus/blob")
         let r = try rule("tableplus-caches")
-        XCTAssertTrue(Detectors.run(r, ScanContext(home: home)).isEmpty, "app not installed")
+        XCTAssertTrue(Detectors.run(r, ScanContext(home: home, platform: .macOS)).isEmpty, "app not installed")
         try fm.createDirectory(at: home.appendingPathComponent("Applications/TablePlus.app"), withIntermediateDirectories: true)
-        XCTAssertEqual(Detectors.run(r, ScanContext(home: home)).first?.paths.map(\.lastPathComponent), ["com.tinyapp.TablePlus"])
+        XCTAssertEqual(Detectors.run(r, ScanContext(home: home, platform: .macOS)).first?.paths.map(\.lastPathComponent), ["com.tinyapp.TablePlus"])
     }
 
     func testCachesSkipWhatHoldsYourData() throws {
@@ -97,7 +97,7 @@ final class MoreCachesTests: XCTestCase {
         try file(".pub-cache/hosted/pub.dev/http-1.0/lib")
         try file(".pub-cache/bin/tool")
         try file(".pub-cache/global_packages/tool/x")
-        let ctx = ScanContext(home: home)
+        let ctx = ScanContext(home: home, platform: .macOS)
         let poetry = Detectors.run(try rule("poetry-cache"), ctx).flatMap(\.paths).map(\.lastPathComponent)
         XCTAssertEqual(poetry, ["cache"])
         let pub = Detectors.run(try rule("dart-pub-cache"), ctx).flatMap(\.paths).map(\.lastPathComponent)
@@ -117,7 +117,7 @@ final class MoreCachesTests: XCTestCase {
         let wholeFolders = ["~/.codex", "~/.gemini", "~/.copilot", "~/.cursor", "~/.nuget", "~/.pub-cache", "~/.bun", "~/.yarn",
                             "~/.conda", "~/.kube", "~/.android", "~/.local", "~/.local/share", "~/.cache", "~/.terraform.d",
                             "~/.asdf", "~/.bundle", "~/.gem"]
-        for r in RuleLoader.loadAll().rules {
+        for r in RuleLoader.loadAll(platform: .macOS).rules {
             let d = r.detector
             for p in (d.paths ?? []) + (d.parents ?? []) {
                 for f in forbidden {
@@ -127,7 +127,7 @@ final class MoreCachesTests: XCTestCase {
             }
         }
         for p in ["~/.codex", "~/.gemini", "~/.copilot", "~/.m2/repository", "~/.stack/programs", "~/.local/share/claude"] {
-            XCTAssertThrowsError(try Safety.check(FS.expand(p, home: home), home: home), "\(p) should be protected")
+            XCTAssertThrowsError(try Safety.check(FS.expand(p, home: home), home: home, platform: .macOS), "\(p) should be protected")
         }
     }
 
@@ -145,7 +145,7 @@ final class MoreCachesTests: XCTestCase {
         try file("Library/Logs/CoreSimulator/GHI/fresh.log", daysAgo: 1)
         try age(home.appendingPathComponent("Library/Logs/CoreSimulator/GHI"), 90)
 
-        let ctx = ScanContext(home: home)
+        let ctx = ScanContext(home: home, platform: .macOS)
         XCTAssertEqual(Detectors.run(try rule("old-crash-reports"), ctx).flatMap(\.paths).map(\.lastPathComponent), ["old.ips"])
         XCTAssertEqual(Detectors.run(try rule("dev-tool-logs"), ctx).flatMap(\.paths).map(\.lastPathComponent), ["ABC"])
     }
@@ -158,7 +158,7 @@ final class MoreCachesTests: XCTestCase {
         try ageTree(staging.deletingLastPathComponent(), 20)
         try file(".codex/.tmp/marketplaces/.staging/marketplace-add-new/x", daysAgo: 1)
         try file(".codex/.tmp/marketplaces/openai-bundled/plugin.json", daysAgo: 100)
-        let found = Detectors.run(try rule("codex-staging"), ScanContext(home: home)).flatMap(\.paths)
+        let found = Detectors.run(try rule("codex-staging"), ScanContext(home: home, platform: .macOS)).flatMap(\.paths)
         XCTAssertEqual(found.map(\.lastPathComponent), ["marketplace-upgrade-abc"])
     }
 
@@ -176,7 +176,7 @@ final class MoreCachesTests: XCTestCase {
 
     func testAgentVersionsKeepsActiveAndNewestOther() throws {
         _ = try claudeVersions(["1.0.0", "1.1.0", "1.2.0", "2.0.0", "2.0.0.tmp"], active: "1.2.0")
-        let found = Detectors.run(try rule("claude-code-old-versions"), ScanContext(home: home))
+        let found = Detectors.run(try rule("claude-code-old-versions"), ScanContext(home: home, platform: .macOS))
         let c = try XCTUnwrap(found.first)
         XCTAssertEqual(found.count, 1)
         XCTAssertEqual(Set(c.paths.map(\.lastPathComponent)), ["1.0.0", "1.1.0"], "keeps 1.2.0 (in use) and 2.0.0 (newest)")
@@ -188,17 +188,17 @@ final class MoreCachesTests: XCTestCase {
     func testAgentVersionsOffersNothingWhenItCantTellWhichIsInUse() throws {
         let link = try claudeVersions(["1.0.0", "1.1.0", "1.2.0"], active: nil)
         let r = try rule("claude-code-old-versions")
-        XCTAssertTrue(Detectors.run(r, ScanContext(home: home)).isEmpty, "no claude command")
+        XCTAssertTrue(Detectors.run(r, ScanContext(home: home, platform: .macOS)).isEmpty, "no claude command")
 
         // A command pointing somewhere else (installed with npm, say).
         try file("elsewhere/claude")
         try fm.createSymbolicLink(at: link, withDestinationURL: home.appendingPathComponent("elsewhere/claude"))
-        XCTAssertTrue(Detectors.run(r, ScanContext(home: home)).isEmpty)
+        XCTAssertTrue(Detectors.run(r, ScanContext(home: home, platform: .macOS)).isEmpty)
 
         // A broken link.
         try fm.removeItem(at: link)
         try fm.createSymbolicLink(at: link, withDestinationURL: home.appendingPathComponent(".local/share/claude/versions/9.9.9"))
-        XCTAssertTrue(Detectors.run(r, ScanContext(home: home)).isEmpty)
+        XCTAssertTrue(Detectors.run(r, ScanContext(home: home, platform: .macOS)).isEmpty)
     }
 
     func testAgentVersionsFollowsLinkChains() throws {
@@ -209,7 +209,7 @@ final class MoreCachesTests: XCTestCase {
         let link = home.appendingPathComponent(".local/bin/cursor-agent")
         try fm.createDirectory(at: link.deletingLastPathComponent(), withIntermediateDirectories: true)
         try fm.createSymbolicLink(at: link, withDestinationURL: home.appendingPathComponent(".local/share/cursor-agent/versions/2025.10.02-ccc/cursor-agent"))
-        let found = Detectors.run(try rule("cursor-agent-old-versions"), ScanContext(home: home))
+        let found = Detectors.run(try rule("cursor-agent-old-versions"), ScanContext(home: home, platform: .macOS))
         XCTAssertEqual(found.flatMap(\.paths).map(\.lastPathComponent), ["2025.08.01-aaa"])
     }
 
@@ -235,7 +235,7 @@ final class MoreCachesTests: XCTestCase {
         XCTAssertEqual(r.actions.map(\.kind), [.trash])
         XCTAssertFalse(r.blockers?.isEmpty ?? true)
 
-        let found = Detectors.run(r, ScanContext(home: home))
+        let found = Detectors.run(r, ScanContext(home: home, platform: .macOS))
         XCTAssertEqual(found.count, 1, "recent and running emulators stay")
         let c = try XCTUnwrap(found.first)
         XCTAssertEqual(c.paths.map(\.lastPathComponent), [old.lastPathComponent, "Pixel_5.ini"], "the folder and its .ini")
@@ -249,6 +249,6 @@ final class MoreCachesTests: XCTestCase {
         let dir = try avd("Pixel_5", daysAgo: 120)
         try file(".android/avd/Pixel_5.avd/snapshots/default_boot/ram.bin", daysAgo: 3)
         try age(dir, 120)
-        XCTAssertTrue(Detectors.run(try rule("android-emulators"), ScanContext(home: home)).isEmpty)
+        XCTAssertTrue(Detectors.run(try rule("android-emulators"), ScanContext(home: home, platform: .macOS)).isEmpty)
     }
 }

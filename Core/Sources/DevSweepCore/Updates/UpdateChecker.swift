@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// A dotted version like 0.8.2, with an optional leading "v".
 public struct AppVersion: Comparable, Hashable, Sendable, CustomStringConvertible {
@@ -87,7 +90,7 @@ public enum UpdateChecker {
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("DevSweep/\(current)", forHTTPHeaderField: "User-Agent")
         do {
-            let (data, response) = try await session.data(for: request)
+            let (data, response) = try await HTTP.data(session, for: request)
             if let http = response as? HTTPURLResponse, http.statusCode != 200 {
                 return .failed(http.statusCode == 403 ? "GitHub is limiting requests right now. Try again later."
                                                       : "GitHub answered with status \(http.statusCode).")

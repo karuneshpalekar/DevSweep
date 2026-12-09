@@ -2,9 +2,12 @@ import XCTest
 @testable import DevSweepCore
 
 final class ScanReportTests: XCTestCase {
+    /// A rule for every platform: these tests are about the scanner, not a system.
     private func rule(_ id: String, title: String = "Check") -> Rule {
-        Rule(id: id, title: title, category: .packageCaches, risk: .rebuilds, detector: DetectorSpec(kind: .paths),
-             explain: Explanation(what: "", why: "", ifDeleted: ""), actions: [CleanAction(kind: .delete)])
+        var r = Rule(id: id, title: title, category: .packageCaches, risk: .rebuilds, detector: DetectorSpec(kind: .paths),
+                     explain: Explanation(what: "", why: "", ifDeleted: ""), actions: [CleanAction(kind: .delete)])
+        r.platforms = Platform.allCases
+        return r
     }
 
     func testAHungMeasurementDoesntHoldUpTheScan() async throws {

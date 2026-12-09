@@ -14,9 +14,7 @@ extension Detectors {
     static func workspaceStorage(_ rule: Rule, _ ctx: ScanContext) -> [Candidate] {
         let spec = rule.detector
         if let apps = spec.requireApps, !apps.isEmpty {
-            let dirs = [URL(fileURLWithPath: "/Applications"), ctx.home.appendingPathComponent("Applications")]
-            guard apps.contains(where: { app in dirs.contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent(app).path) } })
-            else { return [] }
+            guard ctx.anyInstalled(apps) else { return [] }
         }
         let app = spec.browser ?? "the editor"
         let idleCutoff = spec.staleDays.map { Date().addingTimeInterval(-Double($0) * 86_400) }
@@ -27,7 +25,7 @@ extension Detectors {
                 guard let project = workspaceProject(dir) else { continue }
                 let exists = FileManager.default.fileExists(atPath: project.path)
                 let opened = lastOpened(dir)
-                let ago = opened.map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: Date()) } ?? "a while ago"
+                let ago = opened.map { Fmt.relative($0) } ?? "a while ago"
                 let shown = FS.abbreviate(project.path, home: ctx.home)
                 let name = projectName(project)
                 if let idleCutoff {
@@ -37,7 +35,7 @@ extension Detectors {
                 } else {
                     guard !exists else { continue }
                     dirs.append(dir)
-                    parts.append((name, "\(shown) · no longer on this Mac · last opened \(ago)"))
+                    parts.append((name, "\(shown) · no longer on this \(ctx.platform == .windows ? "PC" : "Mac") · last opened \(ago)"))
                 }
             }
         }

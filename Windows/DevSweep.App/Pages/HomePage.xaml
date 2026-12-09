@@ -1,0 +1,40 @@
+<Page
+    x:Class="DevSweep.App.Pages.HomePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Padding="40" Spacing="16" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="DevSweep" Style="{StaticResource TitleLargeTextBlockStyle}" />
+            <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Text="Finds what's safe to clean on a developer's PC: caches, old versions, leftovers and idle project files. Each item says what it is, why it's big and what happens if it goes. Nothing is removed until you review it." />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Button x:Name="ScanButton" Style="{StaticResource AccentButtonStyle}" Click="OnScan" Content="Scan" />
+                <ProgressRing x:Name="Busy" IsActive="False" Width="20" Height="20" />
+                <TextBlock x:Name="Status" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+            <InfoBar x:Name="ErrorBar" Severity="Error" IsOpen="False" Title="The scan didn't finish" />
+            <Grid x:Name="Summary" Visibility="Collapsed" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Padding="20" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Can be cleaned" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="Total" Style="{StaticResource TitleTextBlockStyle}" />
+                        <TextBlock x:Name="Items" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Padding="20" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Free on this disk" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="Free" Style="{StaticResource TitleTextBlockStyle}" />
+                        <TextBlock x:Name="Of" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <StackPanel x:Name="Groups" Spacing="6" />
+            <Button x:Name="ReviewButton" Content="Go to Clean up" Visibility="Collapsed" Click="OnGoToCleanUp" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

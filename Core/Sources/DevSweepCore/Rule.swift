@@ -17,6 +17,12 @@ public struct Rule: Codable, Sendable {
     public var minSizeMB: Int?
     /// Only run on this CPU architecture ("arm64" or "x86_64").
     public var arch: String?
+    /// Operating systems this rule is for. Nil means macOS.
+    public var platforms: [Platform]?
+
+    public func applies(to platform: Platform) -> Bool {
+        (platforms ?? [.macOS]).contains(platform)
+    }
 }
 
 public struct DetectorSpec: Codable, Sendable {
@@ -118,7 +124,7 @@ public enum RuleLoader {
     /// Folder users can drop extra rule packs into.
     public static var userRulesDirectory: URL {
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/DevSweep/Rules", isDirectory: true)
+            .appendingPathComponent(AppDirs.support).appendingPathComponent("Rules", isDirectory: true)
     }
 
     public static var bundledRulesDirectory: URL? {
@@ -127,7 +133,9 @@ public enum RuleLoader {
 
     /// Loads the bundled packs plus any user packs. A pack that fails to
     /// parse is reported and skipped rather than failing the whole scan.
-    public static func loadAll() -> (rules: [Rule], errors: [String]) {
+    /// Only rules for `platform` are returned; packs for other systems are still
+    /// parsed, so a broken Windows pack shows up on a Mac too.
+    public static func loadAll(platform: Platform = .current) -> (rules: [Rule], errors: [String]) {
         var dirs: [URL] = []
         if let bundled = bundledRulesDirectory { dirs.append(bundled) }
         dirs.append(userRulesDirectory)
@@ -151,7 +159,7 @@ public enum RuleLoader {
                 }
             }
         }
-        return (rules, errors)
+        return (rules.filter { $0.applies(to: platform) }, errors)
     }
 
     public static func load(_ url: URL) throws -> [Rule] {
@@ -160,8 +168,10 @@ public enum RuleLoader {
     }
 
     /// Folders the idle-projects rule looks in by default.
-    public static var defaultProjectRoots: [String] {
-        loadAll().rules.first { $0.detector.kind == .staleProjectArtifacts }?.detector.roots ?? []
+    public static var defaultProjectRoots: [String] { defaultProjectRoots(for: .current) }
+
+    public static func defaultProjectRoots(for platform: Platform) -> [String] {
+        loadAll(platform: platform).rules.first { $0.detector.kind == .staleProjectArtifacts }?.detector.roots ?? []
     }
 }
 

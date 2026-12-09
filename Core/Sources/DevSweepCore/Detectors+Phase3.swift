@@ -1,4 +1,6 @@
+#if os(macOS)
 import CoreServices
+#endif
 import Foundation
 
 extension Detectors {
@@ -57,8 +59,10 @@ extension Detectors {
     /// modification date. Whichever is later counts.
     static func lastUsed(_ url: URL) -> Date? {
         var dates: [Date] = []
+        #if os(macOS)
         if let item = MDItemCreateWithURL(nil, url as CFURL),
            let d = MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date { dates.append(d) }
+        #endif
         if let m = FS.modificationDate(url) { dates.append(m) }
         return dates.max()
     }
@@ -68,7 +72,7 @@ extension Detectors {
         let minBytes = Int64(spec.fileMinMB ?? 200) * 1_000_000
         let cutoff = Date().addingTimeInterval(-Double(spec.unusedDays ?? 120) * 86_400)
         let exts = spec.extensions.map { Set($0.map { $0.lowercased() }) }
-        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isPackageKey, .isDirectoryKey, .totalFileAllocatedSizeKey, .isHiddenKey]
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isPackageKey, .isDirectoryKey, .totalFileAllocatedSizeKey, .fileSizeKey, .isHiddenKey]
         var out: [Candidate] = []
 
         for root in FS.uniqueDirectories(spec.roots ?? [], home: ctx.home) {
@@ -81,10 +85,10 @@ extension Detectors {
                     if ["node_modules", ".git", "Library"].contains(url.lastPathComponent) || v.isPackage == true { e.skipDescendants() }
                     continue
                 }
-                guard v.isRegularFile == true, Int64(v.totalFileAllocatedSize ?? 0) >= minBytes else { continue }
+                guard v.isRegularFile == true, FS.bytes(v) >= minBytes else { continue }
                 if let exts, !exts.contains(url.pathExtension.lowercased()) { continue }
                 guard let used = lastUsed(url), used < cutoff else { continue }
-                let ago = RelativeDateTimeFormatter().localizedString(for: used, relativeTo: Date())
+                let ago = Fmt.relative(used)
                 out.append(Candidate(
                     key: url.path, paths: [url], title: url.lastPathComponent,
                     subtitle: "\(url.deletingLastPathComponent().lastPathComponent) · last opened \(ago)",
@@ -120,12 +124,12 @@ extension Detectors {
             let isNewest = newest?.dir == b.dir
             let old = (b.date ?? .distantPast) < cutoff
             guard old || !isNewest else { return nil }
-            let when = b.date.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? "an unknown date"
+            let when = b.date.map { Fmt.day($0) } ?? "an unknown date"
             var checks: [Check] = []
             if isNewest {
                 checks.append(.warning("It's the only or newest backup of this device on this Mac"))
             } else {
-                checks.append(.passed("A newer backup of this device is kept (\(newest?.date?.formatted(date: .abbreviated, time: .omitted) ?? "newer"))"))
+                checks.append(.passed("A newer backup of this device is kept (\(newest?.date.map(Fmt.day) ?? "newer"))"))
             }
             return Candidate(
                 key: b.dir.lastPathComponent, paths: [b.dir], title: "\(b.device) backup from \(when)",
@@ -174,7 +178,7 @@ extension Detectors {
             guard let active, active < cutoff else { return nil }
             let name = info["name"] as? String ?? dir
             let account = (info["user_name"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-            let ago = RelativeDateTimeFormatter().localizedString(for: active, relativeTo: Date())
+            let ago = Fmt.relative(active)
             var checks: [Check] = [.passed("Last used \(ago)"), .passed("It isn't the profile Chrome opens with")]
             if let account { checks.append(.passed("Signed in as \(account), so synced data is also in that Google account")) }
             else { checks.append(.warning("Not signed in: its bookmarks and passwords exist only on this Mac")) }
@@ -210,10 +214,23 @@ extension Detectors {
         let names = info.compactMapValues { $0["name"] as? String }
         let nameCounts = Dictionary(grouping: names.values, by: { $0 }).mapValues(\.count)
 
-        let dirs = FS.children(caches).filter { FS.isDirectory($0) }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        // On macOS each profile has its own folder under the browser's cache
+        // root. On Windows the cache sits inside each profile ("User Data/
+        // Profile 1/Cache"); `names` then says which folder that is.
+        let inside = spec.names?.first
+        let profileDirs = FS.children(caches).filter { FS.isDirectory($0) }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        // There the profile folders sit among the browser's own folders, so only
+        // folders the browser lists as profiles (or named like one) count.
+        func isProfile(_ dir: URL) -> Bool {
+            let n = dir.lastPathComponent
+            return info[n] != nil || n == "Default" || n.hasPrefix("Profile ") || n == "Guest Profile" || n == "System Profile"
+        }
+        let dirs = inside.map { sub in
+            profileDirs.filter(isProfile).map { $0.appendingPathComponent(sub) }.filter(FS.isDirectory)
+        } ?? profileDirs
         guard !dirs.isEmpty else { return [] }
         let parts: [(title: String, subtitle: String)] = dirs.map { dir in
-            let folder = dir.lastPathComponent
+            let folder = inside == nil ? dir.lastPathComponent : dir.deletingLastPathComponent().lastPathComponent
             let p = info[folder]
             let name: String
             switch folder {
@@ -223,7 +240,7 @@ extension Detectors {
             }
             let account = (p?["user_name"] as? String).flatMap { $0.isEmpty ? nil : $0 }
             let active = (p?["active_time"] as? Double).map { Date(timeIntervalSince1970: $0) }
-            let ago = active.map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: Date()) }
+            let ago = active.map { Fmt.relative($0) }
             var bits: [String] = []
             if (nameCounts[name] ?? 0) > 1 || names[folder] == nil { bits.append(folder) }
             if let account { bits.append(account) }

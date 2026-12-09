@@ -25,9 +25,9 @@ final class SafetyCheckTests: XCTestCase {
     private func ageTree(_ url: URL, _ daysAgo: Double) throws {
         let date = Date().addingTimeInterval(-daysAgo * 86_400)
         if let e = fm.enumerator(at: url, includingPropertiesForKeys: nil) {
-            for case let child as URL in e { try fm.setAttributes([.modificationDate: date], ofItemAtPath: child.path) }
+            for case let child as URL in e { try setModificationDate(date, child.path) }
         }
-        try fm.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+        try setModificationDate(date, url.path)
     }
 
     private func gitInit(_ dir: URL, add paths: [String]) throws {
@@ -51,7 +51,7 @@ final class SafetyCheckTests: XCTestCase {
     }
 
     private func clean(_ f: Finding, with c: Cleaner, context: ScanContext? = nil) -> ActionOutcome {
-        c.run([PlannedAction(finding: f, action: CleanAction(kind: .delete))], context: context ?? ScanContext(home: home, excludedFolders: []))[0]
+        c.run([PlannedAction(finding: f, action: CleanAction(kind: .delete))], context: context ?? ScanContext(home: home, excludedFolders: [], platform: .macOS))[0]
     }
 
     // MARK: - CACHEDIR.TAG and git
@@ -87,7 +87,7 @@ final class SafetyCheckTests: XCTestCase {
     // MARK: - Idle project build output
 
     private func buildRule() throws -> Rule {
-        try XCTUnwrap(RuleLoader.loadAll().rules.first { $0.id == "stale-build-output" })
+        try XCTUnwrap(RuleLoader.loadAll(platform: .macOS).rules.first { $0.id == "stale-build-output" })
     }
 
     func testBuildOutputNeedsAManifestOrCacheDirTagAndNoTrackedFiles() throws {
@@ -105,7 +105,7 @@ final class SafetyCheckTests: XCTestCase {
         try gitInit(home.appendingPathComponent("Code/tracked"), add: ["build/schema.json"])
         for p in ["Code/rusty", "Code/web", "Code/docs", "Code/tracked"] { try ageTree(home.appendingPathComponent(p), 60) }
 
-        let found = Detectors.run(try buildRule(), ScanContext(home: home, projectRoots: ["~/Code"], excludedFolders: []))
+        let found = Detectors.run(try buildRule(), ScanContext(home: home, projectRoots: ["~/Code"], excludedFolders: [], platform: .macOS))
         XCTAssertEqual(Set(found.flatMap(\.paths).map { $0.deletingLastPathComponent().lastPathComponent }), ["rusty", "web"])
         let web = try XCTUnwrap(found.first { $0.facts["project"] == "web" })
         XCTAssertTrue(web.checks.contains { $0.text.contains("CACHEDIR.TAG") })
@@ -118,8 +118,8 @@ final class SafetyCheckTests: XCTestCase {
         try file("Code/mine/app/package.json")
         try file("Code/mine/app/node_modules/x/index.js")
         try ageTree(home.appendingPathComponent("Code"), 60)
-        let r = try XCTUnwrap(RuleLoader.loadAll().rules.first { $0.id == "stale-project-artifacts" })
-        let found = Detectors.run(r, ScanContext(home: home, projectRoots: ["~/Code"], excludedFolders: ["~/Code/client"]))
+        let r = try XCTUnwrap(RuleLoader.loadAll(platform: .macOS).rules.first { $0.id == "stale-project-artifacts" })
+        let found = Detectors.run(r, ScanContext(home: home, projectRoots: ["~/Code"], excludedFolders: ["~/Code/client"], platform: .macOS))
         XCTAssertEqual(found.flatMap(\.paths).map { $0.path.contains("/mine/") }, [true])
     }
 
@@ -139,16 +139,16 @@ final class SafetyCheckTests: XCTestCase {
         again.remove("~/Work/client")
         XCTAssertEqual(ExcludedFolders(home: home).folders, ["/Volumes/Big"])
         // ScanContext reads the saved list for its home folder.
-        XCTAssertEqual(ScanContext(home: home).excludedFolders, ["/Volumes/Big"])
+        XCTAssertEqual(ScanContext(home: home, platform: .macOS).excludedFolders, ["/Volumes/Big"])
     }
 
     func testScannerLeavesOutExcludedFolders() async throws {
         try file(".cache/uv/wheels/a", bytes: 2_000_000)
         try file("Library/Caches/pip/http/b", bytes: 2_000_000)
-        let rules = RuleLoader.loadAll().rules.filter { ["uv-cache", "pip-cache"].contains($0.id) }.map { r -> Rule in
+        let rules = RuleLoader.loadAll(platform: .macOS).rules.filter { ["uv-cache", "pip-cache"].contains($0.id) }.map { r -> Rule in
             var r = r; r.minSizeMB = 0; return r
         }
-        let scanner = Scanner(rules: rules, context: ScanContext(home: home, excludedFolders: ["~/.cache"]))
+        let scanner = Scanner(rules: rules, context: ScanContext(home: home, excludedFolders: ["~/.cache"], platform: .macOS))
         scanner.openFiles = { OpenFiles() }
         let result = await scanner.scan()
         XCTAssertEqual(result.findings.map(\.ruleID), ["pip-cache"])
@@ -164,7 +164,7 @@ final class SafetyCheckTests: XCTestCase {
 
     func testCleanerRefusesExcludedFolder() throws {
         let cache = try file(".cache/zig/o/x").deletingLastPathComponent().deletingLastPathComponent()
-        let ctx = ScanContext(home: home, excludedFolders: ["~/.cache"])
+        let ctx = ScanContext(home: home, excludedFolders: ["~/.cache"], platform: .macOS)
         let outcome = clean(finding([cache], size: 10), with: cleaner(), context: ctx)
         XCTAssertFalse(outcome.succeeded)
         XCTAssertTrue(fm.fileExists(atPath: cache.path))
@@ -203,10 +203,10 @@ final class SafetyCheckTests: XCTestCase {
             .deletingLastPathComponent()
         let idle = try file("Library/Caches/ms-playwright-mcp/mcp-chrome-2/Default/Cache/data", bytes: 2_000_000)
             .deletingLastPathComponent()
-        var r = try XCTUnwrap(RuleLoader.loadAll().rules.first { $0.id == "playwright-mcp-caches" })
+        var r = try XCTUnwrap(RuleLoader.loadAll(platform: .macOS).rules.first { $0.id == "playwright-mcp-caches" })
         r.minSizeMB = 0
         r.blockers = []
-        let scanner = Scanner(rules: [r], context: ScanContext(home: home, excludedFolders: []))
+        let scanner = Scanner(rules: [r], context: ScanContext(home: home, excludedFolders: [], platform: .macOS))
         scanner.openFiles = { OpenFiles(holders: [busy.path + "/data_1": ["Google Chrome for Testing"]]) }
         let first = await scanner.scan().findings.first
         let f = try XCTUnwrap(first)

@@ -1,5 +1,7 @@
 import Foundation
-import os
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// One release line from endoflife.date.
 public struct ReleaseCycle: Decodable, Sendable {
@@ -68,11 +70,11 @@ public struct ReleaseCycle: Decodable, Sendable {
 /// app works offline with the last known data.
 public final class EndOfLifeClient: @unchecked Sendable {
     public let cacheDir: URL
-    private let stale = OSAllocatedUnfairLock(initialState: false)
+    private let stale = Locked(false)
     public var usedStaleData: Bool { stale.withLock { $0 } }
 
     public init(cacheDir: URL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Caches/DevSweep/endoflife")) {
+        .appendingPathComponent(AppDirs.caches).appendingPathComponent("endoflife")) {
         self.cacheDir = cacheDir
     }
 
@@ -86,7 +88,7 @@ public final class EndOfLifeClient: @unchecked Sendable {
         if let url = URL(string: "https://endoflife.date/api/\(product).json") {
             var req = URLRequest(url: url, timeoutInterval: 10)
             req.setValue("DevSweep (https://github.com/karuneshpalekar/DevSweep)", forHTTPHeaderField: "User-Agent")
-            if let (data, resp) = try? await URLSession.shared.data(for: req),
+            if let (data, resp) = try? await HTTP.data(for: req),
                (resp as? HTTPURLResponse)?.statusCode == 200, let cycles = decode(data) {
                 try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
                 try? data.write(to: file, options: .atomic)

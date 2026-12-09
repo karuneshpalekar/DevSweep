@@ -150,6 +150,9 @@ final class HealthTests: XCTestCase {
 
     // MARK: - More tools
 
+    // The fake tools here are shell scripts the probe runs for their version,
+    // and the Versions screen they feed is macOS-only; Windows can't run them.
+    #if !os(Windows)
     func testDetectsRustDotnetFlutterAndConda() throws {
         try write(".rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc", "#!/bin/sh\necho 'rustc 1.75.0 (82e1608df 2023-12-21)'\n", executable: true)
         try write(".dotnet/sdk/8.0.100/dotnet.dll", "")
@@ -168,4 +171,5 @@ final class HealthTests: XCTestCase {
         let env = conda.first { $0.sourceDetail == "env ml" }!
         XCTAssertEqual(Commands.remove(env, tool: "python"), ["conda env remove -n ml"])
     }
+    #endif
 }

@@ -7,7 +7,7 @@ public final class ProjectStore: @unchecked Sendable {
     private let lock = NSLock()
 
     public static var defaultURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/DevSweep/projects.json")
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(AppDirs.support).appendingPathComponent("projects.json")
     }
 
     public static var repoShelfStateURL: URL {
