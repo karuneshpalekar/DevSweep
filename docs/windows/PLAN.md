@@ -35,7 +35,7 @@ Goal: the same promise on Windows. DevSweep finds what's safe to clean on a deve
 - [x] Commands a front end needs: `scan --json-full`, `apply-plan --confirm` (a reviewed plan as JSON), `history --json`, ignored items, folders never scanned and project folders.
 - [x] `scripts/package-windows.ps1`: a release build zipped with its rule packs and the Swift runtime, smoke-tested with Swift removed from `PATH`. CI uploads it as an artifact.
 - [ ] Run it on real Windows 10 and 11 machines with real tool installs. Check every path in the `win-*` packs and correct any that are wrong. (Needs a person with a PC.)
-- [x] Releases: Windows ships in the same release as the Mac app, at the same version. `scripts/release.sh` publishes the release with the `.dmg`; CI then builds the Windows installer and zips and attaches them, each with a `.sha256`. To add them to an existing release, run the CI workflow by hand with that release's tag.
+- [x] Releases: Windows ships in the same release as the Mac app, at the same version. **Actions → Release → Run workflow** with a version builds the Mac `.dmg` (ad-hoc signed, as `release.sh` does without a certificate) and the Windows installer and zips, and publishes them together, each with a `.sha256`. `scripts/release.sh` still works too: CI then attaches the Windows files to the release it publishes.
 - [ ] `winget` and `scoop` manifests.
 
 ### Phase 4: Windows app (done, not published)
