@@ -111,3 +111,38 @@ rules:
       why: "{{size}}. You use Android Studio {{newest}}, which copied your settings when you first opened it."
       ifDeleted: "Nothing changes in Android Studio {{newest}}."
       wontLose: "Your projects, SDK or emulators."
+
+  - id: android-emulators
+    title: "Android emulator {{name}}"
+    category: android
+    risk: holdsData
+    minSizeMB: 100
+    blockers: ["qemu-system"]
+    detector:
+      kind: androidEmulators
+      unusedDays: 60
+    actions:
+      - kind: trash
+    explain:
+      what: "The Android emulator {{name}}: its disk, installed apps, settings and saved snapshots."
+      why: "{{size}}, last used {{ago}}."
+      ifDeleted: "It disappears from Android Studio's Device Manager, with the apps and data inside it. You can create a new one in a minute."
+      wontLose: "Your projects or the Android system image. Other emulators keep working."
+      before: "Quit the Android emulator."
+      undo: "Restore from History while it's still in the Trash. It shows up again in Device Manager."
+
+  - id: android-cache
+    title: Android SDK cache
+    category: android
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ["~/.android/cache"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Lists and downloads the Android SDK tools keep while checking for updates."
+      why: "{{size}} of cached downloads."
+      ifDeleted: "The SDK Manager fetches the lists again next time."
+      wontLose: "Emulators, debug keys or SDK packages. Those live in other folders of ~/.android."

@@ -18,3 +18,23 @@ rules:
       why: "{{size}} in a project nobody has changed for {{days}} days."
       ifDeleted: "Before you work on {{project}} again, run {{reinstall}}."
       wontLose: "Your source code, {{manifest}} or git history."
+
+  - id: stale-build-output
+    title: Build output in an idle project
+    category: projects
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: staleProjectArtifacts
+      roots: ["~/Downloads", "~/Developer", "~/Projects", "~/projects", "~/Code", "~/code", "~/src", "~/dev",
+              "~/Documents/GitHub", "~/Documents/Projects", "~/IdeaProjects", "~/AndroidStudioProjects", "~/StudioProjects"]
+      names: ["target", ".build", "build", "dist"]
+      staleDays: 30
+    actions:
+      - kind: delete
+      - kind: trash
+    explain:
+      what: "What the last build of {{project}} produced. The build makes it again from your source."
+      why: "{{size}} in a project nobody has changed for {{days}} days."
+      ifDeleted: "The first build after you come back to {{project}} takes longer: {{reinstall}} makes everything again."
+      wontLose: "Your source code or git history. Folders with files in git are never listed."

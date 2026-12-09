@@ -1,0 +1,36 @@
+# Old logs from developer tools. Only logs untouched for 30 days: newer
+# ones may still help explain a problem you're looking at.
+rules:
+  - id: dev-tool-logs
+    title: Old developer tool logs
+    category: leftovers
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      olderThanDays: 30
+      paths: ["~/Library/Logs/Claude/*", "~/Library/Logs/CoreSimulator/*", "~/Library/Logs/JetBrains/*"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Logs written by the Claude app, the iOS Simulator and JetBrains IDEs, none changed in the last 30 days."
+      why: "{{size}} of old logs."
+      ifDeleted: "Nothing changes. The tools start new logs as they run."
+      wontLose: "Recent logs, or anything the tools need to run."
+
+  - id: old-crash-reports
+    title: Old crash reports
+    category: leftovers
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      olderThanDays: 30
+      paths: ["~/Library/Logs/DiagnosticReports/*"]
+    actions:
+      - kind: delete
+    explain:
+      what: "Reports macOS saved when apps crashed or hung, more than 30 days ago."
+      why: "{{size}} of old reports."
+      ifDeleted: "Nothing changes. They're only useful if you're still reporting one of those crashes."
+      wontLose: "Recent crash reports."

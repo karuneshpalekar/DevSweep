@@ -11,7 +11,12 @@ public struct ShellResult: Sendable {
 /// tools are located explicitly and children get a PATH with the usual
 /// package-manager locations.
 public enum Shell {
-    static let searchPaths = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
+    static let searchPaths: [String] = {
+        // Per-user installers (uv, bun, deno, mise, rustup) put tools in the home folder.
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        return ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
+            + [".local/bin", ".bun/bin", ".deno/bin", ".cargo/bin"].map { "\(home)/\($0)" }
+    }()
 
     static var childPATH: String { searchPaths.joined(separator: ":") }
 

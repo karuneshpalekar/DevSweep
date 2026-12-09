@@ -4,12 +4,23 @@ public enum SafetyError: LocalizedError, Equatable {
     case outsideHome(String)
     case protected(String)
     case tooShallow(String)
+    case trackedByGit(String, Int)
+    case inUse(String, [String])
+    case linksOutsideHome(String)
+    case grewSinceScan(String)
+    case excluded(String)
 
     public var errorDescription: String? {
         switch self {
         case .outsideHome(let p): return "\(p) is outside your home folder, so DevSweep won't touch it."
         case .protected(let p): return "\(p) is a protected folder."
         case .tooShallow(let p): return "\(p) is too close to your home folder to remove safely."
+        case .trackedByGit(let p, let n):
+            return "\(p) has \(n) file\(n == 1 ? "" : "s") tracked by git, so it's part of the project, not build output."
+        case .inUse(let p, let apps): return "\(ListFormat.join(apps)) has files open in \(p). Quit it and try again."
+        case .linksOutsideHome(let p): return "\(p) leads outside your home folder through a link, so DevSweep won't touch it."
+        case .grewSinceScan(let p): return "\(p) is much bigger than when DevSweep scanned it. Scan again before cleaning it."
+        case .excluded(let p): return "\(p) is in a folder you told DevSweep never to scan."
         }
     }
 }
@@ -26,7 +37,16 @@ public enum Safety {
         ".Trash", ".cache", ".config", ".local", ".ssh", ".gnupg", ".aws", ".kube", ".docker",
         ".android", ".gradle", ".vscode", ".vscode/extensions", ".cursor/extensions",
         ".claude", ".npm",
+        // Folders that hold logins, settings or installed toolchains. Rules may
+        // reach into a cache inside some of them, never take the whole folder.
+        ".codex", ".gemini", ".copilot", ".cursor", ".nuget", ".pub-cache", ".bun", ".yarn", ".conda",
+        ".m2", ".m2/repository", ".stack", ".stack/programs", ".rustup", ".cargo", ".asdf", ".terraform.d",
+        ".local/share", ".local/share/claude", ".local/bin", ".aws/cli", ".azure", ".config/gcloud",
+        ".android/avd", ".kube/config", "Library/pnpm", ".gem", ".bundle",
     ]
+
+    /// Folder names that usually hold build output.
+    public static let buildFolderNames: Set<String> = ["target", "build", "dist", ".build", "node_modules"]
 
     public static func check(_ url: URL, home: URL) throws {
         let path = url.standardizedFileURL.path
@@ -38,5 +58,58 @@ public enum Safety {
         // Top-level items are only allowed when they are hidden tool folders
         // like ~/.konan; never a visible folder such as ~/Projects.
         if depth < 2 && !relative.hasPrefix(".") { throw SafetyError.tooShallow(path) }
+    }
+
+    /// Checks made again right before an item is removed, in case something
+    /// changed since the scan: the path now leads elsewhere through a link, a
+    /// build folder holds files in git, or it grew far past what was measured.
+    /// Returns false when the item is gone, so there's nothing to do.
+    public static func recheck(_ url: URL, home: URL, scannedBytes: Int64?, currentBytes: Int64?) throws -> Bool {
+        guard FS.exists(url) else { return false }
+        try check(url, home: home)
+        // A link anywhere along the way (the item itself or a folder above it)
+        // must still end up inside the home folder.
+        let realHome = home.resolvingSymlinksInPath().standardizedFileURL.path
+        let real = url.resolvingSymlinksInPath().standardizedFileURL.path
+        if !FS.isInside(real, realHome) { throw SafetyError.linksOutsideHome(url.path) }
+        if buildFolderNames.contains(url.lastPathComponent) {
+            let tracked = trackedFileCount(in: url)
+            if tracked > 0 { throw SafetyError.trackedByGit(url.path, tracked) }
+        }
+        if let scannedBytes, let currentBytes, !sameSizeClass(scannedBytes, currentBytes) {
+            throw SafetyError.grewSinceScan(url.path)
+        }
+        return true
+    }
+
+    /// Sizes fall in classes that double: up to 1 MB, 2 MB, 4 MB and so on. An
+    /// item may move up one class between scan and clean (a cache keeps
+    /// filling), but something four times bigger isn't what was reviewed.
+    public static func sizeClass(_ bytes: Int64) -> Int {
+        let mb = Double(max(bytes, 0)) / 1_000_000
+        return mb <= 1 ? 0 : Int(log2(mb).rounded(.up))
+    }
+
+    public static func sameSizeClass(_ scanned: Int64, _ now: Int64) -> Bool {
+        sizeClass(now) <= sizeClass(scanned) + 1
+    }
+
+    /// A folder tagged by the tool that made it as a disposable cache
+    /// (https://bford.info/cachedir/). Cargo, Bazel and others write one.
+    public static func hasCacheDirTag(_ url: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: url.appendingPathComponent("CACHEDIR.TAG")) else { return false }
+        defer { try? handle.close() }
+        let head = handle.readData(ofLength: 43)
+        return String(decoding: head, as: UTF8.self) == "Signature: 8a477f597d28d172789f06886806bc55"
+    }
+
+    /// How many files in `url` git tracks, asked of the repository it's in.
+    /// Zero when it isn't in a repository or git isn't installed.
+    public static func trackedFileCount(in url: URL) -> Int {
+        let parent = url.deletingLastPathComponent()
+        guard FS.isDirectory(parent) else { return 0 }
+        let res = Shell.run(["git", "-C", parent.path, "ls-files", "-z", "--", url.lastPathComponent], timeout: 15)
+        guard res.ok else { return 0 }
+        return res.stdout.split(separator: "\0").count
     }
 }

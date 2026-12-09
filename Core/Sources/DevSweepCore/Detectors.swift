@@ -22,6 +22,8 @@ enum Detectors {
         case .ollamaModels: return ollamaModels(rule, ctx)
         case .lmStudioModels: return lmStudioModels(rule, ctx)
         case .workspaceStorage: return workspaceStorage(rule, ctx)
+        case .agentVersions: return agentVersions(rule, ctx)
+        case .androidEmulators: return androidEmulators(rule, ctx)
         }
     }
 
@@ -34,9 +36,13 @@ enum Detectors {
             guard installed else { return [] }
         }
         var seen = Set<String>()
-        let urls = (rule.detector.paths ?? [])
+        var urls = (rule.detector.paths ?? [])
             .flatMap { FS.glob($0, home: ctx.home) }
             .filter { seen.insert($0.path).inserted }
+        if let days = rule.detector.olderThanDays {
+            let cutoff = Date().addingTimeInterval(-Double(days) * 86_400)
+            urls = urls.filter { (FS.newestModification($0) ?? .distantFuture) < cutoff }
+        }
         guard !urls.isEmpty else { return [] }
         if rule.detector.groupEach == true {
             return urls.map { url in
@@ -449,6 +455,12 @@ enum Detectors {
         "venv": (["pyproject.toml", "requirements.txt", "setup.py", "Pipfile"], "recreate the virtual environment"),
         "Pods": (["Podfile"], "pod install"),
         ".gradle": (["settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts"], "the next Gradle build"),
+        // Build output. build and dist are common names for folders people keep,
+        // so they only count when the tool marked them with CACHEDIR.TAG.
+        "target": (["Cargo.toml", "pom.xml"], "the next build"),
+        ".build": (["Package.swift"], "the next swift build"),
+        "build": ([], "the next build"),
+        "dist": ([], "the next build"),
     ]
 
     static func staleProjectArtifacts(_ rule: Rule, _ ctx: ScanContext) -> [Candidate] {
@@ -461,6 +473,7 @@ enum Detectors {
         func walk(_ dir: URL, depth: Int) {
             guard depth <= 4 else { return }
             for child in FS.children(dir) where FS.isDirectory(child) {
+                if ctx.isExcluded(child.path) { continue }
                 let name = child.lastPathComponent
                 if names.contains(name), let m = manifests[name] {
                     if let c = artifact(child, manifest: m, cutoff: cutoff) { out.append(c) }
@@ -473,22 +486,34 @@ enum Detectors {
 
         func artifact(_ url: URL, manifest m: (files: [String], reinstall: String), cutoff: Date) -> Candidate? {
             let project = url.deletingLastPathComponent()
-            guard let found = m.files.first(where: { FS.exists(project.appendingPathComponent($0)) }) else { return nil }
+            let tagged = Safety.hasCacheDirTag(url)
+            let found = m.files.first(where: { FS.exists(project.appendingPathComponent($0)) })
+            guard found != nil || tagged else { return nil }
             let newest = FS.children(project)
                 .filter { !manifests.keys.contains($0.lastPathComponent) && $0.lastPathComponent != ".git" && $0.lastPathComponent != ".DS_Store" }
                 .compactMap(FS.modificationDate).max() ?? .distantPast
             guard newest < cutoff else { return nil }
+            // Checked last, as it runs git: a build folder with files in git is
+            // part of the project, whatever its name says.
+            var checks: [Check] = []
+            if Safety.buildFolderNames.contains(url.lastPathComponent) {
+                guard Safety.trackedFileCount(in: url) == 0 else { return nil }
+                checks.append(.passed("No file in it is tracked by git"))
+            }
             let days = Int(Date().timeIntervalSince(newest) / 86_400)
+            let source = found ?? "CACHEDIR.TAG"
+            if let found { checks.insert(.passed("\(found) is here, so \(m.reinstall) brings it back"), at: 0) }
+            if tagged { checks.insert(.passed("It has a CACHEDIR.TAG file: the tool that made it marks it as build output"), at: 0) }
+            checks.append(.passed("Project untouched for \(days) days"))
             return Candidate(
                 key: url.path, paths: [url],
                 title: "\(url.lastPathComponent) in \(project.lastPathComponent)",
-                facts: ["project": project.lastPathComponent, "days": String(days), "reinstall": m.reinstall, "manifest": found],
-                checks: [.passed("\(found) is here, so \(m.reinstall) brings it back"),
-                         .passed("Project untouched for \(days) days")]
+                facts: ["project": project.lastPathComponent, "days": String(days), "reinstall": m.reinstall, "manifest": source],
+                checks: checks
             )
         }
 
-        for root in FS.uniqueDirectories(ctx.projectRoots ?? rule.detector.roots ?? [], home: ctx.home) {
+        for root in FS.uniqueDirectories(ctx.projectRoots ?? rule.detector.roots ?? [], home: ctx.home) where !ctx.isExcluded(root.path) {
             walk(root, depth: 1)
         }
         return out

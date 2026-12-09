@@ -74,6 +74,7 @@ struct SettingsView: View {
             ScanSettings()
             GitHubSettings()
             FolderSettings()
+            ExcludedFolderSettings()
             IgnoredSettings()
             PermissionSettings()
             TroubleshootingSettings()
@@ -368,6 +369,64 @@ struct FolderSettings: View {
         folders = list
         AppSettings.projectFolders = isDefault ? nil : list
         model.scan()
+    }
+}
+
+/// Folders left out of every scan: rules, idle projects and the Projects list.
+/// Saved in a file in Core, so the devsweep command line honours it too.
+@MainActor
+struct ExcludedFolderSettings: View {
+    @Environment(AppModel.self) private var model
+    @State private var store = ExcludedFolders()
+    @State private var folders: [String] = ExcludedFolders().folders
+
+    var body: some View {
+        Section {
+            if folders.isEmpty {
+                Text("None. Add a folder to keep DevSweep out of it, such as a client's work or a drive you manage yourself.")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(folders, id: \.self) { f in
+                HStack {
+                    Image(systemName: "eye.slash").foregroundStyle(.secondary)
+                    Text(f)
+                    Spacer()
+                    Button {
+                        store.remove(f)
+                        folders = store.folders
+                        rescan()
+                    } label: { Image(systemName: "minus.circle") }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Stop excluding \(f)")
+                }
+            }
+            Button("Add folder…") { add() }
+        } header: {
+            Text("Folders DevSweep never scans")
+        } footer: {
+            Text("Nothing inside these folders is listed, measured or cleaned, and Projects doesn't look in them.")
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func add() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Exclude"
+        guard panel.runModal() == .OK else { return }
+        let home = NSHomeDirectory()
+        for url in panel.urls {
+            store.add(url.path.hasPrefix(home) ? "~" + url.path.dropFirst(home.count) : url.path)
+        }
+        folders = store.folders
+        rescan()
+    }
+
+    private func rescan() {
+        model.scan()
+        model.refreshProjects()
     }
 }
 
