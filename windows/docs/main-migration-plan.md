@@ -1,6 +1,6 @@
 # Plan: bringing the C# Windows app into main (migration)
 
-Status: **plan, waiting for approval** (2026-12-10). Nothing has been merged into `main` and our Windows flow is
+Status: **approved 2026-12-10: D1 (a) retire `Windows/`, D2 Mac-only release.yml, D3 now (recommended)**. Nothing has been merged into `main` and our Windows flow is
 unchanged: branch `windows`, folder `windows/`, workflow `.github/workflows/windows.yml` (4 jobs) and the release
 candidate built on every push (artifact "release candidate files").
 
