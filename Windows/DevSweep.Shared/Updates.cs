@@ -37,13 +37,20 @@ public static class Updates
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
         if (!root.TryGetProperty("tag_name", out var tag)) return null;
+        // A release carries the installer, the app zip and the command-line
+        // zip. Offer the installer, else the app zip, else any Windows file.
         string? download = null;
+        int best = int.MaxValue;
         if (root.TryGetProperty("assets", out var assets))
             foreach (var a in assets.EnumerateArray())
             {
                 var name = a.GetProperty("name").GetString() ?? "";
-                if (name.Contains("windows", StringComparison.OrdinalIgnoreCase) && (name.EndsWith(".exe") || name.EndsWith(".zip")))
-                    download ??= a.GetProperty("browser_download_url").GetString();
+                if (!name.Contains("windows", StringComparison.OrdinalIgnoreCase)) continue;
+                int rank = name.EndsWith("-setup.exe", StringComparison.OrdinalIgnoreCase) ? 0
+                         : name.StartsWith("DevSweep-", StringComparison.Ordinal) && name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? 1
+                         : name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? 2
+                         : int.MaxValue;
+                if (rank < best) { best = rank; download = a.GetProperty("browser_download_url").GetString(); }
             }
         return new Release(tag.GetString() ?? "", root.GetProperty("html_url").GetString() ?? "", download);
     }

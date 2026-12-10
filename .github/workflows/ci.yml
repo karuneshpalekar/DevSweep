@@ -1,15 +1,21 @@
 # Builds and tests the core on Linux, macOS and Windows, and builds the Mac
-# app. Nothing here signs or cleans anything. A pushed v*-windows-preview*
-# tag also publishes the Windows build as a GitHub pre-release; Mac
-# releases are still made with scripts/release.sh.
+# app. Nothing here signs or cleans anything. When a release is published
+# (scripts/release.sh on a Mac makes it, with the .dmg), CI builds the
+# Windows app and command line at the same version and attaches them to
+# that release.
 name: CI
 
 on:
   push:
     branches: [main]
-    tags: ["v*-windows-preview*"]
   pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Attach Windows files to this existing release tag, e.g. v0.10.0 (leave empty to only build)"
+        required: false
 
 permissions:
   contents: read
@@ -94,7 +100,7 @@ jobs:
       - name: Build the app, the CLI and the installer
         shell: pwsh
         env:
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          TAG: ${{ github.event.release.tag_name || inputs.release || '' }}
         run: |
           $version = if ($env:TAG) { $env:TAG.TrimStart('v') } else { "0.0.${{ github.run_number }}" }
           ./scripts/package-windows-app.ps1 -Version $version
@@ -107,27 +113,23 @@ jobs:
           retention-days: 14
 
   windows-release:
-    name: Windows pre-release
-    if: github.ref_type == 'tag'
-    needs: [linux, macos, windows-package]
+    name: Windows files on the release
+    if: github.event_name == 'release' || inputs.release != ''
+    needs: [windows-package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: devsweep-windows
           path: dist
-      - name: Publish the pre-release
+      - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ github.event.release.tag_name || inputs.release }}
         run: |
           cd dist
-          sha256sum *.zip *-setup.exe > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-          sed "s/{{TAG}}/$TAG/g" ../docs/windows/release-notes-preview.md > notes.md
-          gh release create "$TAG" *.zip *-setup.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
-            --prerelease --verify-tag --title "DevSweep ${TAG#v}" \
-            --notes-file notes.md
+          for f in *.zip *-setup.exe; do sha256sum "$f" > "$f.sha256"; done
+          cat *.sha256
+          gh release upload "$TAG" *.zip *-setup.exe *.sha256 --clobber --repo "$GITHUB_REPOSITORY"

@@ -14,7 +14,7 @@ $cli = Get-ChildItem $dist -Directory -Filter "devsweep-$Version-windows-*" | Se
 
 # 2. The app, self-contained so nothing else needs installing.
 if (Test-Path $app) { Remove-Item -Recurse -Force $app }
-# 0.10.0-windows-preview.1 is 0.10.0 to Windows; the tag keeps the rest.
+# A suffix such as 0.10.0-rc.1 is dropped: Windows file versions are numbers only.
 $assemblyVersion = (($Version -split '[-+]')[0] -replace '[^0-9.]', '')
 if (-not $assemblyVersion) { $assemblyVersion = "0.0.0" }
 # WinUI's resource packing (PRI) needs Visual Studio's MSBuild; the plain
