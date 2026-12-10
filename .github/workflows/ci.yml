@@ -1,21 +1,13 @@
 # Builds and tests the core on Linux, macOS and Windows, and builds the Mac
-# app. Nothing here signs or cleans anything. When a release is published
-# (scripts/release.sh on a Mac makes it, with the .dmg), CI builds the
-# Windows app and command line at the same version and attaches them to
-# that release.
+# app. Nothing here signs or cleans anything. DevSweep for Windows (the C#
+# app in windows/) has its own workflows: windows.yml and windows-release.yml.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
-  release:
-    types: [published]
   workflow_dispatch:
-    inputs:
-      release:
-        description: "Attach Windows files to this existing release tag, e.g. v0.10.0 (leave empty to only build)"
-        required: false
 
 permissions:
   contents: read
@@ -72,64 +64,3 @@ jobs:
       - name: Scan this runner (read-only)
         working-directory: Core
         run: swift run devsweep scan --explain
-
-  windows-shared:
-    name: Windows app logic (.NET)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-      - name: Test
-        run: dotnet test Windows/DevSweep.Shared.Tests
-
-  windows-package:
-    name: App and CLI packages (Windows)
-    needs: [windows, windows-shared]
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: compnerd/gha-setup-swift@main
-        with:
-          branch: swift-6.2-release
-          tag: 6.2-RELEASE
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-      - name: Build the app, the CLI and the installer
-        shell: pwsh
-        env:
-          TAG: ${{ github.event.release.tag_name || inputs.release || '' }}
-        run: |
-          $version = if ($env:TAG) { $env:TAG.TrimStart('v') } else { "0.0.${{ github.run_number }}" }
-          ./scripts/package-windows-app.ps1 -Version $version
-      - uses: actions/upload-artifact@v4
-        with:
-          name: devsweep-windows
-          path: |
-            dist/*.zip
-            dist/*-setup.exe
-          retention-days: 14
-
-  windows-release:
-    name: Windows files on the release
-    if: github.event_name == 'release' || inputs.release != ''
-    needs: [windows-package]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: devsweep-windows
-          path: dist
-      - name: Attach to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name || inputs.release }}
-        run: |
-          cd dist
-          for f in *.zip *-setup.exe; do sha256sum "$f" > "$f.sha256"; done
-          cat *.sha256
-          gh release upload "$TAG" *.zip *-setup.exe *.sha256 --clobber --repo "$GITHUB_REPOSITORY"
