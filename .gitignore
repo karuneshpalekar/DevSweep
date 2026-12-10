@@ -7,3 +7,6 @@ Core/.swiftpm/
 *.xcuserstate
 xcuserdata/
 /dist/
+
+# Claude Code local worktrees
+.claude/worktrees/

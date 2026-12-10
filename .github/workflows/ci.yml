@@ -1,13 +1,11 @@
 # Builds and tests the core on Linux, macOS and Windows, and builds the Mac
-# app. Nothing here signs or cleans anything. A pushed v*-windows-preview*
-# tag also publishes the Windows build as a GitHub pre-release; Mac
-# releases are still made with scripts/release.sh.
+# app. Nothing here signs or cleans anything. DevSweep for Windows (the C#
+# app in windows/) has its own workflows: windows.yml and windows-release.yml.
 name: CI
 
 on:
   push:
     branches: [main]
-    tags: ["v*-windows-preview*"]
   pull_request:
   workflow_dispatch:
 
@@ -66,68 +64,3 @@ jobs:
       - name: Scan this runner (read-only)
         working-directory: Core
         run: swift run devsweep scan --explain
-
-  windows-shared:
-    name: Windows app logic (.NET)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-      - name: Test
-        run: dotnet test Windows/DevSweep.Shared.Tests
-
-  windows-package:
-    name: App and CLI packages (Windows)
-    needs: [windows, windows-shared]
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: compnerd/gha-setup-swift@main
-        with:
-          branch: swift-6.2-release
-          tag: 6.2-RELEASE
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-      - name: Build the app, the CLI and the installer
-        shell: pwsh
-        env:
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-        run: |
-          $version = if ($env:TAG) { $env:TAG.TrimStart('v') } else { "0.0.${{ github.run_number }}" }
-          ./scripts/package-windows-app.ps1 -Version $version
-      - uses: actions/upload-artifact@v4
-        with:
-          name: devsweep-windows
-          path: |
-            dist/*.zip
-            dist/*-setup.exe
-          retention-days: 14
-
-  windows-release:
-    name: Windows pre-release
-    if: github.ref_type == 'tag'
-    needs: [linux, macos, windows-package]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: devsweep-windows
-          path: dist
-      - name: Publish the pre-release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          cd dist
-          sha256sum *.zip *-setup.exe > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-          sed "s/{{TAG}}/$TAG/g" ../docs/windows/release-notes-preview.md > notes.md
-          gh release create "$TAG" *.zip *-setup.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
-            --prerelease --verify-tag --title "DevSweep ${TAG#v}" \
-            --notes-file notes.md

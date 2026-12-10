@@ -1,0 +1,99 @@
+# Publishes a DevSweep release from GitHub: Actions, Release, Run workflow.
+# It does what scripts/release.sh does on a Mac without a Developer ID
+# certificate (an ad-hoc signed DMG, not notarized, with a .sha256). It
+# releases the Mac app only: DevSweep for Windows ships separately through
+# windows-release.yml. The release notes come from docs/release-notes/<version>.md.
+# Afterwards, scripts/update-tap.sh <version> points Homebrew at it.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 0.10.0"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Notes written, tag unused, version matches the app
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Use a version like 0.10.0"; exit 1; }
+          [ -f "docs/release-notes/$VERSION.md" ] || { echo "::error::Write docs/release-notes/$VERSION.md first"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "::error::Tag v$VERSION already exists"; exit 1
+          fi
+          grep -q "CFBundleShortVersionString: \"$VERSION\"" project.yml || {
+            echo "::error::project.yml has a different version; bump it to $VERSION first"; exit 1; }
+
+  mac:
+    name: Mac app (.dmg)
+    needs: check
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the core
+        working-directory: Core
+        run: swift test
+      - name: Build, sign ad hoc and pack
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          brew install xcodegen
+          OUT=build/release; APP="$OUT/DevSweep.app"; DMG="$OUT/DevSweep-$VERSION.dmg"
+          ./generate.sh >/dev/null
+          mkdir -p "$OUT"
+          xcodebuild -project DevSweep.xcodeproj -scheme DevSweep -configuration Release \
+            -destination 'platform=macOS' -derivedDataPath build/derived \
+            MARKETING_VERSION="$VERSION" ENABLE_HARDENED_RUNTIME=YES \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
+          cp -R build/derived/Build/Products/Release/DevSweep.app "$APP"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
+          codesign --force --deep --options runtime --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          STAGE="$OUT/dmg" && mkdir -p "$STAGE"
+          cp -R "$APP" "$STAGE/" && ln -s /Applications "$STAGE/Applications"
+          hdiutil create -volname "DevSweep $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+          (cd "$OUT" && shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256")
+          cat "$DMG.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: build/release/DevSweep-*.dmg*
+
+  publish:
+    name: Publish v${{ inputs.version }}
+    needs: [mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Tag and publish
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          ls -la
+          gh release create "v$VERSION" *.dmg *.sha256 --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "DevSweep $VERSION" --notes-file "../docs/release-notes/$VERSION.md"
+          echo "Published. On a Mac, run scripts/update-tap.sh $VERSION to point Homebrew at it." >> "$GITHUB_STEP_SUMMARY"

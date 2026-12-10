@@ -1,0 +1,158 @@
+# Runs last, so every more specific rule gets first claim on a folder.
+# Only apps listed here are ever called leftovers, and only when every inventory
+# source (installed programs in all four registry views, Store packages, Scoop,
+# Chocolatey, winget, App Paths, Start menu, Program Files, running programs)
+# was read completely and none lists the app.
+rules:
+  - id: orphaned-app-data
+    title: Leftovers from a removed app
+    category: leftovers
+    risk: leftover
+    minSizeMB: 1
+    detector:
+      kind: orphanedAppData
+      knownApps:
+        - name: Postman
+          names: ["Postman"]
+          packageIds: ["Postman.Postman", "postman"]
+          exes: ["Postman.exe"]
+          folders: ["Postman"]
+          paths: ['{RoamingAppData}\Postman']
+          note: "May contain collections you never synced to a Postman account."
+        - name: GitHub Desktop
+          names: ["GitHub Desktop"]
+          packageIds: ["GitHub.GitHubDesktop", "github"]
+          exes: ["GitHubDesktop.exe"]
+          folders: ["GitHubDesktop"]
+          paths: ['{RoamingAppData}\GitHub Desktop']
+        - name: Slack
+          names: ["Slack"]
+          packageFamilies: ["91750D7E.Slack"]
+          packageIds: ["SlackTechnologies.Slack", "slack"]
+          exes: ["slack.exe"]
+          folders: ["slack"]
+          paths: ['{RoamingAppData}\Slack']
+          note: "Messages stay in Slack; files you downloaded inside the app may be here."
+        - name: Insomnia
+          names: ["Insomnia"]
+          packageIds: ["Insomnia.Insomnia", "insomnia"]
+          exes: ["Insomnia.exe"]
+          folders: ["insomnia"]
+          paths: ['{RoamingAppData}\Insomnia']
+          note: "May contain requests you never synced."
+        # Added in M3a. Apps that install into AppData (Squirrel, per-user installers) are protected
+        # by the detector: a folder holding an installed program is never a leftover.
+        - name: Discord
+          names: ["Discord"]
+          packageIds: ["Discord.Discord", "discord"]
+          exes: ["Discord.exe"]
+          folders: ["Discord"]
+          paths: ['{RoamingAppData}\discord']
+        - name: Figma
+          names: ["Figma"]
+          packageIds: ["Figma.Figma", "figma"]
+          exes: ["Figma.exe"]
+          folders: ["Figma", "FigmaAgent"]
+          paths: ['{RoamingAppData}\Figma']
+        - name: Notion
+          names: ["Notion"]
+          packageIds: ["Notion.Notion", "notion"]
+          exes: ["Notion.exe"]
+          folders: ["Notion"]
+          paths: ['{RoamingAppData}\Notion']
+        - name: Cursor
+          names: ["Cursor"]
+          packageIds: ["Anysphere.Cursor", "cursor"]
+          exes: ["Cursor.exe"]
+          folders: ["cursor"]
+          paths: ['{RoamingAppData}\Cursor', '{Profile}\.cursor']
+          note: "Cursor's chats and settings are here."
+        - name: Visual Studio Code
+          names: ["Microsoft Visual Studio Code", "Visual Studio Code"]
+          packageIds: ["Microsoft.VisualStudioCode", "vscode"]
+          exes: ["Code.exe"]
+          folders: ["Microsoft VS Code"]
+          paths: ['{RoamingAppData}\Code', '{Profile}\.vscode']
+          note: "Settings and extensions you never synced are here."
+        - name: Visual Studio Code - Insiders
+          names: ["Microsoft Visual Studio Code - Insiders", "Visual Studio Code - Insiders"]
+          packageIds: ["Microsoft.VisualStudioCode.Insiders", "vscode-insiders"]
+          exes: ["Code - Insiders.exe"]
+          folders: ["Microsoft VS Code Insiders"]
+          paths: ['{RoamingAppData}\Code - Insiders', '{Profile}\.vscode-insiders']
+          note: "Settings and extensions you never synced are here."
+        - name: Windsurf
+          names: ["Windsurf"]
+          packageIds: ["Codeium.Windsurf", "windsurf"]
+          exes: ["Windsurf.exe"]
+          folders: ["Windsurf"]
+          paths: ['{RoamingAppData}\Windsurf', '{Profile}\.windsurf']
+          note: "Windsurf's chats and settings are here."
+        - name: Antigravity
+          names: ["Antigravity", "Google Antigravity"]
+          packageIds: ["Google.Antigravity", "antigravity"]
+          exes: ["Antigravity.exe"]
+          folders: ["Antigravity"]
+          paths: ['{RoamingAppData}\Antigravity', '{Profile}\.antigravity']
+          note: "Antigravity's chats and settings are here."
+        - name: Kiro
+          names: ["Kiro"]
+          packageIds: ["Amazon.Kiro", "kiro"]
+          exes: ["Kiro.exe"]
+          folders: ["Kiro"]
+          paths: ['{RoamingAppData}\Kiro', '{Profile}\.kiro']
+          note: "Kiro's chats, specs and settings are here."
+        - name: Trae
+          names: ["Trae"]
+          packageIds: ["ByteDance.Trae", "trae"]
+          exes: ["Trae.exe"]
+          folders: ["Trae"]
+          paths: ['{RoamingAppData}\Trae', '{Profile}\.trae']
+          note: "Trae's chats and settings are here."
+        - name: Void
+          names: ["Void"]
+          packageIds: ["VoidEditor.Void", "void"]
+          exes: ["Void.exe"]
+          folders: ["Void"]
+          paths: ['{RoamingAppData}\Void', '{Profile}\.void-editor']
+          note: "Void's chats and settings are here."
+        - name: Docker Desktop
+          names: ["Docker Desktop"]
+          packageIds: ["Docker.DockerDesktop", "docker-desktop"]
+          exes: ["Docker Desktop.exe"]
+          folders: ["Docker"]
+          paths: ['{RoamingAppData}\Docker Desktop', '{RoamingAppData}\Docker', '{LocalAppData}\Docker']
+          note: "Docker's images, containers and volumes are kept here (in a virtual disk)."
+        - name: Obsidian
+          names: ["Obsidian"]
+          packageIds: ["Obsidian.Obsidian", "obsidian"]
+          exes: ["Obsidian.exe"]
+          folders: ["Obsidian"]
+          paths: ['{RoamingAppData}\obsidian']
+          note: "Your vaults are not here (they are wherever you created them); only Obsidian's settings are."
+        - name: Spotify
+          names: ["Spotify"]
+          packageFamilies: ["SpotifyAB.SpotifyMusic_zpdnekdrzrea0"]
+          packageIds: ["Spotify.Spotify", "spotify"]
+          exes: ["Spotify.exe"]
+          folders: ["Spotify"]
+          paths: ['{RoamingAppData}\Spotify', '{LocalAppData}\Spotify']
+        - name: Unity Hub
+          names: ["Unity Hub"]
+          packageIds: ["Unity.UnityHub", "unity-hub"]
+          exes: ["Unity Hub.exe"]
+          folders: ["Unity Hub"]
+          paths: ['{RoamingAppData}\UnityHub']
+        - name: Oracle Java
+          names: ["Java 8", "Java(TM)"]
+          publishers: ["Oracle Corporation"]
+          exes: ["javaws.exe"]
+          paths: ['{LocalLow}\Sun\Java', '{LocalLow}\Oracle\Java']
+    actions:
+      - kind: trash
+    explain:
+      what: "Settings and data {{app}} left in {{places}} after it was uninstalled."
+      why: "{{size}}. {{app}} is not installed: DevSweep checked {{sourceCount}} places apps are installed from and none lists it."
+      ifDeleted: "Nothing changes. If you install {{app}} again, it starts fresh."
+      wontLose: "Anything of another app."
+      undo: "Restore it from the Recycle Bin (History)."
