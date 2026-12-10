@@ -1,8 +1,8 @@
 # Publishes a DevSweep release from GitHub: Actions, Release, Run workflow.
 # It does what scripts/release.sh does on a Mac without a Developer ID
-# certificate (an ad-hoc signed DMG, not notarized), and adds the Windows
-# installer, app zip and command-line zip to the same release, each with a
-# .sha256. The release notes come from docs/release-notes/<version>.md.
+# certificate (an ad-hoc signed DMG, not notarized, with a .sha256). It
+# releases the Mac app only: DevSweep for Windows ships separately through
+# windows-release.yml. The release notes come from docs/release-notes/<version>.md.
 # Afterwards, scripts/update-tap.sh <version> points Homebrew at it.
 name: Release
 
@@ -75,35 +75,9 @@ jobs:
           name: mac
           path: build/release/DevSweep-*.dmg*
 
-  windows:
-    name: Windows app and command line
-    needs: check
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: compnerd/gha-setup-swift@main
-        with:
-          branch: swift-6.2-release
-          tag: 6.2-RELEASE
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-      - name: Test the core
-        working-directory: Core
-        run: swift test
-      - name: Build the app, the CLI and the installer
-        shell: pwsh
-        run: ./scripts/package-windows-app.ps1 -Version ${{ inputs.version }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          path: |
-            dist/*.zip
-            dist/*-setup.exe
-
   publish:
     name: Publish v${{ inputs.version }}
-    needs: [mac, windows]
+    needs: [mac]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -119,8 +93,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd dist
-          for f in *.zip *-setup.exe; do sha256sum "$f" > "$f.sha256"; done
           ls -la
-          gh release create "v$VERSION" *.dmg *.zip *-setup.exe *.sha256 --repo "$GITHUB_REPOSITORY" \
+          gh release create "v$VERSION" *.dmg *.sha256 --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "DevSweep $VERSION" --notes-file "../docs/release-notes/$VERSION.md"
           echo "Published. On a Mac, run scripts/update-tap.sh $VERSION to point Homebrew at it." >> "$GITHUB_STEP_SUMMARY"
