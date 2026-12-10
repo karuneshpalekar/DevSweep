@@ -2,10 +2,10 @@ name: windows
 
 on:
   push:
-    branches: [windows, 'windows-m*', 'windows-p*']
+    branches: [main, windows, 'windows-m*', 'windows-p*']
     paths: ['windows/**', '.github/workflows/windows.yml']
   pull_request:
-    branches: [windows]
+    branches: [main, windows]
     paths: ['windows/**', '.github/workflows/windows.yml']
   workflow_dispatch:
 
@@ -33,6 +33,17 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+
+      - name: No paths that differ only by case
+        shell: bash
+        working-directory: .
+        run: |
+          dups="$(git ls-files | sort -f | uniq -di)"
+          if [ -n "$dups" ]; then
+            echo "::error::These paths collide on a case-insensitive checkout (Windows, macOS):"
+            echo "$dups"
+            exit 1
+          fi
 
       - uses: actions/setup-dotnet@v5
         with:
