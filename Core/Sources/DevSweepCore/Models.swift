@@ -205,7 +205,7 @@ public struct Finding: Identifiable, Hashable, Codable, Sendable {
         guard !kept.isEmpty else { return nil }
         var f = self
         f.parts = kept
-        f.paths = kept.map(\.path)
+        f.paths = kept.flatMap(\.allPaths)
         f.size = kept.reduce(0) { $0 + $1.size }
         if kept.count < parts.count { f.title = "\(title) · \(kept.count) of \(parts.count) \(parts.first?.kind ?? "parts")" }
         return f
@@ -223,10 +223,16 @@ public struct FindingPart: Identifiable, Hashable, Codable, Sendable {
     public var kind: String
     /// Ticked when Review opens. Pieces holding data you might want start unticked.
     public var selectedByDefault: Bool = true
+    /// Other files that belong to this piece and go with it (an agent
+    /// conversation's transcript, notes and index files).
+    public var also: [String]? = nil
+    /// Everything this piece covers.
+    public var allPaths: [String] { [path] + (also ?? []) }
 
-    public init(path: String, title: String, subtitle: String, size: Int64, kind: String, selectedByDefault: Bool = true) {
+    public init(path: String, title: String, subtitle: String, size: Int64, kind: String, selectedByDefault: Bool = true, also: [String]? = nil) {
         self.path = path; self.title = title; self.subtitle = subtitle; self.size = size; self.kind = kind
         self.selectedByDefault = selectedByDefault
+        self.also = also?.isEmpty == true ? nil : also
     }
 }
 

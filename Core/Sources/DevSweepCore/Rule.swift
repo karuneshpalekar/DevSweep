@@ -70,6 +70,8 @@ public struct DetectorSpec: Codable, Sendable {
         case agentVersions
         /// Android emulators nobody has started in a while, one item each.
         case androidEmulators
+        /// Agent conversations grouped by project (Antigravity 2, ~/.gemini/antigravity).
+        case agentConversations
     }
 
     public var kind: Kind

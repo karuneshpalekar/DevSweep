@@ -20,10 +20,14 @@ struct Candidate: Sendable {
     var partKind: String? = nil
     /// Whether Review starts with every piece ticked.
     var partsSelected: Bool = true
+    /// More paths for each piece, cleaned and measured with it (same order as paths).
+    var partExtras: [[URL]]? = nil
+
     /// Keeps only the paths that pass, with their matching parts.
     mutating func keepPaths(_ keep: (URL) -> Bool) {
         let mask = paths.map(keep)
         if let p = parts, p.count == paths.count { parts = zip(p, mask).filter(\.1).map(\.0) }
+        if let e = partExtras, e.count == paths.count { partExtras = zip(e, mask).filter(\.1).map(\.0) }
         paths = zip(paths, mask).filter(\.1).map(\.0)
     }
 }
@@ -319,8 +323,15 @@ public final class Scanner {
                     let r: Sized = await Deadline.run(seconds: measureTimeout + grace) { () -> Sized in
                         guard hasParts else { let m = measurePaths(item.2.paths, deadline); return (m.bytes, m.files, m.complete, []) }
                         // Each part needs its own size for the Review checkboxes.
-                        let m = FS.measureEach(item.2.paths, until: deadline)
-                        return (m.sizes.reduce(0, +), m.files, m.complete, m.sizes)
+                        let groups = item.2.paths.enumerated().map { i, url in
+                            [url] + ((item.2.partExtras?.indices.contains(i) ?? false) ? item.2.partExtras![i] : [])
+                        }
+                        let m = FS.measureEach(groups.flatMap { $0 }, until: deadline)
+                        var sizes: [Int64] = [], k = 0
+                        for g in groups where k + g.count <= m.sizes.count {
+                            sizes.append(m.sizes[k..<(k + g.count)].reduce(0, +)); k += g.count
+                        }
+                        return (m.sizes.reduce(0, +), m.files, m.complete, sizes)
                     } ?? (0, 0, false, [])
                     let after = meter.finish(i)
                     progress?(ScanProgress(phase: .measuring, done: after.0, total: items.count, running: after.1, oldestStart: after.2))
@@ -348,11 +359,15 @@ public final class Scanner {
             var finding = makeFinding(rule: rule, candidate: c, size: size, id: id)
             if !measured[i].complete { finding.sizeIsLowerBound = true }
             if let parts = c.parts, parts.count == c.paths.count, measured[i].perPath.count == c.paths.count {
-                finding.parts = zip(c.paths, zip(parts, measured[i].perPath)).map { url, pair in
-                    FindingPart(path: url.path, title: pair.0.title, subtitle: pair.0.subtitle, size: pair.1, kind: c.partKind ?? "parts",
-                                selectedByDefault: c.partsSelected)
+                finding.parts = c.paths.indices.map { j in
+                    let extras = (c.partExtras?.indices.contains(j) ?? false) ? c.partExtras![j].map(\.path) : []
+                    return FindingPart(path: c.paths[j].path, title: parts[j].title, subtitle: parts[j].subtitle, size: measured[i].perPath[j],
+                                       kind: c.partKind ?? "parts", selectedByDefault: c.partsSelected, also: extras)
                 }.sorted { $0.size > $1.size }
-                finding.paths = finding.parts?.map(\.path) ?? finding.paths
+                finding.paths = finding.parts?.flatMap(\.allPaths) ?? finding.paths
+            } else if let extras = c.partExtras {
+                // Couldn't size each piece: still clean everything that belongs to them.
+                finding.paths += extras.flatMap { $0 }.map(\.path)
             }
             findings.append(finding)
             if checks[ruleIndex]?.outcome != .timedOut {

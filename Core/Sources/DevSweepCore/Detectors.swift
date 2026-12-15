@@ -24,6 +24,7 @@ enum Detectors {
         case .workspaceStorage: return workspaceStorage(rule, ctx)
         case .agentVersions: return agentVersions(rule, ctx)
         case .androidEmulators: return androidEmulators(rule, ctx)
+        case .agentConversations: return agentConversations(rule, ctx)
         }
     }
 
