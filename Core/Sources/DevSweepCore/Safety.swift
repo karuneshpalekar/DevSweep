@@ -9,6 +9,7 @@ public enum SafetyError: LocalizedError, Equatable {
     case linksOutsideHome(String)
     case grewSinceScan(String)
     case excluded(String)
+    case worktree(String, String)
 
     public var errorDescription: String? {
         switch self {
@@ -21,6 +22,7 @@ public enum SafetyError: LocalizedError, Equatable {
         case .linksOutsideHome(let p): return "\(p) leads outside your home folder through a link, so DevSweep won't touch it."
         case .grewSinceScan(let p): return "\(p) is much bigger than when DevSweep scanned it. Scan again before cleaning it."
         case .excluded(let p): return "\(p) is in a folder you told DevSweep never to scan."
+        case .worktree(let p, let why): return "\(p) \(why), so DevSweep won't remove it."
         }
     }
 }
@@ -85,10 +87,22 @@ public enum Safety {
         let relative = String(p.dropFirst(h.count + 1))
         let protected = platform == .windows ? protectedRelativeWindows : protectedRelative
         if protected.contains(relative) { throw SafetyError.protected(path) }
+        if isProtectedClaudeData(relative) { throw SafetyError.protected(path) }
         let depth = relative.split(separator: "/").count
         // Top-level items are only allowed when they are hidden tool folders
         // like ~/.konan; never a visible folder such as ~/Projects.
         if depth < 2 && !relative.hasPrefix(".") { throw SafetyError.tooShallow(path) }
+    }
+
+    /// Inside ~/.claude/projects only a session may go: `<project>/<uuid>.jsonl`
+    /// or the folder `<project>/<uuid>`. Memory and everything else stays.
+    static func isProtectedClaudeData(_ relative: String) -> Bool {
+        let parts = relative.split(separator: "/").map(String.init)
+        guard parts.count >= 2, parts[0].lowercased() == ".claude", parts[1].lowercased() == "projects" else { return false }
+        guard parts.count == 4 else { return true }
+        let name = parts[3], suffix = ".jsonl"
+        let id = name.hasSuffix(suffix) ? String(name.dropLast(suffix.count)) : name
+        return UUID(uuidString: id) == nil
     }
 
     /// Checks made again right before an item is removed, in case something
@@ -108,6 +122,7 @@ public enum Safety {
             let tracked = trackedFileCount(in: url)
             if tracked > 0 { throw SafetyError.trackedByGit(url.path, tracked) }
         }
+        if isAgentWorktree(url), let why = worktreeProblem(url) { throw SafetyError.worktree(url.path, why) }
         if let scannedBytes, let currentBytes, !sameSizeClass(scannedBytes, currentBytes) {
             throw SafetyError.grewSinceScan(url.path)
         }
@@ -133,6 +148,33 @@ public enum Safety {
         defer { try? handle.close() }
         let head = handle.readData(ofLength: 43)
         return String(decoding: head, as: UTF8.self) == "Signature: 8a477f597d28d172789f06886806bc55"
+    }
+
+    /// Whether `url` is one of the worktrees kept in a project's .claude/worktrees.
+    static func isAgentWorktree(_ url: URL) -> Bool {
+        let parent = url.deletingLastPathComponent()
+        return parent.lastPathComponent == "worktrees" && parent.deletingLastPathComponent().lastPathComponent == ".claude"
+            && FS.isDirectory(url)
+    }
+
+    /// Why removing this git worktree could lose work, or nil when it can't.
+    /// Anything git can't answer counts as a reason to leave it alone.
+    public static func worktreeProblem(_ url: URL) -> String? {
+        let link = url.appendingPathComponent(".git")
+        guard !FS.isDirectory(link), let text = try? String(contentsOf: link, encoding: .utf8),
+              text.hasPrefix("gitdir:") else { return "isn't a git worktree" }
+        let raw = text.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespacesAndNewlines)
+        let admin = URL(fileURLWithPath: raw, relativeTo: url).standardizedFileURL
+        if FS.exists(admin.appendingPathComponent("locked")) { return "is locked in git" }
+        func git(_ args: [String]) -> ShellResult {
+            Shell.run(["git", "--no-optional-locks", "-C", url.path] + args, timeout: 15)
+        }
+        let status = git(["status", "--porcelain", "--untracked-files=all"])
+        guard status.ok else { return "couldn't be checked with git" }
+        guard status.stdout.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return "has uncommitted or untracked files" }
+        let remote = git(["branch", "-r", "--contains", "HEAD"])
+        guard remote.ok, !remote.stdout.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return "has commits that aren't on a remote" }
+        return nil
     }
 
     /// How many files in `url` git tracks, asked of the repository it's in.

@@ -25,6 +25,8 @@ enum Detectors {
         case .agentVersions: return agentVersions(rule, ctx)
         case .androidEmulators: return androidEmulators(rule, ctx)
         case .agentConversations: return agentConversations(rule, ctx)
+        case .claudeSessions: return claudeSessions(rule, ctx)
+        case .agentWorktrees: return agentWorktrees(rule, ctx)
         }
     }
 
