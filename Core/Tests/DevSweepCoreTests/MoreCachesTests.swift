@@ -119,6 +119,12 @@ final class MoreCachesTests: XCTestCase {
                             "~/.asdf", "~/.bundle", "~/.gem"]
         for r in RuleLoader.loadAll(platform: .macOS).rules {
             let d = r.detector
+            // Claude Code's session history is the one thing offered from ~/.claude.
+            // Its detector picks single session files, and Safety refuses anything else there.
+            if d.kind == .claudeSessions {
+                XCTAssertEqual(d.paths, ["~/.claude/projects"], "\(r.id) may only look in ~/.claude/projects")
+                continue
+            }
             for p in (d.paths ?? []) + (d.parents ?? []) {
                 for f in forbidden {
                     XCTAssertFalse(p == f || p.hasPrefix(f + "/"), "\(r.id) reaches \(p), which holds credentials or tools")

@@ -72,6 +72,10 @@ public struct DetectorSpec: Codable, Sendable {
         case androidEmulators
         /// Agent conversations grouped by project (Antigravity 2, ~/.gemini/antigravity).
         case agentConversations
+        /// Claude Code's saved sessions grouped by project (~/.claude/projects).
+        case claudeSessions
+        /// Clean, pushed git worktrees under a project's .claude/worktrees.
+        case agentWorktrees
     }
 
     public var kind: Kind
