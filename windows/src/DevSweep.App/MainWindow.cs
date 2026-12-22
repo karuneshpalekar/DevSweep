@@ -511,10 +511,7 @@ internal sealed partial class MainWindow : Window
         }
 
         AutomationProperties.SetName(logo, "DevSweep logo");
-        // "Beta" next to the name, so nobody mistakes this build for a finished product.
-        Border beta = Ds.StatusTag("Beta", ViewModels.Text.Tone.Accent);
-        AutomationProperties.SetName(beta, "Beta: DevSweep for Windows is still in beta");
-        StackPanel title = Ui.H(Tokens.Space3, logo, Ui.Text("DevSweep", "DsCaption"), beta);
+        StackPanel title = Ui.H(Tokens.Space3, logo, Ui.Text("DevSweep", "DsCaption"));
         title.VerticalAlignment = VerticalAlignment.Center;
         title.Margin = new Thickness(Tokens.Space1, 0, 0, 0);
         Grid.SetColumn(title, 1);
