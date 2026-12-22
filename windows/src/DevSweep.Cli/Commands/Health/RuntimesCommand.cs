@@ -50,6 +50,12 @@ internal static class RuntimesCommand
                 return 2;
             }
 
+            if (!step.CanRun)
+            {
+                Console.Error.WriteLine($"devsweep: {step.Title} is a guided step. DevSweep doesn't run or script it; copy each stage from `devsweep runtimes` into PowerShell opened as administrator.");
+                return 2;
+            }
+
             string path = TerminalScript.Write(step, Path.GetTempPath());
             Console.Out.WriteLine(path);
             if (openStep is not null)
@@ -113,6 +119,27 @@ internal static class RuntimesCommand
             foreach (RuntimeStep step in report.Steps)
             {
                 o.WriteLine($"  fix {step.Id}: {step.Title}{(step.NeedsAdmin ? " (needs an administrator)" : string.Empty)}");
+                if (!step.CanRun)
+                {
+                    o.WriteLine("      Guided: run each stage yourself in PowerShell opened as administrator, reading the output before the next. DevSweep never runs it.");
+                    int number = 0;
+                    foreach (GuidedStage stage in step.Stages)
+                    {
+                        o.WriteLine(string.Create(CultureInfo.InvariantCulture, $"      Stage {++number}: {stage.Title}"));
+                        foreach (string c in stage.Commands)
+                        {
+                            o.WriteLine($"        > {c}");
+                        }
+
+                        if (stage.Warning is { } warning)
+                        {
+                            o.WriteLine($"        ! {warning}");
+                        }
+                    }
+
+                    continue;
+                }
+
                 foreach (string c in step.Commands)
                 {
                     o.WriteLine($"      > {c}");

@@ -78,4 +78,7 @@ internal static class Icons
 
     /// <summary>The marker on the install a new terminal runs (a small play triangle; the command-prompt glyph read as a box at this size).</summary>
     public const string RunsHere = "\uE768";
+
+    /// <summary>A guided step: numbered stages the person runs themselves.</summary>
+    public const string Checklist = "\uE9D5";
 }

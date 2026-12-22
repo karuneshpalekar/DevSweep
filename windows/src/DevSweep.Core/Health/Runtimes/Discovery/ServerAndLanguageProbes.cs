@@ -31,7 +31,8 @@ public sealed class PostgresProbe : RuntimeProbe
     public override IReadOnlyList<Installation> Find(ProbeContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var homes = new List<(string Home, string? Data, string? Version, string? Detail)>();
+        var homes = new List<(string Home, string? Data, string? Version, string? Detail, string? Service, string? SuperUser)>();
+        IReadOnlyList<ServiceEntry> services = Services(context);
         try
         {
             using IRegistryKeyReader? installations = context.Registry.Open(RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\PostgreSQL\Installations");
@@ -40,7 +41,8 @@ public sealed class PostgresProbe : RuntimeProbe
                 using IRegistryKeyReader? key = installations!.OpenSubKey(id);
                 if (key?.Value("Base Directory") is string baseDir)
                 {
-                    homes.Add((baseDir.TrimEnd('\\'), key.Value("Data Directory") as string, key.Value("Version") as string, id));
+                    homes.Add((baseDir.TrimEnd('\\'), key.Value("Data Directory") as string, key.Value("Version") as string, id,
+                        key.Value("Service ID") as string, key.Value("Super User") as string));
                 }
             }
         }
@@ -51,17 +53,17 @@ public sealed class PostgresProbe : RuntimeProbe
 
         foreach (string programFiles in context.ProgramFilesFolders)
         {
-            homes.AddRange(ProbeKit.Folders(System.IO.Path.Join(programFiles, "PostgreSQL")).Select(f => (f.Path, (string?)null, (string?)null, (string?)null)));
+            homes.AddRange(ProbeKit.Folders(System.IO.Path.Join(programFiles, "PostgreSQL")).Select(f => (f.Path, (string?)null, (string?)null, (string?)null, (string?)null, (string?)null)));
         }
 
         if (context.Variable("PGROOT") is { } pgRoot)
         {
-            homes.Add((pgRoot, context.Variable("PGDATA"), null, "PGROOT"));
+            homes.Add((pgRoot, context.Variable("PGDATA"), null, "PGROOT", null, null));
         }
 
         IReadOnlyList<ProcessPath> running = context.Processes.Snapshot().Where(p => p.Name.Equals("postgres", StringComparison.OrdinalIgnoreCase)).ToList();
         var list = new List<Installation>();
-        foreach ((string home, string? data, string? registryVersion, string? detail) in homes)
+        foreach ((string home, string? data, string? registryVersion, string? detail, string? serviceId, string? superUser) in homes)
         {
             string exe = System.IO.Path.Join(home, "bin", "postgres.exe");
             (string Version, string From)? v = context.ProgramVersion(exe, "--version")
@@ -75,10 +77,16 @@ public sealed class PostgresProbe : RuntimeProbe
                 : running.Any(p => p.Path is null) ? null
                 : false;
             Owner? owner = ProbeKit.OwnerOf(context, home);
+            string? dataPath = data ?? (HealthFiles.IsFolder(System.IO.Path.Join(home, "data")) ? System.IO.Path.Join(home, "data") : null);
+            ServiceEntry? service = services.FirstOrDefault(s => serviceId is not null && s.Name.Equals(serviceId, StringComparison.OrdinalIgnoreCase))
+                ?? services.FirstOrDefault(s => dataPath is not null && s.DataPath is not null && SamePath(s.DataPath, dataPath));
             Installation install = Make(v.Value.Version, home, exe, owner?.Source ?? InstallSource.PostgresInstaller, owner?.Detail ?? detail, v.Value.From) with
             {
-                DataPath = data ?? (HealthFiles.IsFolder(System.IO.Path.Join(home, "data")) ? System.IO.Path.Join(home, "data") : null),
+                DataPath = dataPath,
                 IsRunning = isRunning,
+                ServiceName = service?.Name ?? serviceId,
+                Port = service?.Port ?? ConfiguredPort(dataPath),
+                SuperUser = superUser ?? service?.SuperUser,
             };
             list.Add(ProbeKit.Refine(context, install, "postgresql*"));
         }
@@ -86,6 +94,100 @@ public sealed class PostgresProbe : RuntimeProbe
         list.AddRange(ScoopApps(context, "postgresql*", @"bin\postgres.exe"));
         return list;
     }
+
+    /// <summary>
+    /// The port in a data folder's <c>postgresql.auto.conf</c> (written by <c>ALTER SYSTEM</c>, read last by the
+    /// server), else <c>postgresql.conf</c>; the last uncommented <c>port = N</c> wins. Null when neither says.
+    /// </summary>
+    public static int? ConfiguredPort(string? dataPath)
+    {
+        if (dataPath is null)
+        {
+            return null;
+        }
+
+        foreach (string name in (string[])["postgresql.auto.conf", "postgresql.conf"])
+        {
+            if (HealthFiles.ReadText(System.IO.Path.Join(dataPath, name)) is { } text && PortSetting(text) is { } port)
+            {
+                return port;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The last uncommented <c>port = N</c> (quotes and a trailing comment allowed) in a configuration file.</summary>
+    public static int? PortSetting(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        int? found = null;
+        foreach (string raw in text.Split('\n'))
+        {
+            string line = raw.Trim();
+            int hash = line.IndexOf('#', StringComparison.Ordinal);
+            line = hash >= 0 ? line[..hash].Trim() : line;
+            if (!line.StartsWith("port", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string rest = line[4..].TrimStart();
+            if (rest.StartsWith('='))
+            {
+                rest = rest[1..];
+            }
+            else if (rest.Length == line.Length - 4)
+            {
+                // "portfoo = 1": another setting.
+                continue;
+            }
+
+            if (int.TryParse(rest.Trim().Trim('\'', '"'), NumberStyles.None, CultureInfo.InvariantCulture, out int port) && port is > 0 and < 65536)
+            {
+                found = port;
+            }
+        }
+
+        return found;
+    }
+
+    private static bool SamePath(string a, string b)
+        => string.Equals(System.IO.Path.TrimEndingDirectorySeparator(a), System.IO.Path.TrimEndingDirectorySeparator(b), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The EDB installer's service records (<c>SOFTWARE\PostgreSQL\Services</c>): name, port, data folder, superuser.</summary>
+    private static List<ServiceEntry> Services(ProbeContext context)
+    {
+        var list = new List<ServiceEntry>();
+        try
+        {
+            using IRegistryKeyReader? services = context.Registry.Open(RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\PostgreSQL\Services");
+            foreach (string name in services?.SubKeyNames() ?? [])
+            {
+                using IRegistryKeyReader? key = services!.OpenSubKey(name);
+                if (key is null)
+                {
+                    continue;
+                }
+
+                int? port = key.Value("Port") switch
+                {
+                    int i when i is > 0 and < 65536 => i,
+                    string text when int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int p) && p is > 0 and < 65536 => p,
+                    _ => null,
+                };
+                list.Add(new ServiceEntry(name, port, key.Value("Data Directory") as string, key.Value("Database Superuser") as string));
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            // No service details; the steps then say the port is assumed.
+        }
+
+        return list;
+    }
+
+    private sealed record ServiceEntry(string Name, int? Port, string? DataPath, string? SuperUser);
 }
 
 /// <summary>Go: <c>Program Files\Go</c> (go.dev MSI, winget, Chocolatey), <c>GOROOT</c>, <c>~\sdk\go1.*</c>, Scoop, a CI tool cache, mise/asdf. Version from the <c>VERSION</c> file.</summary>

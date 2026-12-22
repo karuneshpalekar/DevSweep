@@ -157,6 +157,11 @@ internal static class HealthPanels
     /// <summary>What you can do: the commands, Copy, and Run in PowerShell in a visible window that waits for Enter.</summary>
     internal static UIElement StepCard(HealthViewModel vm, RuntimeStep step)
     {
+        if (!step.CanRun)
+        {
+            return GuidedCard(step);
+        }
+
         string glyph = step.Kind switch { StepKind.Upgrade => Icons.Up, StepKind.Remove => Icons.Delete, StepKind.SwitchDefault => Icons.Refresh, _ => Icons.Info };
         FontIcon icon = Ui.Icon(glyph, 14);
         icon.VerticalAlignment = VerticalAlignment.Center;
@@ -202,6 +207,47 @@ internal static class HealthPanels
         return card;
     }
 
+    /// <summary>
+    /// A guided step (the PostgreSQL upgrade): numbered stages, each with its commands, a Copy button and what to check.
+    /// There is no Run button: the person pastes each stage into PowerShell opened as administrator and reads the output.
+    /// </summary>
+    internal static UIElement GuidedCard(RuntimeStep step)
+    {
+        FontIcon icon = Ui.Icon(Icons.Checklist, 14);
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        Ui.Tint(icon, "AccentTextFillColorPrimaryBrush");
+        StackPanel content = Ui.V(Tokens.Space3,
+            StepTitle(icon, step.Title),
+            Selectable(Ui.Secondary(step.Detail)),
+            Ui.H(Tokens.Space1, Ui.Icon(Icons.Lock, 12), Ui.Caption("Run in PowerShell opened as administrator. DevSweep shows these commands and never runs them.")));
+        int number = 0;
+        foreach (GuidedStage stage in step.Stages)
+        {
+            int n = ++number;
+            string label = string.Create(CultureInfo.InvariantCulture, $"Stage {n}: {stage.Title}");
+            TextBlock title = Ui.Text(label, "DsStrong");
+            title.TextWrapping = TextWrapping.Wrap;
+            StackPanel box = Ui.V(Tokens.Space2,
+                title,
+                Selectable(Ui.Secondary(stage.Detail)),
+                Ui.Card(Selectable(Ui.Text(string.Join(Environment.NewLine, stage.Commands), "DsMono")), "DsCodeBox"));
+            if (stage.Warning is { } warning)
+            {
+                box.Children.Add(IssueRow(new RuntimeIssue(IssueLevel.Warning, warning)));
+            }
+
+            box.Children.Add(FlowButtons.Build(Ui.Button("Copy", () => Shell.Copy(string.Join(Environment.NewLine, stage.Commands)), string.Create(CultureInfo.InvariantCulture, $"Copy stage {n} of {step.Title}"))));
+            Border card = Ds.Card(box, Tokens.Space3);
+            AutomationProperties.SetName(card, label);
+            content.Children.Add(card);
+        }
+
+        content.Children.Add(FlowButtons.Build(Ui.Button("Copy all stages", () => Shell.Copy(string.Join(Environment.NewLine, step.Commands)), $"Copy every stage of {step.Title}")));
+        Border outer = Ds.Card(content, Tokens.Space3);
+        AutomationProperties.SetName(outer, step.Title);
+        return outer;
+    }
+
     private static UIElement StepTitle(FontIcon icon, string title)
     {
         TextBlock text = Ui.Text(title, "DsStrong");
@@ -228,7 +274,7 @@ internal static class HealthPanels
             box.Children.Add(StepCard(vm, step));
         }
 
-        if (steps.Count > 0)
+        if (steps.Any(s => s.CanRun))
         {
             box.Children.Add(Ui.Caption("Run in PowerShell opens a window that lists the commands and waits for you to press Enter. Nothing runs before that, and nothing is elevated without Windows asking you (UAC)."));
         }

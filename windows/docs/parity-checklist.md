@@ -86,7 +86,7 @@ Status after P1: rows marked *verified-by-screenshot* were looked at in the `win
 | Security findings: Needs action / Looks fine, panel, reveal, move to Recycle Bin, ignore, .env git state and fix commands | Health, Security | built (verify by screenshot) | P2 |
 | Ports: Development vs others, project folder, network warning, Stop (graceful then confirm, pinned), Open in browser, Copy URL, auto-refresh | Health, Ports | verified-by-screenshot (dark; values were unreadable before P4) | P4 |
 | Health tab counts, last checked, off state with enable, skeletons, error banners, Home rows open the item | Health shell | built (verify by screenshot) | P2 |
-| Guided PostgreSQL upgrade | deferred (D4) | not started | later |
+| Guided PostgreSQL upgrade (back up, install the new major next to the old, restore and compare row counts, switch services and ports, remove the old one later) | Health, PostgreSQL panel: numbered stages with Copy, no Run button | built; verified-by-screenshot (light, dark, high contrast); commands not run on a real PC | P17 |
 
 ## Settings, tray (P3)
 

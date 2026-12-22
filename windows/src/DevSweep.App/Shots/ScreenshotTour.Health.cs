@@ -43,7 +43,10 @@ internal sealed partial class ScreenshotTour
         await ToolPanelAsync(health, "python", "health-tools-python", suffix, []);
         ScrollPanel(1.0);
         await ShotAsync("health-tools-python-notes", suffix);
-        await ToolPanelAsync(health, "postgresql", "health-tools-postgres", suffix, ["Open Update 16.4 to 16.10 in PowerShell"]);
+        // The guided PostgreSQL upgrade: stages with Copy, never a Run button.
+        await ToolPanelAsync(health, "postgresql", "health-tools-postgres", suffix, ["Copy stage 1 of Upgrade PostgreSQL 14 to 18", "Copy stage 6 of Upgrade PostgreSQL 14 to 18", "Copy every stage of Upgrade PostgreSQL 14 to 18", "Open Update 14.13 to 14.19 in PowerShell"]);
+        Require(window.Find<Button>("Open Upgrade PostgreSQL 14 to 18 in PowerShell") is null, "health: the guided PostgreSQL upgrade must not have a Run button");
+        await PostgresStagesAsync(suffix);
         await ToolPanelAsync(health, "go", "health-tools-ok", suffix, []);
         await ToolPanelAsync(health, "packages", "health-tools-packages", suffix, ["Open Upgrade 4 packages with winget in PowerShell", "Open Upgrade 1 package with Chocolatey in PowerShell"]);
         ScrollPanel(0.55);
@@ -134,6 +137,12 @@ internal sealed partial class ScreenshotTour
             await ShotAsync(shot, "highcontrast");
         }
 
+        health.SelectedTool = "postgresql";
+        await window.WaitForRenderAsync();
+        ScrollPanel(0);
+        await ShotAsync("health-tools-postgres", "highcontrast");
+        await PostgresStagesAsync("highcontrast");
+
         health.SelectedTool = null;
         health.Tab = HealthTab.Security;
         health.SelectedSecurity = health.Report!.Security!.Findings.First(f => f.Title.StartsWith(".env.production", StringComparison.Ordinal)).Id;
@@ -181,6 +190,17 @@ internal sealed partial class ScreenshotTour
         await ShotAsync("health-ports-empty", suffix);
         health.Report = report;
         health.Tab = HealthTab.Tools;
+    }
+
+    /// <summary>The PostgreSQL panel scrolled through the guided upgrade's stages.</summary>
+    private async Task PostgresStagesAsync(string suffix)
+    {
+        foreach ((double at, string shot) in new[] { (0.2, "health-tools-postgres-stages"), (0.5, "health-tools-postgres-stages-2"), (0.8, "health-tools-postgres-stages-3") })
+        {
+            ScrollPanel(at);
+            await window.WaitForRenderAsync();
+            await ShotAsync(shot, suffix);
+        }
     }
 
     private async Task ToolPanelAsync(HealthViewModel health, string id, string shot, string suffix, string[] reachable)
