@@ -381,7 +381,6 @@ internal static class SettingsParts
         var host = new Border();
         TextBlock problem = Ui.Text(string.Empty, "DsCriticalText");
         problem.TextWrapping = TextWrapping.Wrap;
-        TextBlock pathText = SettingsView.Note(string.Empty);
         void Render()
         {
             var rows = new List<UIElement>();
@@ -394,16 +393,17 @@ internal static class SettingsParts
                 rows.Add(SettingsView.Setting(row.Title, row.StateText + Environment.NewLine + row.PresenceText, add, update, remove));
             }
 
-            rows.Add(SettingsView.Setting("devsweep command", null, pathText));
+            // A new text each time: an element can't move from the old card to the new one.
+            rows.Add(SettingsView.Setting("devsweep command", vm.PathText));
             host.Child = Ds.RowsCard(rows.ToArray());
         }
 
         subs.OnCollection(vm.Rows, Render);
-        subs.On(vm, null, () =>
+        subs.On(vm, nameof(AgentSkillsViewModel.PathText), Render);
+        subs.On(vm, nameof(AgentSkillsViewModel.Problem), () =>
         {
             problem.Text = vm.Problem ?? string.Empty;
             Ui.Show(problem, vm.Problem is not null);
-            pathText.Text = vm.PathText;
         });
         StackPanel section = SettingsView.Section(
             "AI coding agents",
