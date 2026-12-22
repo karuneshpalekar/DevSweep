@@ -159,6 +159,8 @@ jobs:
           ls -lR files
           flags=()
           if [ "$INPUT_DRAFT" = "true" ]; then flags+=(--draft); fi
+          # Never "Latest": the Mac app checks releases/latest for its own updates.
+          flags+=(--latest=false)
           case "$VERSION" in *-*) flags+=(--prerelease);; esac
           notes="windows/docs/release-notes/$VERSION.md"
           [ -f "$notes" ] || { echo "missing $notes"; exit 1; }
