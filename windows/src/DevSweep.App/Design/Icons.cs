@@ -81,4 +81,7 @@ internal static class Icons
 
     /// <summary>A guided step: numbered stages the person runs themselves.</summary>
     public const string Checklist = "\uE9D5";
+
+    /// <summary>Left out of every scan (Clean up, Ignored).</summary>
+    public const string Hidden = "\uED1A";
 }

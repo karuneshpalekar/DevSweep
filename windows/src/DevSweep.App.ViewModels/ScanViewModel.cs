@@ -20,6 +20,7 @@ public sealed partial class ScanViewModel(IDevSweepBackend backend) : Observable
     public static readonly TimeSpan StallAfter = TimeSpan.FromSeconds(20);
 
     private readonly Dictionary<string, DateTimeOffset> _runningSince = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (Finding Finding, int Index)> _hidden = new(StringComparer.Ordinal);
     private ScanPhase? _phase;
     private CancellationTokenSource? _cancel;
 
@@ -70,6 +71,9 @@ public sealed partial class ScanViewModel(IDevSweepBackend backend) : Observable
     /// <summary>Raised when a scan finished (not when it was cancelled).</summary>
     public event EventHandler? Finished;
 
+    /// <summary>Raised whenever a scan result is put on screen (a finished scan, sample data, tests).</summary>
+    public event EventHandler? Shown;
+
     partial void OnReportChanged(ScanReport? value) => OnPropertyChanged(nameof(HasScanned));
 
     partial void OnFindingsChanged(IReadOnlyList<Finding> value) => OnPropertyChanged(nameof(TotalBytes));
@@ -82,15 +86,36 @@ public sealed partial class ScanViewModel(IDevSweepBackend backend) : Observable
         }
     }
 
+    /// <summary>The ids on the saved ignore list (Clean up sets this); a scan result never shows them.</summary>
+    public Func<IReadOnlySet<string>>? IgnoredIds { get; set; }
+
     /// <summary>Shows a finished scan (sample data and tests use this too).</summary>
     public void Show(ScanResult result, ScanChanges? changes, DateTimeOffset when)
     {
         ArgumentNullException.ThrowIfNull(result);
-        Findings = result.Findings;
+        // Anything ignored while the scan ran stays out, and is remembered so it can come back without a scan (the Mac's hiddenFindings).
+        IReadOnlySet<string> ignored = IgnoredIds?.Invoke() ?? new HashSet<string>();
+        _hidden.Clear();
+        var shown = new List<Finding>(result.Findings.Count);
+        for (int i = 0; i < result.Findings.Count; i++)
+        {
+            Finding finding = result.Findings[i];
+            if (ignored.Contains(finding.Id))
+            {
+                _hidden[finding.Id] = (finding, i);
+            }
+            else
+            {
+                shown.Add(finding);
+            }
+        }
+
+        Findings = shown;
         Report = result.Report;
         Changes = changes;
         LastScan = when;
         Status = result.Report.Summary;
+        Shown?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Drops findings that were cleaned (their ids).</summary>
@@ -99,6 +124,42 @@ public sealed partial class ScanViewModel(IDevSweepBackend backend) : Observable
         ArgumentNullException.ThrowIfNull(ids);
         Findings = [.. Findings.Where(f => !ids.Contains(f.Id))];
     }
+
+    /// <summary>Takes a finding out of the list and remembers where it was, so <see cref="Unhide"/> can put it back without a scan.</summary>
+    public Finding? Hide(string id)
+    {
+        int index = Findings.ToList().FindIndex(f => f.Id == id);
+        if (index < 0)
+        {
+            return null;
+        }
+
+        Finding finding = Findings[index];
+        _hidden[id] = (finding, index);
+        Findings = [.. Findings.Where((_, i) => i != index)];
+        return finding;
+    }
+
+    /// <summary>Puts a hidden finding back where it was; false when the last scan didn't have it.</summary>
+    public bool Unhide(string id)
+    {
+        if (!_hidden.Remove(id, out (Finding Finding, int Index) hidden))
+        {
+            return false;
+        }
+
+        if (Findings.All(f => f.Id != id))
+        {
+            List<Finding> list = [.. Findings];
+            list.Insert(Math.Min(hidden.Index, list.Count), hidden.Finding);
+            Findings = list;
+        }
+
+        return true;
+    }
+
+    /// <summary>The finding the last scan had for an ignored id, if any.</summary>
+    public Finding? Hidden(string id) => _hidden.TryGetValue(id, out (Finding Finding, int Index) hidden) ? hidden.Finding : null;
 
     [RelayCommand]
     public async Task ScanAsync()
