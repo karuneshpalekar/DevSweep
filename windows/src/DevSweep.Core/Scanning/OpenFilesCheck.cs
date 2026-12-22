@@ -131,7 +131,7 @@ public sealed class RestartManagerOpenFiles : IOpenFiles
             total += files.Count;
         }
 
-        IReadOnlyList<string>? everyone = Holders(filesOf.Values.SelectMany(f => f).ToList(), timeout - clock.Elapsed);
+        List<string>? everyone = Holders(filesOf.Values.SelectMany(f => f).ToList(), timeout - clock.Elapsed);
         if (everyone is null)
         {
             return null;
