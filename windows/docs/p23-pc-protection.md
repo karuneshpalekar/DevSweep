@@ -26,9 +26,9 @@ The Windows counterpart of the Mac's "Is this Mac protected?" (0.12.0).
 
 | Check | Reads | Required / optional |
 |---|---|---|
-| Device encryption | Shell property `System.Volume.BitLockerProtection` of `%SystemDrive%` (PowerShell, `Shell.Application`) | required |
+| Device encryption | Shell property `System.Volume.BitLockerProtection` of `%SystemDrive%` (PowerShell, `Shell.Application`); a standard user is told 0 where only an administrator may read it, which is "Couldn't tell without administrator rights" | required |
 | Windows Firewall | `EnableFirewall` per profile in the registry (Group Policy first); connected networks' categories from `Get-NetConnectionProfile`. Off only for a profile this PC isn't on is a note | required |
-| Virus protection | `root/SecurityCenter2` `AntiVirusProduct` (`productState` bit 12 real-time, bit 4 out-of-date definitions) | required |
+| Virus protection | `root/SecurityCenter2` `AntiVirusProduct` (`productState` bit 12 real-time, bit 4 out-of-date definitions); when it lists none (Windows Server), Defender's own `Get-MpComputerStatus`; neither answering is "Couldn't tell", never "Off" | required |
 | Secure Boot | `HKLM\SYSTEM\CurrentControlSet\Control\SecureBoot\State\UEFISecureBootEnabled` | **optional** (firmware setting, often off on purpose for Linux or unsigned drivers; like the Mac's firewall it never counts) |
 | User Account Control | `EnableLUA`, `ConsentPromptBehaviorAdmin` (0 = never notify) | required |
 | SmartScreen | Group Policy `EnableSmartScreen`, then `SmartScreenEnabled`; not set is Windows' documented default (on) | required |
@@ -53,6 +53,14 @@ it yourself.
 - Tour: `health-security-protection`, `health-security-protection-update` (Windows Update out of date, Open Settings)
   and `health-security-protection-unknown` (device encryption, couldn't tell) in light, dark and high contrast; checks
   that an Off protection counts, that a protection that's on offers no button, and that the buttons are reachable.
+
+## On the CI runner (Windows Server, read by the accuracy test)
+
+As administrator: device encryption Off (C: not encrypted), firewall On, Secure Boot Off (optional), UAC Off (never
+notify, as the runner image is set up), SmartScreen On (default), Windows Update Recent (from `Get-HotFix`). As a
+standard user the drive's state reads 0 and the update date isn't given, so both are "Couldn't tell". The first run
+showed Security Center listing no antivirus on Server, which had read as "Off"; it now asks Defender itself and
+otherwise says "Couldn't tell". The PowerShell part took 0.7 to 1.8 seconds.
 
 ## Not done / follow-ups
 

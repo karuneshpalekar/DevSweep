@@ -104,6 +104,9 @@ public sealed record ProtectionReadings
     /// <summary>Antivirus products Security Center lists; null when it didn't answer (Windows Server has none).</summary>
     public IReadOnlyList<AntivirusProduct>? Antivirus { get; init; }
 
+    /// <summary>Microsoft Defender's own answer (<c>Get-MpComputerStatus</c>), asked only when Security Center lists no antivirus (Windows Server).</summary>
+    public bool? DefenderRealTime { get; init; }
+
     /// <summary><c>UEFISecureBootEnabled</c>; null when the value is missing.</summary>
     public int? SecureBoot { get; init; }
 
@@ -189,7 +192,8 @@ public static class PcProtections
             4 => (ProtectionState.Off, $"{drive} is being decrypted."),
             5 => (ProtectionState.Off, $"Protection on {drive} is suspended: the drive is encrypted, but its key is stored unprotected. Windows does this during some updates and resumes it after a restart."),
             8 => (ProtectionState.Off, $"{drive} is encrypted but waiting for activation: its key isn't protected yet."),
-            null => (ProtectionState.Unknown, "Couldn't tell without administrator rights: Windows didn't say whether " + drive + " is encrypted."),
+            // 0 is what a standard user is told on PCs where only an administrator may read the drive's state.
+            null or 0 => (ProtectionState.Unknown, "Couldn't tell without administrator rights: Windows didn't say whether " + drive + " is encrypted."),
             { } other => (ProtectionState.Unknown, string.Create(CultureInfo.InvariantCulture, $"Windows gave an answer DevSweep doesn't recognise ({other}).")),
         };
         return new PcProtection
@@ -264,8 +268,10 @@ public static class PcProtections
     {
         (ProtectionState state, string detail) = r.Antivirus switch
         {
-            null => (ProtectionState.Unknown, "Windows Security Center didn't answer. (Windows Server doesn't have it.)"),
-            [] => (ProtectionState.Off, "No antivirus is registered with Windows Security."),
+            null or [] when r.DefenderRealTime == true => (ProtectionState.On, "Microsoft Defender Antivirus is protecting this PC in real time."),
+            null or [] when r.DefenderRealTime == false => (ProtectionState.Off, "Microsoft Defender Antivirus's real-time protection is off, and Windows Security lists no other antivirus."),
+            null => (ProtectionState.Unknown, "Neither Windows Security Center nor Microsoft Defender answered."),
+            [] => (ProtectionState.Unknown, "Windows Security lists no antivirus, and Microsoft Defender didn't answer. (Windows Server doesn't list antivirus there.)"),
             var products when products.Where(p => p.RealTime).ToList() is { Count: > 0 } active
                 => (ProtectionState.On, $"{Words.Join([.. active.Select(p => p.Name)])} {(active.Count == 1 ? "is" : "are")} protecting this PC in real time."
                     + (active.All(p => p.OutOfDate) ? " Its virus definitions are out of date; Windows Update or the product itself updates them." : string.Empty)),
@@ -280,7 +286,7 @@ public static class PcProtections
             Detail = detail,
             Why = "Real-time protection stops known malware before it runs. Developers run a lot of downloaded code: packages, install scripts and tools.",
             WhatToDo = ToDo(state, "Open Windows Security, Virus & threat protection, Manage settings, and turn Real-time protection on. If you use another antivirus, turn its protection on there. If you turned it off to speed up builds, put your projects on a Dev Drive or add their folders as exclusions instead."),
-            Command = "Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct | Select-Object displayName, productState",
+            Command = "Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct | Select-Object displayName, productState; Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled",
             SettingsLink = "windowsdefender://threat/",
         };
     }

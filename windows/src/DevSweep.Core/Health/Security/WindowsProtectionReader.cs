@@ -26,6 +26,7 @@ public sealed class WindowsProtectionReader : IProtectionReader
         try { $v = (New-Object -ComObject Shell.Application).NameSpace($env:SystemDrive + '\').Self.ExtendedProperty('System.Volume.BitLockerProtection'); if ($null -ne $v) { 'bitlocker=' + [int]$v } } catch { }
         try { $n = @(Get-NetConnectionProfile); 'networks=' + $n.Count; foreach ($p in $n) { 'network=' + [int]$p.NetworkCategory } } catch { }
         try { $a = @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -OperationTimeoutSec 5); 'antivirus-count=' + $a.Count; foreach ($p in $a) { 'antivirus=' + [int64]$p.productState + '|' + $p.displayName } } catch { }
+        try { if (-not $a) { $m = Get-MpComputerStatus; 'defender=' + [int][bool]$m.RealTimeProtectionEnabled } } catch { }
         try { $d = (New-Object -ComObject Microsoft.Update.AutoUpdate).Results.LastInstallationSuccessDate; if ($d -and ([DateTime]$d).Year -ge 2000) { 'update=' + ([DateTime]$d).ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture) } } catch { }
         try { $h = Get-HotFix | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1; if ($h) { 'hotfix=' + $h.InstalledOn.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) } } catch { }
         'done=1'
@@ -98,6 +99,9 @@ public sealed class WindowsProtectionReader : IProtectionReader
                         antivirus.Add(new AntivirusProduct(name.Length > 0 ? name : "An antivirus", state));
                     }
 
+                    break;
+                case "defender" when Number(value) is { } defender:
+                    r = r with { DefenderRealTime = defender != 0 };
                     break;
                 case "update" when DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out DateTime u):
                     update = new DateTimeOffset(u, TimeSpan.Zero);

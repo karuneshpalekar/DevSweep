@@ -67,7 +67,7 @@ public sealed class PcProtectionTests
     [InlineData(4, ProtectionState.Off)]
     [InlineData(5, ProtectionState.Off)]
     [InlineData(8, ProtectionState.Off)]
-    [InlineData(0, ProtectionState.Unknown)]
+    [InlineData(0, ProtectionState.Unknown)] // what a standard user is told when only an administrator may read it
     [InlineData(99, ProtectionState.Unknown)]
     public void Device_encryption_follows_the_drives_BitLocker_state(int value, ProtectionState expected)
     {
@@ -125,8 +125,13 @@ public sealed class PcProtectionTests
         Assert.Contains("real-time protection is off", off.Detail, StringComparison.Ordinal);
         Assert.True(off.NeedsAttention);
 
-        Assert.Equal(ProtectionState.Off, Get(Good with { Antivirus = [] }, ProtectionKind.Antivirus).State);
+        // Windows Server lists no antivirus in Security Center: Defender's own answer decides, and without it DevSweep can't tell.
+        Assert.Equal(ProtectionState.Unknown, Get(Good with { Antivirus = [] }, ProtectionKind.Antivirus).State);
         Assert.Equal(ProtectionState.Unknown, Get(Good with { Antivirus = null }, ProtectionKind.Antivirus).State);
+        Assert.Equal(ProtectionState.On, Get(Good with { Antivirus = [], DefenderRealTime = true }, ProtectionKind.Antivirus).State);
+        PcProtection defenderOff = Get(Good with { Antivirus = null, DefenderRealTime = false }, ProtectionKind.Antivirus);
+        Assert.Equal(ProtectionState.Off, defenderOff.State);
+        Assert.True(defenderOff.NeedsAttention);
 
         PcProtection outOfDate = Get(Good with { Antivirus = [new AntivirusProduct("Microsoft Defender Antivirus", 397584)] }, ProtectionKind.Antivirus);
         Assert.Equal(ProtectionState.On, outOfDate.State);
@@ -213,6 +218,8 @@ public sealed class PcProtectionTests
         Assert.Equal(1, r.SecureBoot);
 
         ProtectionReadings fallback = WindowsProtectionReader.Parse("hotfix=2026-11-12\nnetworks=0\n");
+        Assert.True(WindowsProtectionReader.Parse("antivirus-count=0\ndefender=1\n").DefenderRealTime);
+        Assert.False(WindowsProtectionReader.Parse("defender=0\n").DefenderRealTime);
         Assert.Equal(new DateTimeOffset(2026, 11, 12, 0, 0, 0, TimeSpan.Zero), fallback.LastUpdate);
         Assert.Empty(fallback.Connected!);
         Assert.Null(fallback.Antivirus);
