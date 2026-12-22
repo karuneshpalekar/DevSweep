@@ -94,4 +94,10 @@ public interface IDevSweepBackend
 
     /// <summary>What grew or is new since an earlier scan (null on a first scan); records this scan.</summary>
     ScanChanges? CompareAndRecord(IReadOnlyList<Finding> findings, long? diskFree);
+
+    /// <summary>Folders DevSweep never scans (Settings, Folders): saved by the engine, so the command line honours them too.</summary>
+    IReadOnlyList<string> ExcludedFolders => [];
+
+    /// <summary>Replaces the folders DevSweep never scans; returns the saved list.</summary>
+    IReadOnlyList<string> SetExcludedFolders(IReadOnlyList<string> folders) => folders;
 }

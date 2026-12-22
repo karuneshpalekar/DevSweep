@@ -7,14 +7,27 @@ namespace DevSweep.Core.Inventory;
 public interface IRunningProcesses
 {
     IReadOnlyList<string> Names();
+
+    /// <summary>The program files running processes were started from (those Windows will say), for "still running" checks.</summary>
+    IReadOnlyList<string> ExecutablePaths();
 }
 
 /// <summary>The machine's running processes (<see cref="System.Diagnostics.Process.GetProcesses()"/>), read once.</summary>
 public sealed class RunningProcesses : IRunningProcesses
 {
     private readonly Lazy<IReadOnlyList<string>> _names = new(Read);
+    private readonly Lazy<IReadOnlyList<string>> _paths = new(ReadPaths);
 
     public IReadOnlyList<string> Names() => _names.Value;
+
+    public IReadOnlyList<string> ExecutablePaths() => _paths.Value;
+
+    private static List<string> ReadPaths()
+        => Health.Common.WindowsProcessPaths.Instance.Snapshot()
+            .Select(p => p.Path)
+            .OfType<string>()
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
     private static List<string> Read()
     {

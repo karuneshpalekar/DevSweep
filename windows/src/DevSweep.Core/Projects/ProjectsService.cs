@@ -47,6 +47,9 @@ public sealed record ProjectsScanOptions
 
     public IProgress<string>? Progress { get; init; }
 
+    /// <summary>Folders never searched (Settings, Folders DevSweep never scans); null reads the saved list.</summary>
+    public IReadOnlyList<string>? ExcludedFolders { get; init; }
+
     /// <summary>A snapshot after each stage, and as rows fill in (P10: the list on screen is updated in place).</summary>
     public IProgress<ProjectsScanUpdate>? Updates { get; init; }
 }
@@ -178,6 +181,10 @@ public sealed class ProjectsService
     }
 
     public string Profile => _environment.KnownFolder("Profile") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+    /// <summary>Folders DevSweep never scans, as saved in Settings (<c>%LOCALAPPDATA%\DevSweep\excluded-folders.json</c>).</summary>
+    public IReadOnlyList<string> ExcludedFolders
+        => new Safety.ExcludedFolders(_environment.KnownFolder("LocalAppData") is { } local ? Safety.ExcludedFolders.FileUnder(local) : null).Folders;
 
     /// <summary>The folders a refresh searches.</summary>
     public IReadOnlyList<string> Roots(ProjectsScanOptions? options = null)
@@ -513,7 +520,7 @@ public sealed class ProjectsService
         // Recycle Bin, which moves a repo file by file and can take minutes with node_modules. The Recycle Bin is still used when
         // the quarantine can't take it (another kind of drive).
         return new Cleaner(SafetyGuard.ForCurrentUser(devRoots: roots), new HistoryStore(), new QuarantineStore(), new RecycleBin(),
-            new CleanerOptions { RecycleFileLimit = 0, LockPrecheckMaxFiles = 2_000 });
+            new CleanerOptions { RecycleFileLimit = 0, LockPrecheckMaxFiles = 2_000, ExcludedFolders = ExcludedFolders });
     }
 
     private DownloadRequest DownloadRequestFor(Project project, CloneStrategy strategy, string? destination, string? account)

@@ -32,6 +32,7 @@ public static class SettingsSections
         new("accounts", "github", "GitHub accounts", "git identity name email commit sign in account add refresh"),
         new("downloads", "github", "Downloads", "clone download folder workspace code"),
         new("folders", "folders", "Project folders", "search idle node_modules add remove restore defaults drive"),
+        new("excluded", "folders", "Folders DevSweep never scans", "exclude excluded never skip leave out client work drive hide"),
         new("editor", "folders", "Default editor", "open in editor visual studio code rider cursor windsurf"),
         new("ignored", "folders", "Ignored items", "ignore stop ignoring hidden left out"),
         new("scanning", "folders", "Scanning", "exact sizes overview timeout slow check alternate data streams"),

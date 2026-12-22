@@ -2,6 +2,7 @@ using System.Globalization;
 using DevSweep.Core.Cleaning;
 using DevSweep.Core.Locations;
 using DevSweep.Core.Rules;
+using DevSweep.Core.Safety;
 
 namespace DevSweep.Core.Detectors.Projects;
 
@@ -49,7 +50,7 @@ public sealed class StaleProjectArtifactsDetector : Detector<StaleProjectArtifac
         ArgumentNullException.ThrowIfNull(run);
         ArgumentNullException.ThrowIfNull(options);
         var walk = new Walk(run, options);
-        foreach (string root in Roots(run, options))
+        foreach (string root in Roots(run, options).Where(r => !run.Context.IsExcluded(r)))
         {
             walk.Visit(root, 1);
         }
@@ -76,9 +77,15 @@ public sealed class StaleProjectArtifactsDetector : Detector<StaleProjectArtifac
         return roots.Where(r => seen.Add(Path.TrimEndingDirectorySeparator(r))).ToList();
     }
 
+    /// <summary>What a CACHEDIR.TAG-only kind's items say they are made again from.</summary>
+    private const string TagOnlyManifest = "its build files";
+
+    private static bool IsTagOnly(ArtifactKind kind) => kind.Markers is ["*"];
+
     private sealed class Walk(DetectorRun run, Options options)
     {
         private readonly DateTime _cutoff = run.Context.Now.UtcDateTime.AddDays(-options.StaleDays);
+        private readonly HashSet<string> _untrackedChecked = new(StringComparer.OrdinalIgnoreCase);
 
         public List<Candidate> Candidates { get; } = [];
 
@@ -95,6 +102,7 @@ public sealed class StaleProjectArtifactsDetector : Detector<StaleProjectArtifac
             var files = listing.Entries.Where(e => !e.IsDirectory).Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
             ProjectActivityResult? activity = null;
             bool activityRead = false;
+            var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (ArtifactKind kind in ArtifactKinds.All)
             {
                 string? marker = kind.Markers.FirstOrDefault(m => files.Any(f => Glob.IsMatch(m, f)));
@@ -104,12 +112,15 @@ public sealed class StaleProjectArtifactsDetector : Detector<StaleProjectArtifac
                 }
 
                 var artifacts = listing.Entries
-                    .Where(e => e.CanEnter && options.Names.Contains(e.Name) && kind.Folders.Contains(e.Name, StringComparer.OrdinalIgnoreCase) && kind.Confirm(e.Path))
+                    .Where(e => e.CanEnter && options.Names.Contains(e.Name) && kind.Folders.Contains(e.Name, StringComparer.OrdinalIgnoreCase)
+                        && !taken.Contains(e.Path) && !run.Context.IsExcluded(e.Path) && kind.Confirm(e.Path))
                     .ToList();
                 if (artifacts.Count == 0)
                 {
                     continue;
                 }
+
+                taken.UnionWith(artifacts.Select(a => a.Path));
 
                 if (!activityRead)
                 {
@@ -121,10 +132,10 @@ public sealed class StaleProjectArtifactsDetector : Detector<StaleProjectArtifac
                 {
                     run.Note($"{folder}: left alone because its last activity could not be read completely");
                 }
-                else if (activity.LastUtc < _cutoff)
+                else if (activity.LastUtc < _cutoff && WithoutTrackedFiles(artifacts) is { Count: > 0 } untracked)
                 {
-                    string manifest = files.First(f => Glob.IsMatch(marker, f));
-                    Candidates.Add(ToCandidate(folder, kind, artifacts, manifest, kind.Reinstall(files), activity));
+                    string manifest = IsTagOnly(kind) ? TagOnlyManifest : files.First(f => Glob.IsMatch(marker, f));
+                    Candidates.Add(ToCandidate(folder, kind, untracked, manifest, kind.Reinstall(files), activity));
                 }
             }
 
@@ -135,11 +146,45 @@ public sealed class StaleProjectArtifactsDetector : Detector<StaleProjectArtifac
 
             foreach (ProbeEntry child in listing.Entries)
             {
-                if (child.CanEnter && !child.Name.StartsWith('.') && !ArtifactKinds.FolderNames.Contains(child.Name) && !NeverEnter.Contains(child.Name))
+                if (child.CanEnter && !child.Name.StartsWith('.') && !ArtifactKinds.FolderNames.Contains(child.Name) && !NeverEnter.Contains(child.Name)
+                    && !run.Context.IsExcluded(child.Path))
                 {
                     Visit(child.Path, depth + 1);
                 }
             }
+        }
+
+        /// <summary>
+        /// Leaves out build folders with files in git (Mac P14: they are part of the project, whatever their name says),
+        /// and those git can't answer for. Checked last, as it runs git.
+        /// </summary>
+        private List<ProbeEntry> WithoutTrackedFiles(List<ProbeEntry> artifacts)
+        {
+            var kept = new List<ProbeEntry>(artifacts.Count);
+            foreach (ProbeEntry artifact in artifacts)
+            {
+                if (!GitTracked.IsBuildFolder(artifact.Path))
+                {
+                    kept.Add(artifact);
+                    continue;
+                }
+
+                switch (GitTracked.Count(artifact.Path))
+                {
+                    case 0:
+                        kept.Add(artifact);
+                        _untrackedChecked.Add(artifact.Path);
+                        break;
+                    case null:
+                        run.Note($"{artifact.Path}: left alone because git couldn't say whether it tracks files in it");
+                        break;
+                    case int n:
+                        run.Note(string.Create(CultureInfo.InvariantCulture, $"{artifact.Path}: left alone because git tracks {n} file{(n == 1 ? string.Empty : "s")} in it"));
+                        break;
+                }
+            }
+
+            return kept;
         }
 
         private Candidate ToCandidate(string project, ArtifactKind kind, List<ProbeEntry> artifacts, string manifest, string reinstall, ProjectActivityResult activity)
@@ -150,7 +195,9 @@ public sealed class StaleProjectArtifactsDetector : Detector<StaleProjectArtifac
             string daysText = days.ToString(CultureInfo.InvariantCulture);
             var checks = new List<Check>
             {
-                Check.Passed($"{manifest} is here, so {reinstall} brings {folders} back"),
+                Check.Passed(IsTagOnly(kind)
+                    ? $"{folders} {(artifacts.Count == 1 ? "has" : "have")} a CACHEDIR.TAG file: the tool that made {(artifacts.Count == 1 ? "it" : "them")} marks {(artifacts.Count == 1 ? "it" : "them")} as build output, so {reinstall} brings {(artifacts.Count == 1 ? "it" : "them")} back"
+                    : $"{manifest} is here, so {reinstall} brings {folders} back"),
                 Check.Passed(activity.LastUtc == DateTime.MinValue
                     ? "No project files have changed (the dependency and build folders are not counted)"
                     : $"Nothing in {name} changed for {daysText} days: newest is {activity.What}, {activity.LastUtc:yyyy-MM-dd} (dependency and build folders not counted)"),
@@ -158,6 +205,11 @@ public sealed class StaleProjectArtifactsDetector : Detector<StaleProjectArtifac
             if (activity.GitUtc is { } git)
             {
                 checks.Add(Check.Passed($"Last commit or checkout {git:yyyy-MM-dd}"));
+            }
+
+            if (artifacts.Any(a => _untrackedChecked.Contains(a.Path)))
+            {
+                checks.Add(Check.Passed("No file in it is tracked by git"));
             }
 
             checks.Add(Check.Passed($"Only {folders} {(artifacts.Count == 1 ? "is" : "are")} removed; your source, {manifest} and git history stay"));

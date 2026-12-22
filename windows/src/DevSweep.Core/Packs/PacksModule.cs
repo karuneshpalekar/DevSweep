@@ -47,6 +47,8 @@ public sealed class PacksModule(IMachineQueries? machine = null) : IDevSweepModu
         new OrphanedScheduledTasksDetector(Machine),
         new OrphanedRunEntriesDetector(),
         new RecycleBinDetector(Machine),
+        new AgentVersionsDetector(),
+        new AndroidEmulatorsDetector(),
     ];
 
     public void Register(EngineBuilder builder)

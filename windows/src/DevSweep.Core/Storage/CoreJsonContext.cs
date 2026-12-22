@@ -13,4 +13,5 @@ namespace DevSweep.Core.Storage;
 [JsonSerializable(typeof(List<HistoryEntry>))]
 [JsonSerializable(typeof(QuarantineEntry))]
 [JsonSerializable(typeof(Modules.FeatureSettings))]
+[JsonSerializable(typeof(Safety.ExcludedFoldersFile))]
 public sealed partial class CoreJsonContext : JsonSerializerContext;

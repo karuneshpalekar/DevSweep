@@ -17,6 +17,11 @@ public static class SafetyContextFactory
         ".ssh", ".gnupg", ".aws", ".kube", ".docker", ".gradle", ".android", ".nuget",
         ".azure", ".config", ".local", ".cache", ".vscode", ".vscode\\extensions", ".cursor\\extensions",
         ".m2", ".cargo", ".rustup", ".npm", ".claude",
+
+        // P14 (Mac): folders that hold logins, settings or installed tools. Rules may reach into a cache inside
+        // some of them, never take the whole folder.
+        ".codex", ".gemini", ".copilot", ".cursor", ".bun", ".deno", ".yarn", ".conda", ".stack", ".gem", ".bundle",
+        ".local\\share", ".local\\share\\claude", ".local\\bin", ".android\\avd",
     ];
 
     public static SafetyContext ForCurrentUser(IEnumerable<string>? devRoots = null, IEnumerable<string>? quarantineRoots = null)
@@ -34,6 +39,7 @@ public static class SafetyContextFactory
         paths.Add(new ProtectedPath(Path.Combine(localAppData, "Microsoft"), "the folder Windows and Microsoft apps keep their data in"));
         paths.Add(new ProtectedPath(Path.Combine(localAppData, "Packages"), "the folder Store apps keep their data in"));
         paths.Add(new ProtectedPath(Path.Combine(localAppData, "Temp"), "your temporary-files folder"));
+        paths.Add(new ProtectedPath(Path.Combine(localAppData, "Pub", "Cache"), "the Dart and Flutter package folder"));
         paths.Add(new ProtectedPath(Path.GetTempPath(), "your temporary-files folder"));
         paths.AddRange(ProtectedDotFolders.Select(name => new ProtectedPath(Path.Combine(profile, name), $"the {name} folder")));
         paths.AddRange(OneDriveRoots(profile).Select(root => new ProtectedPath(root, "a OneDrive folder")));

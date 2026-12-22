@@ -51,7 +51,7 @@ public sealed class EngineBackend : IDevSweepBackend
         _snapshots = new ScanSnapshotStore(Path.Join(dataFolder, "scans.json"));
         _featuresFile = Path.Join(dataFolder, "features.json");
         Modules = DescribeModules(engine);
-        Health = CoreHealthSource.From(engine, () => _settings.Current.ProjectFolders.Count == 0 ? null : _settings.Current.ProjectFolders, plan => new Cleaner(Guard(), _history, _quarantine, new RecycleBin()).PerformAsync(plan));
+        Health = CoreHealthSource.From(engine, () => _settings.Current.ProjectFolders.Count == 0 ? null : _settings.Current.ProjectFolders, plan => new Cleaner(Guard(), _history, _quarantine, new RecycleBin(), CleanOptions()).PerformAsync(plan));
         Projects = CoreProjectsSource.From(engine, () => _settings.Current.ProjectFolders.Count == 0 ? null : _settings.Current.ProjectFolders, _settings);
     }
 
@@ -152,6 +152,7 @@ public sealed class EngineBackend : IDevSweepBackend
                 Progress = progress,
             },
             ProjectRoots = roots,
+            OpenFiles = RestartManagerOpenFiles.Instance,
             SafetyCheck = path => guard.CheckLexically(path) is { Allowed: false } verdict ? verdict.Reason : null,
         };
         return Task.Run(async () =>
@@ -176,7 +177,7 @@ public sealed class EngineBackend : IDevSweepBackend
 
     public Task<IReadOnlyList<ActionOutcome>> CleanAsync(IReadOnlyList<PlannedAction> plan, IProgress<string> progress, CancellationToken cancellationToken)
     {
-        var cleaner = new Cleaner(Guard(), _history, _quarantine, new RecycleBin());
+        var cleaner = new Cleaner(Guard(), _history, _quarantine, new RecycleBin(), CleanOptions());
         return Task.Run(() => cleaner.RunAsync(plan, progress, cancellationToken), cancellationToken);
     }
 
@@ -248,6 +249,13 @@ public sealed class EngineBackend : IDevSweepBackend
         _snapshots.Record(findings.Select(f => (f.Id, f.Title, f.Size)), diskFree, now);
         return changes;
     }
+
+    public IReadOnlyList<string> ExcludedFolders => _engine.ExcludedFolders.Folders;
+
+    public IReadOnlyList<string> SetExcludedFolders(IReadOnlyList<string> folders) => _engine.ExcludedFolders.Save(folders);
+
+    /// <summary>The cleaner's options: nothing in a folder DevSweep never scans is removed.</summary>
+    private CleanerOptions CleanOptions() => new() { ExcludedFolders = _engine.ExcludedFolders.Folders };
 
     private SafetyGuard Guard()
     {

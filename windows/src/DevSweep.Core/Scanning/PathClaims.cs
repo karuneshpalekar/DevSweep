@@ -15,7 +15,7 @@ internal sealed record ClaimedCandidate(int CheckIndex, Rule Rule, Candidate Can
 /// </summary>
 internal static class PathClaims
 {
-    public static List<ClaimedCandidate> Resolve(IReadOnlyList<CheckResult> checks)
+    public static List<ClaimedCandidate> Resolve(IReadOnlyList<CheckResult> checks, Func<string, bool>? excluded = null)
     {
         var claimed = new List<string>();
         var result = new List<ClaimedCandidate>();
@@ -32,7 +32,7 @@ internal static class PathClaims
                 var kept = candidate.Paths
                     .Select(Normalize)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .Where(path => !claimed.Any(c => IsSameOrInside(path, c)))
+                    .Where(path => !claimed.Any(c => IsSameOrInside(path, c)) && excluded?.Invoke(path) != true)
                     .ToList();
                 if (kept.Count == 0)
                 {

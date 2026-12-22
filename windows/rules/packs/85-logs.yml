@@ -1,0 +1,21 @@
+# Old logs from developer tools (module:packs), as on the Mac (85-logs.yml, P14). Only logs untouched for
+# 30 days: newer ones may still help explain a problem you're looking at. Windows' own crash reports are in
+# 21-windows.yml (crash-dumps, error-reports-*); the iOS Simulator's logs have no Windows counterpart.
+rules:
+  - id: dev-tool-logs
+    title: Old developer tool logs
+    category: leftovers
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      olderThanDays: 30
+      paths: ['{RoamingAppData}\Claude\logs\*', '{LocalAppData}\Packages\*Claude*\LocalCache\Roaming\Claude\logs\*',
+              '{LocalAppData}\JetBrains\*\log\*', '{LocalAppData}\Google\AndroidStudio*\log\*']
+    actions:
+      - kind: delete
+    explain:
+      what: "Logs written by the Claude app, JetBrains IDEs and Android Studio, none changed in the last 30 days."
+      why: "{{size}} of old logs."
+      ifDeleted: "Nothing changes. The tools start new logs as they run."
+      wontLose: "Recent logs, or anything the tools need to run."

@@ -31,7 +31,7 @@ internal sealed partial class ScreenshotTour
         string[] buttons =
         [
             "Check now", "Send a test notification", "Add a GitHub account", "Refresh the accounts", "Add a project folder",
-            "Copy scan report", "Copy diagnostics (version, flags, modules)", "Open log folder",
+            "Copy scan report", "Add a folder DevSweep never scans", "Copy diagnostics (version, flags, modules)", "Open log folder",
             "Open Windows Settings, Privacy and security", "Open Windows Security, Ransomware protection (Controlled folder access)",
         ];
         foreach (string name in buttons)
@@ -80,6 +80,13 @@ internal sealed partial class ScreenshotTour
             await window.WaitForRenderAsync();
             await ShotAsync("settings-" + group, suffix);
         }
+
+        // Folders DevSweep never scans (P14): the sample list has one folder with its remove button.
+        model.OpenSettings("excluded");
+        await window.WaitForRenderAsync();
+        Require(vm.ExcludedFolders.Count > 0, "settings: the sample has no excluded folder");
+        Require(window.Find<Button>("Stop excluding " + vm.ExcludedFolders[0]) is not null, "settings: no remove button for an excluded folder");
+        await ShotAsync("settings-excluded", suffix);
 
         model.OpenSettings("appearance");
         await window.WaitForRenderAsync();

@@ -376,6 +376,40 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings.Update(s => s with { ProjectFolders = [.. s.ProjectFolders.Where(f => !string.Equals(f, full, StringComparison.OrdinalIgnoreCase)), full] });
     }
 
+    /// <summary>Folders DevSweep never scans (P14): nothing inside them is listed, measured or cleaned, and Projects doesn't look in them.</summary>
+    public ObservableCollection<string> ExcludedFolders { get; } = [];
+
+    /// <summary>What the list says when it is empty.</summary>
+    public static string ExcludedFoldersEmptyText => "None. Add a folder to keep DevSweep out of it, such as a client's work or a drive you manage yourself.";
+
+    /// <summary>Raised after the excluded folders change, so Clean up and Projects scan again.</summary>
+    public event EventHandler? ExcludedFoldersChanged;
+
+    /// <summary>Adds a folder DevSweep never scans, then asks for a rescan.</summary>
+    public void AddExcludedFolder(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        SetExcluded(_backend.SetExcludedFolders([.. _backend.ExcludedFolders, Path.GetFullPath(path)]));
+        ExcludedFoldersChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Stops excluding a folder.</summary>
+    public void RemoveExcludedFolder(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        SetExcluded(_backend.SetExcludedFolders([.. _backend.ExcludedFolders.Where(f => !string.Equals(f, path, StringComparison.OrdinalIgnoreCase))]));
+        ExcludedFoldersChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void SetExcluded(IReadOnlyList<string> folders)
+    {
+        ExcludedFolders.Clear();
+        foreach (string folder in folders)
+        {
+            ExcludedFolders.Add(folder);
+        }
+    }
+
     public void RemoveFolder(string path) => _settings.Update(s => s with
     {
         ProjectFolders = [.. s.ProjectFolders.Where(f => !string.Equals(f, path, StringComparison.OrdinalIgnoreCase))],
@@ -488,6 +522,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private void Reload()
     {
+        SetExcluded(_backend.ExcludedFolders);
         ProjectFolders.Clear();
         foreach (string folder in _settings.Current.ProjectFolders)
         {

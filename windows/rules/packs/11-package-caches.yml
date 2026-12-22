@@ -48,7 +48,7 @@ rules:
     minSizeMB: 50
     detector:
       kind: paths
-      paths: ['{yarnCache}', '{LocalAppData}\Yarn\Berry\cache']
+      paths: ['{yarnCache}', '{LocalAppData}\Yarn\Berry\cache', '{Profile}\.yarn\berry\cache']
     actions:
       - kind: delete
       - kind: manual

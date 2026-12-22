@@ -16,13 +16,13 @@ public sealed class SettingsSectionsTests
     {
         Assert.Equal(SettingsSections.All.Count, SettingsSections.All.Select(s => s.Id).Distinct().Count());
         Assert.All(SettingsSections.All, s => Assert.Contains(SettingsSections.Groups, g => g.Id == s.Group));
-        string[] mac = ["appearance", "updates", "login", "schedule", "alerts", "accounts", "downloads", "folders", "ignored", "permissions", "troubleshooting", "modules", "about"];
+        string[] mac = ["appearance", "updates", "login", "schedule", "alerts", "accounts", "downloads", "folders", "excluded", "ignored", "permissions", "troubleshooting", "modules", "about"];
         Assert.All(mac, id => Assert.Contains(SettingsSections.All, s => s.Id == id));
     }
 
     [Theory]
-    [InlineData("", 15)]
-    [InlineData("   ", 15)]
+    [InlineData("", 16)]
+    [InlineData("   ", 16)]
     [InlineData("theme", 1)]
     [InlineData("SCHEDULE", 1)]
     [InlineData("identity email", 1)]

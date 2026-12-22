@@ -21,6 +21,12 @@ public sealed record ScanRequest
     /// <summary>The safety guard's path rules (path to refusal reason); null means none.</summary>
     public Func<string, string?>? SafetyCheck { get; init; }
 
+    /// <summary>Folders DevSweep never scans; null reads the list saved in Settings (<see cref="DevSweepEngine.ExcludedFolders"/>).</summary>
+    public IReadOnlyList<string>? ExcludedFolders { get; init; }
+
+    /// <summary>What programs have open, asked once per scan; null skips that check (the app and CLI pass the real one).</summary>
+    public IOpenFiles? OpenFiles { get; init; }
+
     /// <summary>Overrides "now" (tests).</summary>
     public DateTimeOffset? Now { get; init; }
 
@@ -96,6 +102,10 @@ public sealed class DevSweepEngine
     public string? DefaultUserRulesDirectory
         => _parts.Environment.KnownFolder("LocalAppData") is { } local ? Path.Join(local, "DevSweep", "Rules") : null;
 
+    /// <summary>The folders DevSweep never scans, saved in <c>%LOCALAPPDATA%\DevSweep\excluded-folders.json</c> (Settings and the CLI share it).</summary>
+    public Safety.ExcludedFolders ExcludedFolders
+        => new(_parts.Environment.KnownFolder("LocalAppData") is { } local ? Safety.ExcludedFolders.FileUnder(local) : null);
+
     /// <summary>
     /// Loads bundled and user packs (bad packs reported and skipped), then drops
     /// rules turned off by flags (<c>detector:</c>, <c>category:</c>, <c>rule:</c>).
@@ -128,6 +138,8 @@ public sealed class DevSweepEngine
         {
             ProjectRoots = request?.ProjectRoots,
             SafetyCheck = request?.SafetyCheck,
+            ExcludedFolders = Safety.ExcludedFolders.Normalize(request?.ExcludedFolders ?? ExcludedFolders.Folders),
+            OpenFiles = request?.OpenFiles,
             Registry = _parts.Registry,
         };
     }
