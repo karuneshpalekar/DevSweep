@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.Globalization;
-using System.Text.Json;
 using DevSweep.Core.Health;
 using DevSweep.Core.Health.Runtimes;
 
@@ -68,7 +67,7 @@ internal static class RuntimesCommand
 
         if (asJson)
         {
-            Console.Out.WriteLine(JsonSerializer.Serialize(result, HealthCliJsonContext.Default.VersionsResult));
+            Console.Out.WriteLine(HealthJson.Versions(result));
             return 0;
         }
 

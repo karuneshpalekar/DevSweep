@@ -1,20 +1,19 @@
 using System.CommandLine;
 using System.Globalization;
-using System.Text.Json;
 using DevSweep.Core.Health;
 using DevSweep.Core.Health.Ports;
 using DevSweep.Core.Health.Security;
 
 namespace DevSweep.Cli.Commands.Health;
 
-/// <summary><c>devsweep security [--json] [--project-root DIR]...</c>: secrets left in plain files. Values are never printed.</summary>
+/// <summary><c>devsweep security [--json] [--project-root DIR]...</c>: whether Windows' own protections are on, and secrets left in plain files. Values are never printed.</summary>
 internal static class SecurityCommand
 {
     public static Command Create()
     {
         var json = new Option<bool>("--json") { Description = "Print the result as JSON." };
         var roots = new Option<string[]>("--project-root") { Description = "Project folders to check for .env files (default: the usual ones).", AllowMultipleArgumentsPerToken = true };
-        var command = new Command("security", "Secrets left in Downloads, Desktop, Documents and project folders (names and first kilobytes only; values never shown).");
+        var command = new Command("security", "Whether device encryption, the firewall, virus protection, Secure Boot, UAC, SmartScreen and Windows Update are on (read-only), and secrets left in Downloads, Desktop, Documents and project folders (names and first kilobytes only; values never shown).");
         command.Options.Add(json);
         command.Options.Add(roots);
         command.SetAction(parse => Run(parse.GetValue(json), parse.GetValue(roots)));
@@ -31,11 +30,27 @@ internal static class SecurityCommand
         SecurityResult result = health.Checks.Security(health.Engine, roots is { Length: > 0 } ? roots : null);
         if (asJson)
         {
-            Console.Out.WriteLine(JsonSerializer.Serialize(result, HealthCliJsonContext.Default.SecurityResult));
+            Console.Out.WriteLine(HealthJson.Security(result));
             return 0;
         }
 
         var o = Console.Out;
+        foreach (PcProtection p in result.Protections)
+        {
+            string mark = p.State switch { ProtectionState.On => "+", ProtectionState.Off => "!", _ => "?" };
+            o.WriteLine($"{mark} {p.Title}  [{p.Status}]  {p.Detail}");
+            if (p.State != ProtectionState.On)
+            {
+                o.WriteLine($"    {p.WhatToDo}");
+            }
+        }
+
+        if (result.Protections.Count > 0)
+        {
+            o.WriteLine("DevSweep only reads these settings. It never changes them.");
+            o.WriteLine();
+        }
+
         o.WriteLine($"Looked in: {string.Join("; ", result.Looked)}");
         if (result.Findings.Count == 0)
         {
@@ -104,7 +119,7 @@ internal static class PortsCommand
         PortsResult result = health.Checks.Ports(health.Engine, all);
         if (asJson)
         {
-            Console.Out.WriteLine(JsonSerializer.Serialize(result, HealthCliJsonContext.Default.PortsResult));
+            Console.Out.WriteLine(HealthJson.Ports(result));
             return 0;
         }
 
@@ -163,7 +178,7 @@ internal static class PortsCommand
 
         if (asJson)
         {
-            Console.Out.WriteLine(JsonSerializer.Serialize(result, HealthCliJsonContext.Default.StopResult));
+            Console.Out.WriteLine(HealthJson.Stop(result));
         }
         else
         {

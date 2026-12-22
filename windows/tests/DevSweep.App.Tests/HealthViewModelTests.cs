@@ -272,6 +272,47 @@ public sealed class HealthViewModelTests
         Assert.Equal(HealthTab.Ports, model.Health.Tab);
         Assert.NotNull(model.Health.SelectedPortInfo);
     }
+
+    [Fact]
+    public async Task Protections_show_on_the_Security_tab_and_only_the_ones_that_need_attention_count()
+    {
+        (HealthViewModel vm, FakeHealth source, _, _) = await Ready();
+        Assert.Equal(7, vm.Protections.Count);
+        Assert.Empty(vm.ProtectionsNeedingAttention);
+        Assert.Contains(vm.Protections, p => p.Kind == ProtectionKind.SecureBoot && p.Status == "Off, optional" && !p.NeedsAttention);
+        Assert.Contains(vm.Protections, p => p.Kind == ProtectionKind.DeviceEncryption && p.Status == "Couldn't tell");
+        Assert.Equal("Nothing needs attention · couldn't tell 1", vm.ProtectionSummary);
+        string before = vm.Count(HealthTab.Security);
+
+        source.Report = source.Report with { Security = source.Report.Security! with { Protections = SampleData.ProtectionsNeedingAttention } };
+        await vm.LoadAsync();
+        Assert.Equal(3, vm.ProtectionsNeedingAttention.Count);
+        Assert.Equal((int.Parse(before, System.Globalization.CultureInfo.InvariantCulture) + 3).ToString(System.Globalization.CultureInfo.InvariantCulture), vm.Count(HealthTab.Security));
+        Assert.Equal("3 need attention", vm.ProtectionSummary);
+
+        vm.SelectedSecurity = PcProtection.IdPrefix + ProtectionKind.WindowsUpdate;
+        Assert.Equal(ProtectionKind.WindowsUpdate, vm.SelectedProtection?.Kind);
+        Assert.Null(vm.SelectedFinding);
+    }
+
+    [Fact]
+    public async Task A_protection_that_needs_attention_is_a_Home_row_that_opens_its_panel()
+    {
+        var backend = new SampleBackend();
+        var model = new MainViewModel(backend, new AppSettingsStore(null));
+        await model.Health.LoadAsync();
+        model.Home.Refresh();
+        Assert.DoesNotContain(model.Home.Attention, a => a.Item?.Contains(PcProtection.IdPrefix, StringComparison.Ordinal) == true);
+
+        model.Health.Report = model.Health.Report! with { Security = model.Health.Report.Security! with { Findings = [], Protections = SampleData.ProtectionsNeedingAttention } };
+        model.Home.Refresh();
+        AttentionRow row = model.Home.Attention.First(a => a.Item?.Contains(PcProtection.IdPrefix, StringComparison.Ordinal) == true);
+        Assert.Equal("Security", row.Tag);
+        model.OpenAttention(row);
+        Assert.Equal(HealthTab.Security, model.Health.Tab);
+        Assert.NotNull(model.Health.SelectedProtection);
+        Assert.True(model.Health.SelectedProtection!.NeedsAttention);
+    }
 }
 
 public sealed class RealStopTests

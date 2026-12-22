@@ -75,6 +75,7 @@ internal sealed partial class ScreenshotTour
         Log.Write("health: a OneDrive finding is blocked from the Recycle Bin with a plain reason");
         await SecurityPanelAsync(health, "SSH private key", "health-security-fine", suffix, []);
         health.SelectedSecurity = null;
+        await ProtectionsAsync(health, suffix);
 
         // Ports.
         health.Tab = HealthTab.Ports;
@@ -122,6 +123,7 @@ internal sealed partial class ScreenshotTour
         health.SelectedSecurity = health.NeedsAction[0].Id;
         await ShotAsync("health-security", "highcontrast");
         health.SelectedSecurity = null;
+        await ProtectionsAsync(health, "highcontrast");
         health.Tab = HealthTab.Ports;
         health.SelectedPort = health.DevelopmentPorts[0].Id;
         await ShotAsync("health-ports", "highcontrast");
@@ -152,6 +154,44 @@ internal sealed partial class ScreenshotTour
         health.SelectedSecurity = null;
         await HealthStatesAsync(health, "highcontrast");
         health.Tab = HealthTab.Tools;
+    }
+
+    /// <summary>
+    /// "Is this PC protected?": the group as the sample PC has it (on, optional off, couldn't tell), the panel of one Windows
+    /// couldn't answer, then the group when some need attention and the Windows Update panel with its Settings button.
+    /// </summary>
+    private async Task ProtectionsAsync(HealthViewModel health, string suffix)
+    {
+        HealthReport report = health.Report ?? throw new InvalidOperationException("health: no report for the protections");
+        SecurityResult security = report.Security ?? throw new InvalidOperationException("health: no security result for the protections");
+        health.Tab = HealthTab.Security;
+        health.SelectedSecurity = PcProtection.IdPrefix + ProtectionKind.DeviceEncryption;
+        await window.WaitForRenderAsync();
+        ScrollPanel(0);
+        await ShotAsync("health-security-protection-unknown", suffix);
+        CheckReachable(["Copy the command that checks Device encryption"]);
+        Require(window.Find<Button>("Open Settings for Device encryption") is not null, "health: a protection DevSweep couldn't read has no way to its Settings page");
+
+        health.SelectedSecurity = null;
+        health.Report = report with { Security = security with { Protections = SampleData.ProtectionsNeedingAttention } };
+        await window.WaitForRenderAsync();
+        await ShotAsync("health-security-protection", suffix);
+        Require(health.Count(HealthTab.Security) == (health.NeedsAction.Count + 3).ToString(System.Globalization.CultureInfo.InvariantCulture), "health: protections that are off don't count on the Security tab");
+        health.SelectedSecurity = PcProtection.IdPrefix + ProtectionKind.WindowsUpdate;
+        await window.WaitForRenderAsync();
+        ScrollPanel(0);
+        await ShotAsync("health-security-protection-update", suffix);
+        CheckReachable(["Open Settings for Windows Update", "Copy the command that checks Windows Update"]);
+        health.SelectedSecurity = PcProtection.IdPrefix + ProtectionKind.SecureBoot;
+        await window.WaitForRenderAsync();
+        Require(window.Find<Button>("Open Settings for Secure Boot") is not null, "health: an optional protection that's off has no way to its Settings page");
+        health.SelectedSecurity = PcProtection.IdPrefix + ProtectionKind.Antivirus;
+        await window.WaitForRenderAsync();
+        Require(window.Find<Button>("Open Windows Security for Virus protection") is null, "health: a protection that's on shouldn't offer to open Windows Security");
+        health.SelectedSecurity = null;
+        health.Report = report;
+        await window.WaitForRenderAsync();
+        Log.Write("health: protections ok, each On, Off or Couldn't tell, opening only Settings pages");
     }
 
     /// <summary>The loading, off, failed and empty states.</summary>

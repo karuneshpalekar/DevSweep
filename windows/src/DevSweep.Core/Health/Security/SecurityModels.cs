@@ -65,6 +65,9 @@ public sealed record SecurityResult
 {
     public IReadOnlyList<SecurityFinding> Findings { get; init; } = [];
 
+    /// <summary>Windows' own protections ("Is this PC protected?"); empty when they weren't read.</summary>
+    public IReadOnlyList<PcProtection> Protections { get; init; } = [];
+
     /// <summary>Folders looked in (Known Folders as redirected, and project roots).</summary>
     public IReadOnlyList<string> Looked { get; init; } = [];
 

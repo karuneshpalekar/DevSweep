@@ -1,3 +1,19 @@
 # DevSweep for Windows: next release (draft)
 
 Draft notes for the next Windows release. Each milestone adds its own section; rename to `<version>.md` when releasing.
+
+## Is this PC protected? (P23)
+
+- **Health, Security now shows whether Windows' own protections are on:** device encryption (BitLocker) on the
+  system drive, Windows Firewall for the kind of network you're on, virus protection (Microsoft Defender or the
+  antivirus registered with Windows Security), Secure Boot, User Account Control, SmartScreen for apps and files, and
+  whether Windows Update installed anything in the last 60 days. Each says why it matters and how to turn it on, with
+  a button that opens the right page of Settings or Windows Security.
+- DevSweep only reads these settings. It never changes them and never asks for administrator rights. When Windows
+  doesn't give a clear answer (device encryption, for example, is only reported to an administrator on some PCs), it
+  says "Couldn't tell" instead of guessing, and shows the command to check it yourself.
+- Secure Boot is a firmware setting that many developer PCs turn off on purpose (Linux, unsigned drivers), so it's
+  shown as optional and doesn't count as a problem. Protections that are off count on the Security tab and appear on
+  Home under "Needs your attention".
+- `devsweep security` prints the protections before the secrets, and `devsweep security --json` adds `protections`
+  next to `findings`. `devsweep ports --json` no longer includes full command lines, which can hold passwords.

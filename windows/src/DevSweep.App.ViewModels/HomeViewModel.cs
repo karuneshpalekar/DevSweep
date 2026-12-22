@@ -193,6 +193,11 @@ public sealed partial class HomeViewModel : ObservableObject
                 healthRows.Add(new AttentionRow("Security", item.Level == SecurityLevel.Critical ? Tone.Critical : Tone.Caution, $"{item.Title}: {item.Status}. {item.WhatToDo}", "health", "security:" + item.Id));
             }
 
+            foreach (PcProtection protection in _health.ProtectionsNeedingAttention)
+            {
+                healthRows.Add(new AttentionRow("Security", Tone.Caution, $"{protection.Title}: {protection.Status}. {protection.Detail}", "health", "security:" + protection.Id));
+            }
+
             foreach (RuntimeReport tool in (health.Versions?.Runtimes ?? []).Where(t => t.NeedsAttention))
             {
                 RuntimeIssue issue = tool.Issues.OrderBy(i => i.Level).First();

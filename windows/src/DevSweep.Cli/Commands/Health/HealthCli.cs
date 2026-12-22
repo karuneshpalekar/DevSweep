@@ -1,9 +1,5 @@
 using System.Diagnostics;
-using System.Text.Json.Serialization;
 using DevSweep.Core.Health;
-using DevSweep.Core.Health.Ports;
-using DevSweep.Core.Health.Runtimes;
-using DevSweep.Core.Health.Security;
 using DevSweep.Core.Modules;
 
 namespace DevSweep.Cli.Commands.Health;
@@ -68,15 +64,3 @@ internal static class HealthCommands
         root.Subcommands.Add(CtrlCCommand.Create());
     }
 }
-
-/// <summary>Source-generated JSON for the Health commands (AOT and trim safe).</summary>
-[JsonSourceGenerationOptions(
-    WriteIndented = true,
-    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-    UseStringEnumConverter = true,
-    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
-[JsonSerializable(typeof(VersionsResult))]
-[JsonSerializable(typeof(SecurityResult))]
-[JsonSerializable(typeof(PortsResult))]
-[JsonSerializable(typeof(StopResult))]
-internal sealed partial class HealthCliJsonContext : JsonSerializerContext;

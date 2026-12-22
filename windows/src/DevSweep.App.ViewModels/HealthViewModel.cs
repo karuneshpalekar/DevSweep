@@ -300,6 +300,27 @@ public sealed partial class HealthViewModel(IHealthSource? source, AppSettingsSt
 
     public SecurityFinding? SelectedFinding => SelectedSecurity is null ? null : Report?.Security?.Findings.FirstOrDefault(f => f.Id == SelectedSecurity);
 
+    /// <summary>Windows' own protections ("Is this PC protected?"), in the order shown.</summary>
+    public IReadOnlyList<PcProtection> Protections => Report?.Security?.Protections ?? [];
+
+    /// <summary>Protections that are off and not optional: they count like findings that need action.</summary>
+    public IReadOnlyList<PcProtection> ProtectionsNeedingAttention => [.. Protections.Where(p => p.NeedsAttention)];
+
+    /// <summary>The protection whose panel is open (it shares <see cref="SelectedSecurity"/> with the findings).</summary>
+    public PcProtection? SelectedProtection => SelectedSecurity is null ? null : Protections.FirstOrDefault(p => p.Id == SelectedSecurity);
+
+    /// <summary>"Nothing needs attention", or "2 need attention · couldn't tell 1": the line under "Is this PC protected?".</summary>
+    public string ProtectionSummary
+    {
+        get
+        {
+            int need = ProtectionsNeedingAttention.Count;
+            int unknown = Protections.Count(p => p.State == ProtectionState.Unknown);
+            string head = need == 0 ? "Nothing needs attention" : $"{need} need{(need == 1 ? "s" : string.Empty)} attention";
+            return unknown == 0 ? head : $"{head} · couldn't tell {unknown}";
+        }
+    }
+
     public int IgnoredFindings => Report?.Security is { } s ? s.Findings.Count(f => IgnoredIds.Contains(f.Id)) : 0;
 
     /// <summary>Why "Move to Recycle Bin" is not offered or not possible for this finding, or null when it is.</summary>
@@ -458,7 +479,7 @@ public sealed partial class HealthViewModel(IHealthSource? source, AppSettingsSt
     public string Count(HealthTab tab) => Report is null ? string.Empty : tab switch
     {
         HealthTab.Tools => Nonzero(Report.Versions is null ? 0 : FilterCount(ToolsFilter.NeedsAttention)),
-        HealthTab.Security => Nonzero(NeedsAction.Count),
+        HealthTab.Security => Nonzero(NeedsAction.Count + ProtectionsNeedingAttention.Count),
         _ => Nonzero(DevelopmentPorts.Count),
     };
 
@@ -468,6 +489,7 @@ public sealed partial class HealthViewModel(IHealthSource? source, AppSettingsSt
     {
         OnPropertyChanged(nameof(NeedsAction));
         OnPropertyChanged(nameof(LooksFine));
+        OnPropertyChanged(nameof(Protections));
         OnPropertyChanged(nameof(DevelopmentPorts));
         OnPropertyChanged(nameof(OtherPorts));
         OnPropertyChanged(nameof(AllToolRows));

@@ -399,6 +399,7 @@ public static class SampleData
         {
             Date = Now,
             Looked = [@"C:\Users\alex\Downloads", @"C:\Users\alex\Desktop", @"C:\Users\alex\Documents", @"D:\src"],
+            Protections = PcProtections.Evaluate(Readings(), Now),
             Findings =
             [
                 Secret(SecurityKind.CloudAccessKeys, SecurityLevel.Critical, "AWS access keys", @"C:\Users\alex\Downloads\credentials (1).csv", "Plain text", "Anyone with this file can use your AWS account.", "Store the key in a password manager or the AWS CLI's credentials file, then delete this file.")
@@ -760,6 +761,37 @@ public static class SampleData
         LatestInCycle = latest,
         IsLts = lts,
     };
+
+    /// <summary>
+    /// A typical developer PC: protected, with Secure Boot off (optional, for a Linux dual boot) and device encryption that Windows
+    /// answers only to an administrator ("Couldn't tell"). Nothing needs attention, so the counts elsewhere stay as they are.
+    /// </summary>
+    public static ProtectionReadings Readings() => new()
+    {
+        SystemDrive = "C:",
+        BitLocker = null,
+        Firewall = new Dictionary<FirewallProfile, bool> { [FirewallProfile.Domain] = true, [FirewallProfile.Private] = true, [FirewallProfile.Public] = true },
+        Connected = [FirewallProfile.Private],
+        Antivirus = [new AntivirusProduct("Microsoft Defender Antivirus", 397568)],
+        SecureBoot = 0,
+        UacKeyFound = true,
+        EnableLua = 1,
+        ConsentPromptBehaviorAdmin = 5,
+        SmartScreenKeyFound = true,
+        SmartScreenSetting = "Warn",
+        LastUpdate = Now.AddDays(-9),
+    };
+
+    /// <summary>The same PC when some protections need attention (the tour): not encrypted, the firewall off on the public network it's on, updates 94 days old.</summary>
+    public static IReadOnlyList<PcProtection> ProtectionsNeedingAttention { get; } = PcProtections.Evaluate(
+        Readings() with
+        {
+            BitLocker = 2,
+            Firewall = new Dictionary<FirewallProfile, bool> { [FirewallProfile.Domain] = true, [FirewallProfile.Private] = true, [FirewallProfile.Public] = false },
+            Connected = [FirewallProfile.Public],
+            LastUpdate = Now.AddDays(-94),
+        },
+        Now);
 
     private static SecurityFinding Secret(SecurityKind kind, SecurityLevel level, string title, string path, string status, string why, string whatToDo) => new()
     {
