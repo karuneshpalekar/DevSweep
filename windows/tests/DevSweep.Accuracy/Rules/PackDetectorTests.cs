@@ -467,7 +467,7 @@ public sealed class PackDetectorTests(ITestOutputHelper output) : IDisposable
 
         Finding edgeCache = Only(result, "edge-cache");
         Assert.Equal(["msedge"], edgeCache.BlockingApps);
-        Assert.Contains(edgeCache.Checks, c => c.Status == CheckStatus.Warning && c.Text.Contains("msedge is running", StringComparison.Ordinal));
+        Assert.Contains(edgeCache.Checks, c => c.Status == CheckStatus.Warning && c.Text.Contains("Microsoft Edge is running", StringComparison.Ordinal));
         PackPathRuleTests.AssertExact(Only(result, "brave-cache"), 60 * Mb, output);
 
         Finding profile = Only(result, "chrome-profiles");

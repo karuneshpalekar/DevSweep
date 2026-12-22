@@ -27,10 +27,11 @@ internal sealed class FindingBuilder(ScanContext context, ScanOptions options)
         }
 
         var checks = new List<Check>(candidate.Checks);
-        List<string> blocking = [.. Blocking(rule.Blockers).Select(AppNames.Friendly).Distinct(StringComparer.Ordinal)];
+        List<string> blocking = Blocking(rule.Blockers);
         if (blocking.Count > 0)
         {
-            checks.Add(Check.Warning($"{Words.Join(blocking)} {(blocking.Count == 1 ? "is" : "are")} running. It has to quit first."));
+            List<string> named = [.. blocking.Select(AppNames.Friendly).Distinct(StringComparer.Ordinal)];
+            checks.Add(Check.Warning($"{Words.Join(named)} {(named.Count == 1 ? "is" : "are")} running. It has to quit first."));
         }
         else if (rule.Blockers.Count > 0)
         {

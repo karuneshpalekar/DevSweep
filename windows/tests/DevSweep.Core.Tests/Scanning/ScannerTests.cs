@@ -160,7 +160,7 @@ public sealed class ScannerTests
         Assert.Equal("2.9 MB in 1 places", finding.Explanation.Why);
         Assert.Equal(["tool", "clean", P("cache")], finding.Actions[1].Command);
         Assert.Equal(["thing"], finding.BlockingApps);
-        Assert.Contains(finding.Checks, c => c.Status == CheckStatus.Warning && c.Text.Contains("thing is running", StringComparison.Ordinal));
+        Assert.Contains(finding.Checks, c => c.Status == CheckStatus.Warning && c.Text.Contains("Thing is running", StringComparison.Ordinal));
         Assert.Equal("Nothing to undo for Thing.", finding.UndoNote);
         Assert.All(_measurer.Calls, c => Assert.Equal(SizeMode.Overview, c.Mode));
     }
