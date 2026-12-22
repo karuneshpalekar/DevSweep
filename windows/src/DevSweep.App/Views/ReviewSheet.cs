@@ -189,9 +189,36 @@ internal static class ReviewSheet
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
         AutomationProperties.SetName(expander, picker.Label);
+
+        // The header is styled text, so the expander's own toggle (the Tab stop) gets the label as its name too (P16: the
+        // review shot's tab-order check found it unnamed once a browser's profile picker was in it).
+        string label = picker.Label;
+        expander.Loaded += (_, _) => NameHeaderToggle(expander, label);
         expander.Expanding += (_, _) => vm.SetPartsExpanded(id, true);
         expander.Collapsed += (_, _) => vm.SetPartsExpanded(id, false);
         return expander;
+    }
+
+    /// <summary>Gives the first toggle button inside <paramref name="root"/> (an expander's header) the name <paramref name="name"/>.</summary>
+    private static void NameHeaderToggle(DependencyObject root, string name)
+    {
+        var pending = new Queue<DependencyObject>();
+        pending.Enqueue(root);
+        while (pending.Count > 0)
+        {
+            DependencyObject node = pending.Dequeue();
+            if (node is Microsoft.UI.Xaml.Controls.Primitives.ToggleButton toggle)
+            {
+                AutomationProperties.SetName(toggle, name);
+                return;
+            }
+
+            int count = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(node);
+            for (int i = 0; i < count; i++)
+            {
+                pending.Enqueue(Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(node, i));
+            }
+        }
     }
 
     /// <summary>While cleaning: every item with its state (done, in progress, waiting), so a long clean is never a silent bar.</summary>

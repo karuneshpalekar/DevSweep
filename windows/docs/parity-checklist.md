@@ -42,7 +42,8 @@ P4 (2026-11-17) opened the `windows-p4-polish` shots (details in `p4-polish.md`)
 | Row: checkbox, title, what, size, confidence badge, ⓘ | Clean up, `ListRow` | verified-by-screenshot (light) | P4 |
 | Per-item action picker (only with 2+ actions) | Row combo box or label | verified-by-screenshot (light) | P4 |
 | ⓘ inspector as a sliding side panel, primary actions pinned in a footer | `SidePanel` (slide, cross-fade, Esc, focus return; the whole body when narrow) | verified-by-screenshot (light); pinned footer asserted by window geometry | P4 |
-| Inspector sections (what it is ... where it is), action cards | Inspector | verified-by-screenshot (light, dark, high contrast). The Mac's "parts" list is not available (Core has no parts on Windows) | P4 |
+| Inspector sections (what it is ... where it is), action cards | Inspector | verified-by-screenshot (light, dark, high contrast). The parts list came in P13 (projects) and P16 (browser profiles) | P4 |
+| Browser caches: one item per browser, one tick box per profile named from Local State, all ticked | Inspector "N profiles" list, Review profile picker (Chrome, Edge, Brave) | built (P16); see p16-parts-and-toolchains.md for the shots | P16 |
 | "Better option" callout | Inspector | built (the sample data has no item with one, so no screenshot shows it) | P4 |
 | Quit-first blocking app with a Quit button | Inspector, Review rows | built (P4); the button is on screen in `inspector-blocked` and `review`, the real quit is not verified against a real app | P4 |
 | Selection bar, Review N items (Review 0 items, disabled) | Clean up bottom bar | verified-by-screenshot (light) | P4 |
@@ -56,6 +57,8 @@ P4 (2026-11-17) opened the `windows-p4-polish` shots (details in `p4-polish.md`)
 | Cleaning progress per item, outcomes with freed-space reconciliation | Review sheet | built (per-item progress is in the tour only as a state change; not shot); outcomes verified-by-screenshot (light) | P4 |
 | History by day with Restore | History | verified-by-screenshot (light) | P4 |
 | Quarantine size and Empty (with confirm) | History banner | verified-by-screenshot (light) | P4 |
+| Parts in the command line (Mac: parts in `scan --json`, `apply-plan` with excluded parts) | `devsweep scan` lists parts; `devsweep clean <id> [--part name]... [--all-parts] [--confirm]` | built (P16); Core and NTFS tests, the command itself not run in CI | P16 |
+| Rules `gradle-daemons`, `kotlin-native-old` | Clean up (Package caches, Toolchains) | built (P16); `gradle-daemons` keeps the newest daemon version (the Mac takes the whole folder while no daemon runs) | P16 |
 
 ## Projects (P1)
 

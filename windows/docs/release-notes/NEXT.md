@@ -2,6 +2,27 @@
 
 Draft notes for the next Windows release. Each milestone adds its own section; rename to `<version>.md` when releasing.
 
+## Browser profiles, parts on the command line, Gradle and Kotlin/Native (P16)
+
+- **Browser caches by profile.** Chrome, Edge and Brave now each show one cache item, with every profile listed by the
+  name the browser gives it ("Work", "Personal"), its account and when it was last used. All profiles are ticked. In
+  Review you can untick any profile to keep its cache. Only cache folders go, as before: logins, bookmarks, history and
+  extensions stay. While a browser is running, its item waits until you quit it.
+- **Parts on the command line.** `devsweep scan` prints each item's id and, for items with parts (profiles, projects),
+  every part with its size and whether it is ticked. `devsweep scan --json` includes the parts.
+- **New `devsweep clean` command.** It cleans items from a scan. Name the items by id (or rule id) and choose parts with
+  `--part <name or path>` (repeatable) or `--all-parts`. Without either, the parts ticked by default are cleaned.
+  Without `--confirm` it only shows what would happen. With `--confirm` it cleans exactly those parts, and History
+  records it as the app does. Example: `devsweep clean chrome-cache --part Work --confirm`.
+- **Old Gradle daemon logs.** Gradle keeps logs for every version it has run (`.gradle\daemon\<version>`). DevSweep now
+  lists the folders of old versions and keeps the newest one, the version a running daemon most likely uses. The
+  rule's id changed from `gradle-daemon-logs` to `gradle-daemons`, the Mac's id. If you had ignored it, ignore it again.
+- **Old Kotlin/Native toolchains.** Compilers Gradle downloaded for Kotlin Multiplatform
+  (`.konan\kotlin-native-prebuilt-windows-x86_64-*`) are listed, except the newest. They go to the Recycle Bin.
+- **Guided PostgreSQL upgrade with Chocolatey.** The install line broke when the password had a space or a double
+  quote. Chocolatey now gets a temporary password of letters and digits. The next line sets your password, read from
+  the window and passed to psql on its input, so it never appears on a command line and any character works.
+
 ## What AI coding tools leave behind (P15)
 
 - **Antigravity conversations for projects you deleted.** Antigravity 2 keeps every agent conversation (its transcript,

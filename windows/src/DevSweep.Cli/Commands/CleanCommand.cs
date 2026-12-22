@@ -76,7 +76,7 @@ internal static class CleanCommand
         var plan = new List<PlannedAction>();
         foreach (Finding finding in found)
         {
-            CleanAction? chosen = kind is null ? finding.Actions.FirstOrDefault() : finding.Actions.FirstOrDefault(a => a.Kind == kind);
+            CleanAction? chosen = kind is null ? (finding.Actions.Count > 0 ? finding.Actions[0] : null) : finding.Actions.FirstOrDefault(a => a.Kind == kind);
             if (chosen is null)
             {
                 problems.Add($"{finding.Title} ({finding.Id}) can't be cleaned with {(kind is null ? "any action" : actionName)}; its actions are {string.Join(", ", finding.Actions.Select(a => Name(a.Kind)))}.");
