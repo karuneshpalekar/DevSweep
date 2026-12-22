@@ -52,6 +52,9 @@ public sealed class HealthChecks(HealthFeatures features)
 {
     public HealthFeatures Features { get; } = features ?? throw new ArgumentNullException(nameof(features));
 
+    /// <summary>Where Windows' protections are read from (tests use fixed readings).</summary>
+    public IProtectionReader ProtectionReader { get; init; } = WindowsProtectionReader.Instance;
+
     /// <summary>What probes read, from the engine's environment, registry, locations and inventory.</summary>
     public static ProbeContext CreateContext(DevSweepEngine engine, bool runPrograms = true)
     {
@@ -97,7 +100,11 @@ public sealed class HealthChecks(HealthFeatures features)
         Require(Features.Security, HealthFeatures.SecurityFlag);
         ProbeContext context = CreateContext(engine, runPrograms: false);
         WindowsGitRunner? git = WindowsGitRunner.Find(context, out string? whyNot);
-        return SecurityScanner.Scan(engine.Environment, projectRoots ?? ProjectRequirementScanner.DefaultRoots(engine.Environment), git, whyNot);
+
+        // Windows' protections are read while the folders are scanned, so they add no time of their own.
+        Task<IReadOnlyList<PcProtection>> protections = Task.Run(() => PcProtections.Evaluate(ProtectionReader.Read(), DateTimeOffset.Now));
+        SecurityResult result = SecurityScanner.Scan(engine.Environment, projectRoots ?? ProjectRequirementScanner.DefaultRoots(engine.Environment), git, whyNot);
+        return result with { Protections = protections.GetAwaiter().GetResult() };
     }
 
     public PortsResult Ports(DevSweepEngine engine, bool includeOthers = false)

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using DevSweep.Core.Health.Security;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace DevSweep.App.Toolkit;
@@ -65,6 +66,30 @@ internal static class Shell
         catch (System.ComponentModel.Win32Exception)
         {
             // No browser could be started; nothing else to do.
+        }
+    }
+
+    /// <summary>
+    /// Opens a Settings or Windows Security page (<c>ms-settings:</c>, <c>windowsdefender:</c>) or Windows' User Account Control
+    /// settings, for the person to change something there. Only links on DevSweep's own list are opened.
+    /// </summary>
+    public static void OpenSettings(string link)
+    {
+        if (!PcProtections.IsSettingsLink(link))
+        {
+            return;
+        }
+
+        try
+        {
+            ProcessStartInfo start = string.Equals(link, PcProtections.UacSettings, StringComparison.OrdinalIgnoreCase)
+                ? new ProcessStartInfo(Path.Join(Environment.SystemDirectory, link)) { UseShellExecute = true }
+                : new ProcessStartInfo(link) { UseShellExecute = true };
+            using Process? process = Process.Start(start);
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // The page could not be opened; nothing else to do.
         }
     }
 

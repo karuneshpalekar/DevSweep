@@ -25,6 +25,7 @@ internal static class HealthPanels
         string id = parts[^1];
         return parts[0] switch
         {
+            "sec" when vm.Protections.FirstOrDefault(p => p.Id == id) is { } protection => Protection(vm, protection),
             "sec" => vm.Report?.Security?.Findings.FirstOrDefault(f => f.Id == id) is { } finding ? Security(vm, finding, subs) : new Grid(),
             "port" => vm.Report?.Ports?.Ports.FirstOrDefault(p => p.Id == id) is { } port ? Port(vm, port, subs) : new Grid(),
             _ => id switch
@@ -624,6 +625,35 @@ internal static class HealthPanels
 
             return box;
         }, nameof(HealthViewModel.Notice)));
+        return PanelFrame.Build(Frame(panel), footer);
+    }
+
+    // ---- One of Windows' protections ----------------------------------------------------------------------------------------
+
+    private static UIElement Protection(HealthViewModel vm, PcProtection protection)
+    {
+        StackPanel panel = Panel();
+        panel.Children.Add(Header(vm, protection.Title, protection.Summary, Ds.StatusTag(protection.Status, HealthView.ProtectionTone(protection))));
+        panel.Children.Add(Section("What DevSweep found", Selectable(Ui.Text(protection.Detail))));
+        panel.Children.Add(Section("Why it matters", Selectable(Ui.Text(protection.Why))));
+        panel.Children.Add(Section("What to do", Selectable(Ui.Text(protection.WhatToDo))));
+        UIElement? admin = protection.CommandNeedsAdmin
+            ? Ui.H(Tokens.Space1, Ui.Icon(Icons.Lock, 12), Ui.Caption("Answers only in PowerShell opened as administrator."))
+            : null;
+        panel.Children.Add(Section("Check it yourself",
+            Ui.Card(Selectable(Ui.Text(protection.Command, "DsMono")), "DsCodeBox"),
+            admin,
+            FlowButtons.Build(Ui.Button("Copy", () => Shell.Copy(protection.Command), $"Copy the command that checks {protection.Title}"))));
+        panel.Children.Add(Ui.Caption(protection.Optional
+            ? "DevSweep only reads this setting. It never changes it. It's optional, so it never counts as a problem."
+            : "DevSweep only reads this setting. It never changes it."));
+        if (protection.State == ProtectionState.On || protection.SettingsLink is not { } link || !PcProtections.IsSettingsLink(link))
+        {
+            return Frame(panel);
+        }
+
+        var footer = new PanelFooter("Protection actions");
+        footer.Set(FlowButtons.Build(Ui.Button(PcProtections.ButtonText(link), () => Shell.OpenSettings(link), $"{PcProtections.ButtonText(link)} for {protection.Title}", accent: true)));
         return PanelFrame.Build(Frame(panel), footer);
     }
 

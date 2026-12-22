@@ -150,7 +150,7 @@ internal static class HealthView
     public static string? KeyFor(HealthViewModel vm) => vm.Tab switch
     {
         HealthTab.Tools => vm.SelectedTool is { } t && vm.AllToolRows.Any(r => r.Id == t) ? "tool:" + t : null,
-        HealthTab.Security => vm.SelectedFinding is { } f ? "sec:" + f.Id : null,
+        HealthTab.Security => vm.SelectedFinding is { } f ? "sec:" + f.Id : vm.SelectedProtection is { } p ? "sec:" + p.Id : null,
         _ => vm.SelectedPortInfo is { } p ? "port:" + p.Id : null,
     };
 
@@ -443,7 +443,22 @@ internal static class HealthView
 
         IReadOnlyList<SecurityFinding> needs = vm.NeedsAction;
         IReadOnlyList<SecurityFinding> fine = vm.LooksFine;
-        if (needs.Count + fine.Count == 0)
+        AddProtections(vm, body, rows);
+        if (needs.Count + fine.Count == 0 && vm.Protections.Count > 0)
+        {
+            FontIcon check = Ui.Icon(Icons.CheckCircle, 16);
+            Ui.Tint(check, "TextFillColorSecondaryBrush");
+            TextBlock none = Ui.Secondary("No recovery codes, private keys, cloud keys, password exports or .env files lying around.");
+            none.TextWrapping = TextWrapping.Wrap;
+            var line = new Grid { ColumnSpacing = Tokens.Space2 };
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            Grid.SetColumn(none, 1);
+            line.Children.Add(check);
+            line.Children.Add(none);
+            body.Children.Add(Ui.V(Tokens.Space2, Ds.SectionTitle("Secrets"), Ds.Card(line, Tokens.Space3)));
+        }
+        else if (needs.Count + fine.Count == 0)
         {
             body.Children.Add(Ds.Card(Ds.EmptyState(Icons.CheckCircle, "No secrets lying around", "DevSweep looked for recovery codes, private keys, cloud keys, password exports and .env files, and found none.")));
         }
@@ -516,6 +531,76 @@ internal static class HealthView
 
         body.Children.Add(Ui.V(Tokens.Space2, Ds.SectionTitle(title), Ds.RowsCard(items)));
     }
+
+    /// <summary>"Is this PC protected?": Windows' own protections, each On, Off or "Couldn't tell", with an info button for its panel.</summary>
+    private static void AddProtections(HealthViewModel vm, StackPanel body, Dictionary<string, ListRow> rows)
+    {
+        if (vm.Protections.Count == 0)
+        {
+            return;
+        }
+
+        var items = new List<UIElement>();
+        foreach (PcProtection protection in vm.Protections)
+        {
+            var grid = new Grid { ColumnSpacing = Tokens.Space3 };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
+            FontIcon icon = Ui.Icon(ProtectionGlyph(protection.Kind), 16);
+            Ui.Tint(icon, "TextFillColorSecondaryBrush");
+            icon.VerticalAlignment = VerticalAlignment.Center;
+            grid.Children.Add(icon);
+            TextBlock summary = Ui.Caption(protection.Summary);
+            summary.MaxLines = 1;
+            summary.TextTrimming = TextTrimming.CharacterEllipsis;
+            StackPanel text = Ui.V(0, Ui.Text(protection.Title, "DsStrong", 1), summary);
+            text.VerticalAlignment = VerticalAlignment.Center;
+            Ui.Tip(text, protection.Detail);
+            Grid.SetColumn(text, 1);
+            grid.Children.Add(text);
+            Border tag = Ds.StatusTag(protection.Status, ProtectionTone(protection));
+            Grid.SetColumn(tag, 2);
+            grid.Children.Add(tag);
+            string id = protection.Id;
+            Button info = Ui.IconButton(Icons.Info, $"Show details for {protection.Title}", () => vm.SelectedSecurity = vm.SelectedSecurity == id ? null : id);
+            info.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(info, 3);
+            grid.Children.Add(info);
+            var row = new ListRow(grid, () => vm.SelectedSecurity = vm.SelectedSecurity == id ? null : id, tabStop: false);
+            AutomationProperties.SetName(row.Root, $"{protection.Title}, {protection.Status}");
+            rows["sec:" + id] = row;
+            items.Add(row.Root);
+        }
+
+        TextBlock line = Ui.Caption(vm.ProtectionSummary + ". DevSweep only reads these settings; it never changes them or asks for administrator rights.");
+        line.TextWrapping = TextWrapping.Wrap;
+        body.Children.Add(Ui.V(Tokens.Space2, Ds.SectionTitle("Is this PC protected?"), Ds.RowsCard(items), line));
+    }
+
+    /// <summary>Green when on, amber when off and it matters, neutral for optional and "Couldn't tell".</summary>
+    internal static Tone ProtectionTone(PcProtection protection)
+    {
+        ArgumentNullException.ThrowIfNull(protection);
+        return protection.State switch
+        {
+            ProtectionState.On => Tone.Good,
+            ProtectionState.Off when protection.NeedsAttention => Tone.Caution,
+            _ => Tone.Neutral,
+        };
+    }
+
+    internal static string ProtectionGlyph(ProtectionKind kind) => kind switch
+    {
+        ProtectionKind.DeviceEncryption => Icons.Lock,
+        ProtectionKind.Firewall => Icons.Network,
+        ProtectionKind.Antivirus => Icons.Shield,
+        ProtectionKind.SecureBoot => Icons.Certificate,
+        ProtectionKind.UserAccountControl => Icons.Person,
+        ProtectionKind.SmartScreen => Icons.Download,
+        _ => Icons.Update,
+    };
 
     internal static string KindGlyph(SecurityKind kind) => kind switch
     {
