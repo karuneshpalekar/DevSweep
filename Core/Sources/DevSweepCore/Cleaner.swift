@@ -97,7 +97,7 @@ public final class Cleaner {
                 }
             }
             if errors.isEmpty {
-                return result(true, item.action.kind == .trash ? (Platform.current == .windows ? "Moved to the Recycle Bin" : "Moved to Trash") : "Deleted",
+                return result(true, item.action.kind == .trash ? "Moved to Trash" : "Deleted",
                               freed: freed, moved)
             }
             return result(false, errors.joined(separator: "\n"), freed: freed, moved)
@@ -105,21 +105,7 @@ public final class Cleaner {
     }
 
     /// Moves `url` to the Trash (returning where it landed) or deletes it.
-    /// On Windows the item is first renamed: Windows refuses that while a
-    /// program has a file in it open, so nothing is touched then. If the
-    /// removal itself fails, the item goes back under its own name.
     private func remove(_ url: URL, toTrash: Bool) throws -> URL? {
-        #if os(Windows)
-        let staged = try RecycleBin.stageForRemoval(url)
-        do {
-            if toTrash { return try RecycleBin.move(staged) }
-            try fm.removeItem(at: staged)
-            return nil
-        } catch {
-            if FS.exists(staged) { try? fm.moveItem(at: staged, to: url) }
-            throw error
-        }
-        #else
         if toTrash {
             #if os(macOS)
             var landed: NSURL?
@@ -136,7 +122,6 @@ public final class Cleaner {
         }
         try fm.removeItem(at: url)
         return nil
-        #endif
     }
 
     private func stopLaunchAgentIfNeeded(_ url: URL) {

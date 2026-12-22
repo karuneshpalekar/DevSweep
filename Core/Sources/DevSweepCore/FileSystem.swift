@@ -12,26 +12,18 @@ enum FS {
         return URL(fileURLWithPath: path)
     }
 
-    /// Minimal glob: `*`, `?` and `[...]` inside any path component. On
-    /// Windows, names match whatever their case, as the file system does.
-    static func glob(_ pattern: String, home: URL, ignoreCase: Bool = Platform.current.ignoresCase) -> [URL] {
+    /// Minimal glob: `*`, `?` and `[...]` inside any path component.
+    static func glob(_ pattern: String, home: URL) -> [URL] {
         let url = expand(pattern, home: home)
-        var parts = Array(url.pathComponents.dropFirst())
+        let parts = Array(url.pathComponents.dropFirst())
         var current: [URL] = [URL(fileURLWithPath: "/")]
-        #if os(Windows)
-        // "C:" comes first on Windows; start from that drive's root.
-        if let drive = parts.first, drive.hasSuffix(":") {
-            current = [URL(fileURLWithPath: drive + "\\")]
-            parts.removeFirst()
-        }
-        #endif
         for part in parts {
             let isPattern = part.contains("*") || part.contains("?") || part.contains("[")
             var next: [URL] = []
             for base in current {
                 if isPattern {
                     let children = (try? fm.contentsOfDirectory(atPath: base.path)) ?? []
-                    for child in children.sorted() where Wildcard.matches(part, child, ignoreCase: ignoreCase) {
+                    for child in children.sorted() where Wildcard.matches(part, child) {
                         next.append(base.appendingPathComponent(child))
                     }
                 } else {
@@ -90,8 +82,8 @@ enum FS {
         return (total, files, true)
     }
 
-    /// Space a file takes on disk. Foundation on Windows doesn't report
-    /// allocated size, so the file's length stands in there.
+    /// Space a file takes on disk. When that isn't known, its length
+    /// stands in.
     static func bytes(_ v: URLResourceValues) -> Int64 {
         Int64(v.totalFileAllocatedSize ?? v.fileAllocatedSize ?? v.fileSize ?? 0)
     }
@@ -124,12 +116,9 @@ enum FS {
     static func uniqueDirectories(_ paths: [String], home: URL) -> [URL] {
         var seen: [NSObject] = []
         var out: [URL] = []
-        var seenPaths = Set<String>()
         for p in paths {
             let url = expand(p, home: home)
             guard isDirectory(url) else { continue }
-            // Windows has no file identity here; its disks ignore case, so compare that way.
-            if Platform.current == .windows, !seenPaths.insert(Safety.comparable(url.standardizedFileURL.path, .windows)).inserted { continue }
             if let id = (try? url.resourceValues(forKeys: [.fileResourceIdentifierKey]))?.fileResourceIdentifier as? NSObject {
                 if seen.contains(where: { $0.isEqual(id) }) { continue }
                 seen.append(id)
@@ -164,18 +153,6 @@ enum FS {
         return newest
     }
 
-    /// The path as the operating system writes it: on Windows "C:\\Users\\me"
-    /// rather than Foundation's "/C:/Users/me"; elsewhere just the path.
-    static func nativePath(_ url: URL) -> String {
-        #if os(Windows)
-        var p = url.standardizedFileURL.path
-        if p.hasPrefix("/"), p.count >= 3, Array(p)[2] == ":" { p.removeFirst() }
-        return p.replacingOccurrences(of: "/", with: "\\")
-        #else
-        return url.path
-        #endif
-    }
-
     /// Whether `path` is `folder` or inside it.
     static func isInside(_ path: String, _ folder: String) -> Bool {
         path == folder || path.hasPrefix(folder.hasSuffix("/") ? folder : folder + "/")
@@ -192,11 +169,11 @@ enum FS {
 /// Shell-style wildcards for one path component, as fnmatch with no flags:
 /// `*` any run of characters, `?` one character, `[abc]`, `[a-z]` and `[!a]`
 /// (or `[^a]`) one character from (or not from) a set. A `[` with no closing
-/// `]` matches itself. Written out because Windows has no fnmatch.
+/// `]` matches itself.
 enum Wildcard {
-    static func matches(_ pattern: String, _ name: String, ignoreCase: Bool = false) -> Bool {
-        let p = Array(ignoreCase ? pattern.lowercased() : pattern)
-        let n = Array(ignoreCase ? name.lowercased() : name)
+    static func matches(_ pattern: String, _ name: String) -> Bool {
+        let p = Array(pattern)
+        let n = Array(name)
         var pi = 0, ni = 0
         var starP = -1, starN = 0
         while ni < n.count {

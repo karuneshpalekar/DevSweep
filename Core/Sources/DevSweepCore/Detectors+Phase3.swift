@@ -214,23 +214,11 @@ extension Detectors {
         let names = info.compactMapValues { $0["name"] as? String }
         let nameCounts = Dictionary(grouping: names.values, by: { $0 }).mapValues(\.count)
 
-        // On macOS each profile has its own folder under the browser's cache
-        // root. On Windows the cache sits inside each profile ("User Data/
-        // Profile 1/Cache"); `names` then says which folder that is.
-        let inside = spec.names?.first
-        let profileDirs = FS.children(caches).filter { FS.isDirectory($0) }.sorted { $0.lastPathComponent < $1.lastPathComponent }
-        // There the profile folders sit among the browser's own folders, so only
-        // folders the browser lists as profiles (or named like one) count.
-        func isProfile(_ dir: URL) -> Bool {
-            let n = dir.lastPathComponent
-            return info[n] != nil || n == "Default" || n.hasPrefix("Profile ") || n == "Guest Profile" || n == "System Profile"
-        }
-        let dirs = inside.map { sub in
-            profileDirs.filter(isProfile).map { $0.appendingPathComponent(sub) }.filter(FS.isDirectory)
-        } ?? profileDirs
+        // Each profile has its own folder under the browser's cache root.
+        let dirs = FS.children(caches).filter { FS.isDirectory($0) }.sorted { $0.lastPathComponent < $1.lastPathComponent }
         guard !dirs.isEmpty else { return [] }
         let parts: [(title: String, subtitle: String)] = dirs.map { dir in
-            let folder = inside == nil ? dir.lastPathComponent : dir.deletingLastPathComponent().lastPathComponent
+            let folder = dir.lastPathComponent
             let p = info[folder]
             let name: String
             switch folder {

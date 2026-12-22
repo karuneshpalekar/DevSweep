@@ -40,7 +40,6 @@ extension Detectors {
     static func projectDataCandidates(_ entries: [ProjectData], app: String, staleDays: Int?, ctx: ScanContext,
                                       used: String = "last opened", noun: String = "data",
                                       idleTitle: String = "projects not opened lately") -> [Candidate] {
-        let machine = ctx.platform == .windows ? "PC" : "Mac"
         let idleCutoff = staleDays.map { Date().addingTimeInterval(-Double($0) * 86_400) }
         var dirs: [URL] = [], extras: [[URL]] = []
         var parts: [(title: String, subtitle: String)] = []
@@ -55,7 +54,7 @@ extension Detectors {
                 parts.append((e.name, "\(shown)\(detail) · \(used) \(ago)"))
             } else {
                 guard !exists else { continue }
-                parts.append((e.name, "\(shown) · no longer on this \(machine)\(detail) · \(used) \(ago)"))
+                parts.append((e.name, "\(shown) · no longer on this Mac\(detail) · \(used) \(ago)"))
             }
             dirs.append(first); extras.append(Array(e.paths.dropFirst()))
         }

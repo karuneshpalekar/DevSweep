@@ -54,7 +54,7 @@ In `devsweep security --json`, `mac` lists macOS's protections. A `state` of
   commands such as `rm`. To clean, the user opens DevSweep and goes to Clean up.
   If they ask you directly to delete a specific item, confirm the exact path
   first.
-- Don't run `devsweep apply-plan`, `restore`, `ignore`, `unignore`, `exclude`,
+- Don't run `devsweep restore`, `ignore`, `unignore`, `exclude`,
   `include` or `project-folders`. They change files or DevSweep's settings.
 - Don't open the files listed under `secrets` or print what's in them. The path
   and kind are enough to advise.

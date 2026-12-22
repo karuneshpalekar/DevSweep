@@ -155,10 +155,6 @@ public enum PortScanner {
     /// Asks a process to stop (SIGTERM), the same as Ctrl-C in its terminal.
     @discardableResult
     public static func stop(_ pid: Int32) -> Bool {
-        #if os(Windows)
-        return Shell.run(["taskkill", "/PID", String(pid)], timeout: 10).ok
-        #else
         return kill(pid, SIGTERM) == 0
-        #endif
     }
 }

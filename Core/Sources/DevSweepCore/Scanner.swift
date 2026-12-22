@@ -46,15 +46,12 @@ public final class ScanContext: @unchecked Sendable {
     let projectRoots: [String]?
     /// Full paths of folders DevSweep never scans (Settings).
     public let excludedFolders: [String]
-    /// The system being scanned. Tests set it to run Windows rules anywhere.
-    public let platform: Platform
 
     /// `excludedFolders` nil reads the list saved in Settings.
     public init(home: URL = FileManager.default.homeDirectoryForCurrentUser, projectRoots: [String]? = nil,
-                excludedFolders: [String]? = nil, platform: Platform = .current) {
+                excludedFolders: [String]? = nil) {
         self.home = home
         self.projectRoots = projectRoots
-        self.platform = platform
         self.excludedFolders = (excludedFolders?.map { FS.expand($0, home: home).standardizedFileURL.path })
             ?? ExcludedFolders(home: home).paths
         #if arch(arm64)
@@ -71,8 +68,8 @@ public final class ScanContext: @unchecked Sendable {
         processArgs = Shell.run(["ps", "-axo", "args="], timeout: 10).stdout
             .split(separator: "\n").map(String.init)
         #else
-        // No app bundles here: a program counts as running by its process name
-        // ("Code" for Code.exe), and nothing is looked up by bundle ID.
+        // No app bundles on Linux: a program counts as running by its process
+        // name, and nothing is looked up by bundle ID.
         let processes = Processes.snapshot()
         runningAppNames = processes.names
         runningBundleNames = []
@@ -81,18 +78,11 @@ public final class ScanContext: @unchecked Sendable {
         #endif
     }
 
-    /// Whether any of a rule's `requireApps` is installed. On macOS they are app
-    /// bundles ("Cursor.app") looked for in /Applications and ~/Applications.
-    /// Windows has no bundles, so there they are install locations, as paths or
-    /// globs ("~/AppData/Local/Programs/cursor").
+    /// Whether any of a rule's `requireApps` is installed: app bundles
+    /// ("Cursor.app"), looked for in /Applications and ~/Applications.
     func anyInstalled(_ apps: [String]) -> Bool {
-        switch platform {
-        case .windows:
-            return apps.contains { !FS.glob($0, home: home, ignoreCase: true).isEmpty }
-        case .macOS:
-            let dirs = [URL(fileURLWithPath: "/Applications"), home.appendingPathComponent("Applications")]
-            return apps.contains { app in dirs.contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent(app).path) } }
-        }
+        let dirs = [URL(fileURLWithPath: "/Applications"), home.appendingPathComponent("Applications")]
+        return apps.contains { app in dirs.contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent(app).path) } }
     }
 
     /// Whether `path` is in a folder DevSweep never scans.
@@ -192,7 +182,7 @@ public final class Scanner {
     public func scan(ignored: Set<String> = [], progress: (@Sendable (ScanProgress) -> Void)? = nil) async -> ScanResult {
         let ctx = context
         let started = Date()
-        let active = rules.filter { ($0.arch == nil || $0.arch == ctx.arch) && $0.applies(to: ctx.platform) }
+        let active = rules.filter { $0.arch == nil || $0.arch == ctx.arch }
         let detect = self.detect, checkTimeout = self.checkTimeout, measureTimeout = self.measureTimeout
         let measurePaths = self.measure
         let openFiles = self.openFiles

@@ -5,10 +5,9 @@ let usage = """
 devsweep: find what's safe to clean on a developer computer
 
 USAGE
-  devsweep scan [--json | --json-full] [--explain] [--report]
+  devsweep scan [--json] [--explain] [--report]
                                        Scan (read-only) and list findings;
-                                       --report adds every check's timing and result;
-                                       --json-full adds disk space and the scan report
+                                       --report adds every check's timing and result
   devsweep runtimes [--json]           Tool versions, support status, project requirements
   devsweep security [--json]           Secrets stored where they shouldn't be, and whether
                                        FileVault, the firewall, Gatekeeper and SIP are on
@@ -16,7 +15,7 @@ USAGE
   devsweep projects [--local]          Your projects here and on GitHub, and what's safe to remove
   devsweep rules                       List loaded rules
   devsweep history [--json]            Show what DevSweep has changed
-  devsweep restore <history-id>        Move an entry's items back from the Trash or Recycle Bin
+  devsweep restore <history-id>        Move an entry's items back from the Trash
   devsweep ignored [--json]            Items left out of every scan
   devsweep ignore <finding-id>         Leave an item out of every scan
   devsweep unignore <finding-id>       Bring it back
@@ -27,8 +26,6 @@ USAGE
                                        Folders searched for idle projects
   devsweep skill [install | remove]    The skill that lets Claude Code and Codex run these
                                        read-only checks; no argument prints it
-  devsweep apply-plan --confirm        Carry out a plan the user reviewed, read as JSON
-                                       from standard input (used by the DevSweep app)
 
 Scanning never changes anything. Cleaning happens in the DevSweep app,
 where every item is explained before you confirm.
@@ -43,30 +40,11 @@ func printJSON<T: Encodable>(_ value: T) {
     print(String(decoding: try! e.encode(value), as: UTF8.self))
 }
 
-/// What `scan --json-full` prints: everything a front end needs for one screen.
-struct FullScan: Encodable {
-    var findings: [Finding]
-    var totalSize: Int64
-    var diskFree: Int64?
-    var diskTotal: Int64?
-    var summary: String?
-    var blockedFolders: [String]
-    var ruleErrors: [String]
-    var platform: String
-}
-
-func scan(json: Bool, full: Bool, explain: Bool, report: Bool) async {
+func scan(json: Bool, explain: Bool, report: Bool) async {
     let (rules, errors) = RuleLoader.loadAll()
-    if !full { errors.forEach { FileHandle.standardError.write(Data("rule error: \($0)\n".utf8)) } }
+    errors.forEach { FileHandle.standardError.write(Data("rule error: \($0)\n".utf8)) }
     let result = await Scanner(rules: rules, context: ScanContext(projectRoots: projectFolders())).scan(ignored: IgnoreStore().ids)
 
-    if full {
-        printJSON(FullScan(findings: result.findings, totalSize: result.totalSize, diskFree: result.disk?.free,
-                           diskTotal: result.disk?.total, summary: result.report?.summary,
-                           blockedFolders: result.report?.blockedFolders.map(\.path) ?? [], ruleErrors: errors,
-                           platform: Platform.current.rawValue))
-        return
-    }
     if json {
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -114,10 +92,7 @@ func scan(json: Bool, full: Bool, explain: Bool, report: Bool) async {
 
 switch args.first {
 case "scan":
-    await scan(json: args.contains("--json"), full: args.contains("--json-full"),
-               explain: args.contains("--explain"), report: args.contains("--report"))
-case "runtimes" where Platform.current == .windows:
-    print("Tool versions aren't available on Windows yet.")
+    await scan(json: args.contains("--json"), explain: args.contains("--explain"), report: args.contains("--report"))
 case "runtimes":
     let result = await RuntimeScanner().scan()
     if args.contains("--json") {
@@ -247,25 +222,6 @@ case "project-folders":
     if let i = args.firstIndex(of: "--set") { ProjectFolders().set(args[(i + 1)...].filter { !$0.hasPrefix("--") }.map(tilde)) }
     let shown = projectFolders() ?? RuleLoader.defaultProjectRoots
     if args.contains("--json") { printJSON(shown) } else { shown.forEach { print($0) } }
-case "apply-plan":
-    // The plan comes from the app, after the user reviewed every item. The
-    // cleaner checks each path again before touching it, whatever the plan says.
-    guard args.contains("--confirm") else {
-        print("apply-plan changes files. Run it from the DevSweep app, or add --confirm."); exit(1)
-    }
-    struct PlanItem: Decodable { var finding: Finding; var action: CleanAction; var excludedParts: [String]? }
-    struct Outcome: Encodable { var id: String; var succeeded: Bool; var message: String; var freed: Int64 }
-    let input = FileHandle.standardInput.readDataToEndOfFile()
-    let d = JSONDecoder()
-    d.dateDecodingStrategy = .iso8601
-    guard let items = try? d.decode([PlanItem].self, from: input) else {
-        FileHandle.standardError.write(Data("apply-plan: standard input isn't a plan\n".utf8)); exit(1)
-    }
-    let plan = items.compactMap { item in
-        item.finding.restricted(excluding: Set(item.excludedParts ?? [])).map { PlannedAction(finding: $0, action: item.action) }
-    }
-    let outcomes = Cleaner(history: HistoryStore()).run(plan) { FileHandle.standardError.write(Data("cleaning: \($0)\n".utf8)) }
-    printJSON(outcomes.map { Outcome(id: $0.finding.id, succeeded: $0.succeeded, message: $0.message, freed: $0.freed) })
 case "skill":
     switch args.dropFirst().first {
     case nil:
@@ -283,7 +239,10 @@ case "skill":
         print(usage); exit(1)
     }
 case "version", "--version":
-    print("devsweep (\(Platform.current.rawValue))")
+    // Inside DevSweep.app, the app's version is this tool's version too.
+    let app = Bundle.main.executableURL?.resolvingSymlinksInPath().deletingLastPathComponent().deletingLastPathComponent()
+    let info = app.flatMap { NSDictionary(contentsOf: $0.appendingPathComponent("Info.plist")) }
+    print("devsweep \(info?["CFBundleShortVersionString"] as? String ?? "(development build)")")
 default:
     print(usage)
 }
