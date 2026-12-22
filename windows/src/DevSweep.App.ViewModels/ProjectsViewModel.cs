@@ -644,6 +644,33 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
         };
     }
 
+    /// <summary>Worktrees, in full: which folder this one belongs to, or each other worktree on its own line.</summary>
+    public static IReadOnlyList<(bool Ok, string Text)> WorktreeLines(RemovalSafety safety)
+    {
+        ArgumentNullException.ThrowIfNull(safety);
+        string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var lines = new List<(bool, string)>();
+        if (safety.LinkedWorktreeOf is { } main)
+        {
+            lines.Add((false, $"This folder is a git worktree of {Labels.Path(main, profile)}. Remove it from there with git worktree remove, so git forgets it too."));
+        }
+
+        if (safety.OtherWorktrees.Count > 0)
+        {
+            string head = safety.OtherWorktrees.Count == 1
+                ? "1 other worktree uses this repository, so removing it would break that one:"
+                : $"{safety.OtherWorktrees.Count} other worktrees use this repository, so removing it would break them:";
+            lines.Add((false, head + "\n" + string.Join("\n", safety.OtherWorktrees.Select(w => "• " + Labels.Path(w, profile)))));
+        }
+
+        if (lines.Count == 0)
+        {
+            lines.Add((true, "No other worktrees"));
+        }
+
+        return lines;
+    }
+
     /// <summary>The panel's "Is it safe to remove from this PC?" lines.</summary>
     public static IReadOnlyList<(bool Ok, string Text)> SafetyLines(Project project)
     {
@@ -667,7 +694,7 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
         lines.Add(s.ChangedFiles + s.ConflictedFiles == 0 ? (true, "No uncommitted changes") : (false, Words.Count(s.ChangedFiles + s.ConflictedFiles, "file") + " with changes that aren't committed" + Sample(s.ChangedSample, s.ChangedFiles)));
         lines.Add(s.UntrackedFiles == 0 ? (true, "No files outside git") : (false, Words.Count(s.UntrackedFiles, "file") + " git doesn't track" + Sample(s.UntrackedSample, s.UntrackedFiles)));
         lines.Add(s.Stashes == 0 ? (true, "No stashes") : (false, Words.Count(s.Stashes, "stash").Replace("stashs", "stashes", StringComparison.Ordinal) + " would be lost"));
-        lines.Add(s.OtherWorktrees.Count + (s.LinkedWorktreeOf is null ? 0 : 1) == 0 ? (true, "No other worktrees") : (false, "Shares its repository with another worktree"));
+        lines.AddRange(WorktreeLines(s));
         lines.Add(s.Submodules.Count == 0 ? (true, "Submodules (if any) have nothing unpushed") : (false, string.Join("; ", s.Submodules.Select(m => $"Submodule {m.Path}: {m.Reason}"))));
         if (s.UsesLfs)
         {

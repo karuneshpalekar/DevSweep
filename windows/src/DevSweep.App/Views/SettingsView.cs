@@ -209,7 +209,7 @@ internal static class SettingsView
         return Section(
             "Updates",
             [
-                Setting("Installed", null, Ui.Secondary("DevSweep " + SettingsViewModel.Version)),
+                Setting("Installed", null, Ui.Secondary("DevSweep " + SettingsViewModel.Version + " (beta)")),
                 Setting("Check for updates automatically", null, auto),
                 Setting("Check now", null, status, checking, checkNow, release),
             ],
@@ -387,7 +387,7 @@ internal static class SettingsView
         => Section(
             "About",
             [
-                Setting($"DevSweep for Windows {SettingsViewModel.Version}", "Unsigned: Windows SmartScreen may warn the first time (More info, then Run anyway).", Ui.Button("Open data folder", () => Shell.OpenFolder(vm.DataFolder), "Open the folder with settings, History and the quarantine")),
+                Setting($"DevSweep for Windows {SettingsViewModel.Version} (beta)", "A beta: it may still have rough edges, and everything it removes can be restored from History. Unsigned: Windows SmartScreen may warn the first time (More info, then Run anyway).", Ui.Button("Open data folder", () => Shell.OpenFolder(vm.DataFolder), "Open the folder with settings, History and the quarantine")),
                 Setting("Where things are kept", $"Settings, History and the quarantine live in {vm.DataFolder}."),
             ]);
 }

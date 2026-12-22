@@ -248,7 +248,7 @@ public sealed record Project
 
             if (parts.Count == 0 && !s.IsSafeToRemove)
             {
-                parts.Add(s.Headline);
+                parts.Add(s.ShortReason);
             }
 
             return parts.Count == 0 ? ("Up to date", StatusLevel.Ok) : (string.Join(" · ", parts), StatusLevel.Attention);

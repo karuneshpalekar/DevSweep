@@ -195,6 +195,48 @@ public sealed record RemovalSafety
         }
     }
 
+    /// <summary>
+    /// A few words for a list row when nothing simpler (commits, changes, untracked files, stashes) explains why it isn't safe:
+    /// "Has 3 other worktrees", "A git worktree". The full reason, with paths, is in the panel.
+    /// </summary>
+    public string ShortReason
+    {
+        get
+        {
+            if (LinkedWorktreeOf is not null)
+            {
+                return "A git worktree";
+            }
+
+            if (OtherWorktrees.Count > 0)
+            {
+                return OtherWorktrees.Count == 1 ? "Has 1 other worktree" : $"Has {OtherWorktrees.Count} other worktrees";
+            }
+
+            if (ConflictedFiles > 0)
+            {
+                return "Merge conflicts";
+            }
+
+            if (OperationInProgress is { } op)
+            {
+                return char.ToUpperInvariant(op[0]) + op[1..] + " not finished";
+            }
+
+            if (Submodules.Count > 0)
+            {
+                return "Submodule has work";
+            }
+
+            if (CaseOnlyRenames.Count + CaseCollisions.Count > 0)
+            {
+                return "Letter-case differences";
+            }
+
+            return LockMessage is not null ? "In use" : "Not safe to remove";
+        }
+    }
+
     /// <summary>One line for the list: "Safe to remove", the first blocker, or why it is unknown.</summary>
     public string Headline => State switch
     {

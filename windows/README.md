@@ -1,4 +1,7 @@
-# DevSweep for Windows
+# DevSweep for Windows (beta)
+
+> **Beta.** DevSweep for Windows is still in beta: it may have rough edges, so check what Review lists before you clean.
+> Everything it removes goes to the Recycle Bin or its quarantine and can be restored from History.
 
 The Windows port of DevSweep. See [PLAN.md](PLAN.md) for the goals, the
 accuracy traps and the milestones. This folder holds milestones **M0** (the

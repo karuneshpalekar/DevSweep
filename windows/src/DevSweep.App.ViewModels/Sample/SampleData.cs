@@ -514,7 +514,7 @@ public static class SampleData
         bool signedIn = status == GitHubStatus.SignedIn;
         List<Project> projects =
         [
-            Repo("alex/web-shop", "alex", @"D:\src\web-shop", 1_420 * MB, Now.AddHours(-3), Safe(Now.AddHours(-5)) with { State = SafetyState.NotSafe, UnpushedCommits = 3, ChangedFiles = 2, ChangedSample = ["src/cart.ts", "package.json"], UnpushedByRef = [new RefUnpushed("main", 3, "origin/main")] }, "Storefront for the shop: cart, checkout, orders.", true, CloneStrategy.Blobless),
+            Repo("alex/web-shop", "alex", @"D:\src\web-shop", 1_420 * MB, Now.AddHours(-3), Safe(Now.AddHours(-5)) with { State = SafetyState.NotSafe, UnpushedCommits = 3, ChangedFiles = 2, ChangedSample = ["src/cart.ts", "package.json"], UnpushedByRef = [new RefUnpushed("main", 3, "origin/main")], OtherWorktrees = [@"D:\src\web-shop\.claude\worktrees\brave-curie", @"D:\src\web-shop-checkout"] }, "Storefront for the shop: cart, checkout, orders.", true, CloneStrategy.Blobless),
             Repo("alex/inventory-api", "alex", @"D:\src\inventory-api", 380 * MB, Now.AddDays(-2), Safe(Now.AddDays(-2)), "REST API for stock levels.", true, CloneStrategy.Blobless),
             Repo("acme/payments", "alex-acme", @"D:\work\payments", 2_210 * MB, Now.AddDays(-41), Safe(Now.AddDays(-40)), "Payment service.", true, CloneStrategy.Full),
             Repo("acme/design-system", "alex-acme", @"D:\work\design-system", 940 * MB, Now.AddDays(-95), Safe(Now.AddDays(-96)) with { State = SafetyState.NotSafe, ChangedFiles = 3, ChangedSample = ["src/Button.tsx", "src/Card.tsx", "tokens.json"], Stashes = 1, UntrackedFiles = 2, UntrackedSample = ["notes.md", "scratch.fig"] }, "Components and tokens.", true, CloneStrategy.Blobless),
