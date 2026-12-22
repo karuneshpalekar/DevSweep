@@ -37,7 +37,10 @@ Branch `windows-p14-more-caches` (not merged into `windows` or `main`). Release 
 - `Scanning/OpenFilesCheck.cs`: one Restart Manager session per scan over a sample of every item's files (1,000 per
   path, 20,000 in all, half of 4 s to collect); paths are asked one by one only when some program holds a file.
   A busy path is left out with "Left out … : X has files open in it."; an item whose every path is busy stays, with a
-  warning. App and CLI scans use it; tests don't unless they ask.
+  warning. Only items DevSweep removes itself (Delete or Recycle Bin, not administrator items) are asked about: with
+  the .NET SDKs included, the M7 kit saw their files grow on disk right after the scan (Windows opening and scanning
+  thousands of Program Files files), so installs removed by their uninstaller are left to it. App and CLI scans use
+  the check; tests don't unless they ask.
 - Cleaner, right before removing: excluded folders (an item in one or holding one), git-tracked build folders, and a
   size check (refused when it grew by 64 MB or more and by more than one size class, a class being a doubling above
   1 MB), against each part's reviewed size, or the item's.

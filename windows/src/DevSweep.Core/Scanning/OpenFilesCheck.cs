@@ -3,6 +3,7 @@ using System.Diagnostics;
 using DevSweep.Core.Cleaning;
 using DevSweep.Core.Detectors;
 using DevSweep.Core.Platform;
+using DevSweep.Core.Rules;
 
 namespace DevSweep.Core.Scanning;
 
@@ -38,7 +39,7 @@ internal static class OpenFilesCheck
 {
     public static OpenFilesSummary? Apply(List<ClaimedCandidate> work, IOpenFiles probe, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        List<string> paths = work.SelectMany(w => w.Candidate.Paths).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        List<string> paths = work.Where(w => RemovedByDevSweep(w.Rule)).SelectMany(w => w.Candidate.Paths).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (paths.Count == 0)
         {
             return null;
@@ -54,6 +55,11 @@ internal static class OpenFilesCheck
         var programs = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < work.Count; i++)
         {
+            if (!RemovedByDevSweep(work[i].Rule))
+            {
+                continue;
+            }
+
             Candidate candidate = work[i].Candidate;
             var busy = candidate.Paths
                 .Select(p => (Path: p, Programs: open.TryGetValue(p, out IReadOnlyList<string>? who) ? who : []))
@@ -90,6 +96,14 @@ internal static class OpenFilesCheck
 
         return new OpenFilesSummary(paths.Count, open.Count, leftOut, programs.ToList());
     }
+
+    /// <summary>
+    /// Only items DevSweep removes itself (Delete or the Recycle Bin, without administrator rights) are asked about.
+    /// Installs removed by their uninstaller (Program Files, the .NET SDKs) are left out: registering thousands of their
+    /// files with Restart Manager makes Windows open and scan them, and the uninstaller checks for itself.
+    /// </summary>
+    private static bool RemovedByDevSweep(Rule rule)
+        => rule.Risk != Risk.NeedsAdmin && rule.Actions.Any(a => a.Kind is CleanActionKind.Delete or CleanActionKind.Trash);
 }
 
 /// <summary>
