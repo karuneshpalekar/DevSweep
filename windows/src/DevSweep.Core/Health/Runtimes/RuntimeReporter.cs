@@ -108,7 +108,27 @@ public static class RuntimeReporter
         int n = 0;
         string NextId(StepKind kind) => string.Create(CultureInfo.InvariantCulture, $"{tool.Id}:{kind.ToString().ToLowerInvariant()}:{++n}");
         Installation? current = def is { IsSystem: false } ? def : user.FirstOrDefault();
-        if (current is not null && current.Support is SupportStatus.EndOfLife or SupportStatus.EndingSoon && recommended is not null
+        Installation? upgrading = null;
+        if (tool.Id == "postgres")
+        {
+            // As on the Mac: the server that is running (else the default) gets the guided upgrade instead of "switch to".
+            Installation? active = user.FirstOrDefault(i => i.IsRunning == true) ?? current;
+            if (active is not null && active.Support is SupportStatus.EndOfLife or SupportStatus.EndingSoon && recommended is not null
+                && VersionText.Less(active.Cycle, recommended.Cycle))
+            {
+                if (PostgresUpgrade.Applies(active))
+                {
+                    upgrading = active;
+                    Installation? existing = user.FirstOrDefault(i => i.Cycle == recommended.Cycle && PostgresUpgrade.Applies(i));
+                    steps.Add(PostgresUpgrade.Plan(NextId(StepKind.Guided), active, recommended.Cycle, existing, installs));
+                }
+                else if (active.Source == InstallSource.Scoop)
+                {
+                    issues.Add(new(IssueLevel.Info, $"Scoop's PostgreSQL runs without a Windows service, so DevSweep has no guided upgrade for it. Back up with pg_dumpall, install PostgreSQL {recommended.Cycle} with Scoop, and restore the backup into it."));
+                }
+            }
+        }
+        else if (current is not null && current.Support is SupportStatus.EndOfLife or SupportStatus.EndingSoon && recommended is not null
             && FixCommands.Install(tool.Id, recommended.Cycle, current.Source, current) is { } install)
         {
             steps.Add(new RuntimeStep
@@ -122,7 +142,7 @@ public static class RuntimeReporter
             });
         }
 
-        foreach (Installation i in user.Where(i => !i.IsDefault && i.IsRunning != true && (i.Support is SupportStatus.EndOfLife or SupportStatus.EndingSoon)))
+        foreach (Installation i in user.Where(i => !i.IsDefault && i.IsRunning != true && i != upgrading && (i.Support is SupportStatus.EndOfLife or SupportStatus.EndingSoon)))
         {
             if (FixCommands.Remove(i, tool.Id, input.Profile) is { } remove)
             {

@@ -1,0 +1,40 @@
+{
+    "version": "{VERSION}",
+    "description": "Find out what is using your disk, and clean developer caches and leftovers safely.",
+    "homepage": "https://github.com/karuneshpalekar/DevSweep",
+    "license": "MIT",
+    "notes": [
+        "DevSweep keeps its settings, History and quarantine in %LOCALAPPDATA%\\DevSweep; 'scoop uninstall devsweep' does not remove them.",
+        "The command line is 'devsweep' (try: devsweep scan)."
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/karuneshpalekar/DevSweep/releases/download/windows-v{VERSION}/DevSweep-{VERSION}-win-x64-portable.zip",
+            "hash": "{PORTABLE_SHA256}",
+            "extract_dir": "DevSweep-{VERSION}-portable"
+        }
+    },
+    "bin": "scripts\\devsweep.exe",
+    "shortcuts": [
+        [
+            "DevSweep.exe",
+            "DevSweep"
+        ]
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/karuneshpalekar/DevSweep/releases?per_page=50",
+        "regex": "\"tag_name\":\\s*\"windows-v([\\d.]+)\""
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/karuneshpalekar/DevSweep/releases/download/windows-v$version/DevSweep-$version-win-x64-portable.zip",
+                "extract_dir": "DevSweep-$version-portable"
+            }
+        },
+        "hash": {
+            "url": "https://github.com/karuneshpalekar/DevSweep/releases/download/windows-v$version/SHA256SUMS.txt",
+            "regex": "$sha256\\s+\\*?$basename"
+        }
+    }
+}

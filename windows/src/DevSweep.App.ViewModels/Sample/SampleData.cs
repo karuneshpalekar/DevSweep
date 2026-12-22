@@ -123,6 +123,47 @@ public static class SampleData
             "1.5 GB kept for projects you still have. None is selected until you tick it in Review.",
             "The project itself isn't touched. Next time you open it, Cursor indexes it again, and its earlier AI chats are gone.",
             [Core.Cleaning.Check.Passed("Each project still exists; only Cursor's data about it is removed"), Core.Cleaning.Check.Warning("This includes Cursor's AI chat history for these projects"), Core.Cleaning.Check.Passed("Nothing is selected until you tick it in Review"), Core.Cleaning.Check.Passed("Each project can be left out in Review")]),
+        AgentParts("claude-code-history-missing:missing", "Claude Code chat history for deleted projects", Risk.Leftover,
+            [
+                ("payments-api", @"D:\src\payments-api · no longer on this PC · 14 sessions · last used 2 months ago", 486 * MB,
+                    Sessions(@"C:\Users\alex\.claude\projects\D--src-payments-api", "1f0c", 14).ToList()),
+                ("old-web-prototype", @"D:\src\old-web-prototype · no longer on this PC · 3 sessions · last used 5 months ago", 92 * MB,
+                    Sessions(@"C:\Users\alex\.claude\projects\D--src-old-web-prototype", "7b2e", 3).ToList()),
+            ],
+            selected: true,
+            "Claude Code's saved sessions for projects whose folder is no longer on this PC: the messages, tool output and files it read.",
+            "578 MB kept for projects that were deleted or moved.",
+            "You can't resume these sessions any more. If you only moved a project, leave it unticked in Review.",
+            "Claude Code's memory for these projects, your settings, or sessions for projects that still exist.",
+            [Core.Cleaning.Check.Passed("Each project's folder is gone from this PC"), Core.Cleaning.Check.Passed("Only saved sessions are removed; Claude Code's memory and settings are never touched"), Core.Cleaning.Check.Passed("Each project can be left out in Review"), Core.Cleaning.Check.Passed("1 project used in the last day left alone")]),
+        AgentParts("antigravity-conversations-idle:idle", "Antigravity conversations for projects not used lately", Risk.HoldsData,
+            [
+                ("mobile-app", @"D:\src\mobile-app · 9 conversations · last used 4 months ago", 734 * MB,
+                    Conversations("2c41", 9).ToList()),
+                ("design-system", @"D:\src\design-system · 2 conversations · last used 7 months ago", 118 * MB,
+                    Conversations("9e07", 2).ToList()),
+            ],
+            selected: false,
+            "Antigravity's agent conversations for projects you haven't worked on in 90 days: each conversation's transcript, plans and notes.",
+            "852 MB kept for projects you still have. None is selected until you tick it in Review.",
+            "The project itself isn't touched, and it stays in Antigravity. Its earlier conversations are gone.",
+            "The project's files, your settings or extensions.",
+            [Core.Cleaning.Check.Passed("Each project still exists and stays in Antigravity; only its earlier conversations are removed"), Core.Cleaning.Check.Warning("Removed conversations can't be opened again"), Core.Cleaning.Check.Passed("Nothing is selected until you tick it in Review"), Core.Cleaning.Check.Passed("Each project can be left out in Review"), Core.Cleaning.Check.Passed("2 conversations on remote machines or with no folder were left alone")]),
+        Make(@"agent-worktrees:D:\src\web-shop\.claude\worktrees\brave-curie", "Agent worktree brave-curie", Category.Projects, Risk.Leftover, @"D:\src\web-shop\.claude\worktrees\brave-curie", 1_460 * MB,
+            "A second copy of web-shop that Claude Code made to work in, called brave-curie.",
+            "1.4 GB, last changed 3 weeks ago. Agents don't always remove these when they finish.",
+            "web-shop itself and its branches aren't touched. Run git worktree prune in it if git still lists this copy.",
+            [Core.Cleaning.Check.Passed("No uncommitted or untracked files in it"), Core.Cleaning.Check.Passed("Its latest commit is on a remote"), Core.Cleaning.Check.Passed("Git hasn't locked it"), Core.Cleaning.Check.Passed("Last changed 3 weeks ago"), Core.Cleaning.Check.Passed("Checked with git again right before it's removed"), Core.Cleaning.Check.Warning("It has files git ignores, such as installed packages or a .env. They go to the Recycle Bin with it")],
+            [new CleanAction(CleanActionKind.Trash)],
+            wontLose: "Uncommitted work or unpushed commits: a worktree with either is never listed, and DevSweep checks again right before removing it.",
+            undo: "Restore it from History while it's still in the Recycle Bin.") with { Subtitle = "web-shop · last changed 3 weeks ago" },
+        Make("claude-desktop-vm", "Claude app's virtual machine", Category.IdeVersions, Risk.HoldsData, @"C:\Users\alex\AppData\Roaming\Claude\vm_bundles", 9_830 * MB,
+            "The virtual machine the Claude app runs some of its work in.",
+            "9.6 GB. It's often one of the largest folders an app keeps.",
+            "DevSweep doesn't delete it: the Claude app manages it and may keep work inside it.",
+            [Core.Cleaning.Check.Passed("Claude is installed"), Core.Cleaning.Check.Warning("DevSweep will not remove this itself: it is part of the virtual machine the Claude app runs code in, so DevSweep never removes it.")],
+            [new CleanAction(CleanActionKind.Manual, "Show in File Explorer", ["explorer.exe", @"C:\Users\alex\AppData\Roaming\Claude\vm_bundles"], "DevSweep doesn't remove this. It's shown so you know where the space went.")],
+            better: "If you no longer use the Claude app, uninstall it and this folder can go with it."),
     ];
 
     public static ScanReport Report { get; } = new()
@@ -297,18 +338,18 @@ public static class SampleData
                 {
                     Id = "postgresql",
                     Name = "PostgreSQL",
-                    Installs =
-                    [
-                        Install("16.4", "16", @"C:\Program Files\PostgreSQL\16", InstallSource.PostgresInstaller, true, SupportStatus.Supported, "16.10") with { IsRunning = true, DataPath = @"C:\Program Files\PostgreSQL\16\data", ReleaseDate = new DateOnly(2024, 9, 26), SupportEnds = new DateOnly(2028, 11, 9) },
-                        Install("14.13", "14", @"C:\Program Files\PostgreSQL\14", InstallSource.PostgresInstaller, false, SupportStatus.EndingSoon, "14.19") with { IsRunning = false, SupportEnds = new DateOnly(2026, 11, 12) },
-                    ],
+                    Installs = [PostgresSample()],
                     Recommended = "PostgreSQL 18, supported until 14 November 2030",
                     Issues =
                     [
-                        new RuntimeIssue(IssueLevel.Warning, "PostgreSQL 14.13 (PostgreSQL installer): support ends 12 November 2026 (in 10 days)."),
-                        new RuntimeIssue(IssueLevel.Info, "Newer patch releases (security and bug fixes, same release line): 14.13 to 14.19, 16.4 to 16.10."),
+                        new RuntimeIssue(IssueLevel.Warning, "PostgreSQL 14.13 (PostgreSQL installer): support ends 12 November 2026 (in 10 days). It's the one a new terminal runs."),
+                        new RuntimeIssue(IssueLevel.Info, "Newer patch releases (security and bug fixes, same release line): 14.13 to 14.19 (PostgreSQL installer)."),
                     ],
-                    Steps = [new RuntimeStep { Id = "postgresql:upgrade:1", Kind = StepKind.Upgrade, Title = "Update 16.4 to 16.10", Detail = "A newer patch of the same line. Stop the server first; your data stays where it is.", Commands = ["winget upgrade --id PostgreSQL.PostgreSQL.16 --exact"], NeedsAdmin = true }],
+                    Steps =
+                    [
+                        PostgresUpgrade.Plan("postgresql:guided:1", PostgresSample(), "18", null, [PostgresSample()]),
+                        new RuntimeStep { Id = "postgresql:upgrade:2", Kind = StepKind.Upgrade, Title = "Update 14.13 to 14.19", Detail = "A newer patch of the same line. Stop the server first; your data stays where it is.", Commands = ["winget upgrade --id PostgreSQL.PostgreSQL.14 --exact"], NeedsAdmin = true },
+                    ],
                 },
                 new RuntimeReport
                 {
@@ -381,7 +422,7 @@ public static class SampleData
                 Port(3000, 5532, "node", "Next.js dev server in storefront", @"D:\src\storefront", Exposure.Loopback, true, "Only this PC")
                     with { CommandLine = @"node D:\src\storefront\node_modules\next\dist\bin\next dev", Started = Now.AddHours(-3) },
                 Port(5432, 3184, "postgres", "PostgreSQL", null, Exposure.Loopback, true, "Only this PC")
-                    with { CommandLine = @"""C:\Program Files\PostgreSQL\16\bin\postgres.exe"" -D ""C:\Program Files\PostgreSQL\16\data""", Started = Now.AddDays(-2), FolderSource = FolderSource.Unknown },
+                    with { CommandLine = @"""C:\Program Files\PostgreSQL\14\bin\postgres.exe"" -D ""C:\Program Files\PostgreSQL\14\data""", Started = Now.AddDays(-2), FolderSource = FolderSource.Unknown },
                 Port(8080, 9932, "java", "Spring Boot in inventory-api", @"D:\src\inventory-api", Exposure.Loopback, true, "Only this PC")
                     with { CommandLine = "java -jar build\\libs\\inventory-api.jar", Started = Now.AddMinutes(-12) },
                 Port(6379, 6120, "redis-server", "Redis", null, Exposure.Loopback, true, "Only this PC"),
@@ -613,6 +654,53 @@ public static class SampleData
             Subtitle = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{list.Count} projects · choose which in Review"),
             Parts = list,
         };
+    }
+
+    /// <summary>PostgreSQL 14 from the EDB installer, running as its service on 5432, support ending soon: the guided upgrade's sample.</summary>
+    private static Installation PostgresSample() => Install("14.13", "14", @"C:\Program Files\PostgreSQL\14", InstallSource.PostgresInstaller, true, SupportStatus.EndingSoon, "14.19") with
+    {
+        IsRunning = true,
+        DataPath = @"C:\Program Files\PostgreSQL\14\data",
+        ServiceName = "postgresql-x64-14",
+        Port = 5432,
+        SuperUser = "postgres",
+        ReleaseDate = new DateOnly(2021, 9, 30),
+        SupportEnds = new DateOnly(2026, 11, 12),
+    };
+
+    /// <summary>An agent's per-project data (Claude Code sessions, Antigravity conversations): one part per project covering several files.</summary>
+    private static Finding AgentParts(
+        string id, string title, Risk risk, IReadOnlyList<(string Name, string Subtitle, long Size, IReadOnlyList<string> Files)> parts, bool selected,
+        string what, string why, string ifDeleted, string wontLose, IReadOnlyList<Check> checks)
+    {
+        List<FindingPart> list = [.. parts.Select(p => new FindingPart(p.Files[0], p.Name, p.Subtitle, p.Size, "projects", selected, p.Files.Count > 1 ? p.Files.Skip(1).ToList() : null))];
+        long size = list.Sum(p => p.Size);
+        List<string> paths = [.. list.SelectMany(p => p.AllPaths)];
+        return Make(id, title, Category.IdeVersions, risk, paths[0], size, what, why, ifDeleted, checks, [new CleanAction(CleanActionKind.Trash)],
+            wontLose: wontLose, undo: "Restore it from History while it's still in the Recycle Bin.") with
+        {
+            Paths = paths,
+            PathSizes = [],
+            Subtitle = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{list.Count} projects · choose which in Review"),
+            Parts = list,
+        };
+    }
+
+    /// <summary>Claude Code session files (<c>&lt;uuid&gt;.jsonl</c>) in one project's folder.</summary>
+    private static IEnumerable<string> Sessions(string folder, string seed, int count)
+        => Enumerable.Range(1, count).Select(i => Path.Join(folder, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{seed}{i:0000}-0e98-421f-86ea-59099d3a8cc1.jsonl")));
+
+    /// <summary>Antigravity 2 conversation files: a transcript database, a brain folder and notes per conversation.</summary>
+    private static IEnumerable<string> Conversations(string seed, int count)
+    {
+        const string root = @"C:\Users\alex\.gemini\antigravity";
+        foreach (int i in Enumerable.Range(1, count))
+        {
+            string id = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{seed}{i:0000}-5d3a-4c1e-9b7f-0a1b2c3d4e5f");
+            yield return Path.Join(root, "conversations", id + ".db");
+            yield return Path.Join(root, "brain", id);
+            yield return Path.Join(root, "annotations", id + ".pbtxt");
+        }
     }
 
     private static Installation Install(string version, string cycle, string path, InstallSource source, bool isDefault, SupportStatus support, string latest, bool lts = false) => new()

@@ -198,6 +198,7 @@ public sealed class RulePackParserTests
             "cursor-workspaces-missing", "cursor-workspaces-idle", "windsurf-workspaces-missing", "windsurf-workspaces-idle",
             "antigravity-workspaces-missing", "antigravity-workspaces-idle", "kiro-workspaces-missing", "kiro-workspaces-idle",
             "trae-workspaces-missing", "trae-workspaces-idle", "void-workspaces-missing", "void-workspaces-idle",
+            "antigravity-conversations-missing", "antigravity-conversations-idle", // P15
             "cursor-global-state", "antigravity-global-state",
             // P14: 64-ai-tools
             "claude-code-old-versions", "cursor-agent-old-versions", "cursor-agent-worker-old-versions", "copilot-cli-old-versions",
@@ -205,6 +206,7 @@ public sealed class RulePackParserTests
             "antigravity-browser-caches", "puppeteer-browsers",
             "old-installers", "old-disk-images", "large-old-files",
             "postman-caches", "insomnia-caches", "mongodb-compass-caches", "github-desktop-caches", // P14: 66-dev-app-caches
+            "claude-code-history-missing", "claude-code-history-idle", "agent-worktrees", "claude-desktop-vm", // P15
             "stale-project-artifacts",
             "dev-tool-logs", // P14: 85-logs
             "orphaned-app-data",

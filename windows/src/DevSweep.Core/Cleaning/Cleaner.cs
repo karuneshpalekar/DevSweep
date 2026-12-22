@@ -3,6 +3,7 @@ using System.Globalization;
 using DevSweep.Core.Platform;
 using DevSweep.Core.Platform.Quarantine;
 using DevSweep.Core.Platform.Recycling;
+using DevSweep.Core.Projects.Git;
 using DevSweep.Core.Safety;
 using DevSweep.Core.Scanning;
 
@@ -68,8 +69,25 @@ public sealed class Cleaner(
             CleanActionKind.Command => await RunCommandAsync(item, cancellationToken).ConfigureAwait(false),
             CleanActionKind.Delete when finding.Risk != Risk.Rebuilds => Refuse(item,
                 "Delete is only for items that rebuild themselves; use Move to Recycle Bin, which can be undone."),
-            _ => Remove(item),
+            _ => await WorktreeProblemAsync(item, cancellationToken).ConfigureAwait(false) is { } problem ? Refuse(item, problem) : Remove(item),
         };
+    }
+
+    /// <summary>
+    /// An agent's git worktree (<c>.claude\worktrees\&lt;name&gt;</c>) is checked with git again right before it goes, in case
+    /// work was added since the scan: why one of the chosen paths must stay, or null.
+    /// </summary>
+    private async Task<string?> WorktreeProblemAsync(PlannedAction item, CancellationToken cancellationToken)
+    {
+        foreach (string path in item.ChosenPaths.Where(AgentWorktree.IsAgentWorktree))
+        {
+            if (await AgentWorktree.ProblemAsync(_options.Git ?? GitCli.Default, path, cancellationToken).ConfigureAwait(false) is { } why)
+            {
+                return $"{path} {why}, so DevSweep won't remove it. Nothing was changed.";
+            }
+        }
+
+        return null;
     }
 
     private ActionOutcome Remove(PlannedAction plan)
@@ -475,7 +493,7 @@ public sealed class Cleaner(
     private static MovedItem PartTitle(Finding finding, string requested, MovedItem moved)
     {
         string original = Path.TrimEndingDirectorySeparator(requested);
-        FindingPart? part = finding.Parts.FirstOrDefault(p => string.Equals(Path.TrimEndingDirectorySeparator(p.Path), original, StringComparison.OrdinalIgnoreCase));
+        FindingPart? part = finding.Parts.FirstOrDefault(p => p.AllPaths.Any(path => string.Equals(Path.TrimEndingDirectorySeparator(path), original, StringComparison.OrdinalIgnoreCase)));
         return part is null ? moved : moved with { Title = part.Title };
     }
 

@@ -97,7 +97,7 @@ public sealed class SampleBackend : IDevSweepBackend, IHealthSource, IProjectsSo
                     _ => "Moved to the Recycle Bin.",
                 },
                 Freed = item.ChosenSize,
-                Items = [.. item.ChosenPaths.Select(p => new MovedItem { Original = p, Destination = where, Bytes = item.Finding.SizeOf([p]), Title = item.Finding.Parts.FirstOrDefault(x => x.Path == p)?.Title })],
+                Items = [.. item.ChosenPaths.Select(p => new MovedItem { Original = p, Destination = where, Bytes = item.Finding.SizeOf([p]), Title = item.Finding.Parts.FirstOrDefault(x => x.Covers(p))?.Title })],
                 Reconciliation = new FreedSpace
                 {
                     Volume = @"C:\",

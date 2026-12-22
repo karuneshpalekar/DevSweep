@@ -481,6 +481,7 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
             model.CleanUp.Inspect(model.CleanUp.All.First(f => f.Id == "android-emulators:Pixel_6_API_31"));
             await ShotAsync("inspector-emulator", suffix);
             await PartsAsync(suffix);
+            await AgentDataAsync(suffix);
         }
 
         model.CleanUp.Inspected = null;
@@ -797,6 +798,7 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
             model.CleanUp.Inspect(model.CleanUp.All.First(f => f.Id == "chrome-cache"));
             await ShotAsync("inspector-blocked", "highcontrast");
             await PartsAsync("highcontrast");
+            await AgentDataAsync("highcontrast");
             model.CleanUp.Inspected = null;
             await ScanningAsync("highcontrast");
             await GoAsync("home");
@@ -857,6 +859,59 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
         finally
         {
             await model.Review.SetPartAsync(missing.Id, unticked, true);
+            model.Review.Close();
+        }
+    }
+
+    /// <summary>
+    /// What AI coding tools leave behind (P15): Claude Code's sessions for deleted projects (each project one part covering all its
+    /// session files), Antigravity's conversations for idle projects (unticked), an agent worktree and the Claude app's virtual
+    /// machine (shown only). Review: ticking one Antigravity project plans every file of that project and nothing of the other.
+    /// </summary>
+    private async Task AgentDataAsync(string suffix)
+    {
+        FindingViewModel claude = model.CleanUp.All.First(f => f.Id == "claude-code-history-missing:missing");
+        FindingViewModel agy = model.CleanUp.All.First(f => f.Id == "antigravity-conversations-idle:idle");
+        FindingViewModel worktree = model.CleanUp.All.First(f => f.Finding.RuleId == "agent-worktrees");
+        FindingViewModel vm = model.CleanUp.All.First(f => f.Id == "claude-desktop-vm");
+        Require(claude.Kind == CleanupKind.Leftovers && agy.Kind == CleanupKind.OldVersions && worktree.Kind == CleanupKind.ProjectFiles,
+            $"agent data: the items are listed under {claude.Kind}, {agy.Kind} and {worktree.Kind}");
+        Require(claude.PartsNote.StartsWith("All are selected", StringComparison.Ordinal) && agy.PartsNote.StartsWith("None is selected", StringComparison.Ordinal),
+            $"agent data: the inspector notes are '{claude.PartsNote}' and '{agy.PartsNote}'");
+        Require(vm.Finding.Actions.All(a => a.Kind == CleanActionKind.Manual), "agent data: the Claude VM has an action that removes it");
+
+        model.CleanUp.Inspect(claude);
+        await window.WaitForRenderAsync();
+        Require(window.Find<Grid>($"{claude.Parts[0].Title}, {SizeLabels.Size(claude.Parts[0].Size)}") is not null, "agent data: the inspector does not list the first project with its size");
+        await ShotAsync("inspector-agent-data", suffix);
+        model.CleanUp.Inspect(vm);
+        await window.WaitForRenderAsync();
+        await ShotAsync("inspector-claude-vm", suffix);
+        RequireOnScreen("Open the command in a PowerShell window that waits for Enter", "the Claude VM inspector's command footer (it is never offered for removal)");
+        model.CleanUp.Inspected = null;
+
+        FindingPart ticked = agy.Parts[0];
+        await model.Review.OpenAsync([new PlannedAction(claude.Finding, claude.ChosenAction), new PlannedAction(agy.Finding, agy.ChosenAction), new PlannedAction(worktree.Finding, worktree.ChosenAction)]);
+        await model.Review.SetPartAsync(agy.Id, ticked.Path, true);
+        await window.WaitForRenderAsync();
+        try
+        {
+            foreach (string label in new[] { "All 2 projects selected", "1 of 2 projects selected" })
+            {
+                Require(window.Find<Expander>(label) is not null, $"agent data: Review has no picker labelled '{label}'");
+            }
+
+            PlannedAction agyPlan = model.Review.Runnable.Single(p => p.Finding.Id == agy.Id);
+            IReadOnlyList<string> chosen = agyPlan.ChosenPaths;
+            Require(chosen.Count == ticked.AllPaths.Count && ticked.AllPaths.All(p => chosen.Contains(p, StringComparer.OrdinalIgnoreCase)),
+                $"agent data: ticking {ticked.Title} plans {chosen.Count} files, not its {ticked.AllPaths.Count}");
+            Require(model.Review.CleanLabel == "Clean 3 items", $"agent data: the Clean button says '{model.Review.CleanLabel}'");
+            Log.Write($"agent data: Review plans {chosen.Count} files for {ticked.Title} ({SizeLabels.Size(agyPlan.ChosenSize)}), all {claude.Parts.Count} Claude Code projects and the worktree");
+            await ShotAsync("review-agent-data", suffix);
+        }
+        finally
+        {
+            await model.Review.SetPartAsync(agy.Id, ticked.Path, false);
             model.Review.Close();
         }
     }

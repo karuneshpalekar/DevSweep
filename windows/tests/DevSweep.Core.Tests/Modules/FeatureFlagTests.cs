@@ -29,7 +29,13 @@ public sealed class FeatureFlagTests
 
         Assert.Equal(["locations", "inventory", "cleanup", "packs", "health", "projects"], engine.Modules.Select(m => m.Id));
         Assert.Equal(
-            ["agentVersions", "androidEmulators", "androidSystemImages", "browserCaches", "browserProfiles", "docker", "dotnetInstalls", "editorExtensions", "largeOldFiles",
+            ["agentConversations", // P15
+             "agentVersions", // P14
+             "agentWorktrees", // P15
+             "androidEmulators", // P14
+             "androidSystemImages", "browserCaches", "browserProfiles",
+             "claudeSessions", // P15
+             "docker", "dotnetInstalls", "editorExtensions", "largeOldFiles",
              "oldJdks", "ollamaModels", "orphanedAppData", "orphanedRunEntries", "orphanedScheduledTasks", "paths", "recycleBin",
              "rustToolchains", "staleProjectArtifacts", "toolVersions", "versionedSiblings", "vhdxDisks", "visualStudioInstances", "workspaceStorage"],
             engine.Detectors.Kinds.Order(StringComparer.Ordinal));

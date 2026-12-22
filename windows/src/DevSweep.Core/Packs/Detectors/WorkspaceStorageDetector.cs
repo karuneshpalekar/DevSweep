@@ -25,7 +25,7 @@ namespace DevSweep.Core.Packs.Detectors;
 /// </summary>
 public sealed class WorkspaceStorageDetector : Detector<WorkspaceStorageDetector.Options>
 {
-    public const string PartKind = "projects";
+    public const string PartKind = ProjectDataCandidates.PartKind;
 
     private static readonly string[] ProjectKeys = ["folder", "workspace"];
 
@@ -142,12 +142,8 @@ public sealed class WorkspaceStorageDetector : Detector<WorkspaceStorageDetector
             return [];
         }
 
-        DateTime now = run.Context.Now.UtcDateTime;
-        DateTime? idleBefore = options.StaleDays is int days ? now.AddDays(-days) : null;
-        bool idle = idleBefore is not null;
-        var found = new List<(string Folder, FindingPart Part)>();
+        var entries = new List<ProjectData>();
         int remote = 0;
-        int unknown = 0;
         foreach (PathTemplate template in options.Paths)
         {
             PathExpansion expansion = run.Expand(template);
@@ -171,27 +167,7 @@ public sealed class WorkspaceStorageDetector : Detector<WorkspaceStorageDetector
                         continue;
                     }
 
-                    if (Exists(project) is not bool exists)
-                    {
-                        unknown++;
-                        continue;
-                    }
-
-                    DateTime opened = LastOpened(entry);
-                    string ago = LargeOldFilesDetector.Ago(opened, now);
-                    if (idle)
-                    {
-                        if (!exists || opened >= idleBefore)
-                        {
-                            continue;
-                        }
-
-                        found.Add((entry.Path, new FindingPart(entry.Path, ProjectName(project), $"{project} · last opened {ago}", 0, PartKind, SelectedByDefault: false)));
-                    }
-                    else if (!exists)
-                    {
-                        found.Add((entry.Path, new FindingPart(entry.Path, ProjectName(project), $"{project} · no longer on this PC · last opened {ago}", 0, PartKind)));
-                    }
+                    entries.Add(new ProjectData(ProjectName(project), [project], LastOpened(entry), [entry.Path]));
                 }
             }
         }
@@ -202,65 +178,11 @@ public sealed class WorkspaceStorageDetector : Detector<WorkspaceStorageDetector
                 $"{remote} workspace{(remote == 1 ? " that isn't" : "s that aren't")} a folder on this PC (SSH, containers, WSL) left alone")));
         }
 
-        if (unknown > 0)
-        {
-            checks.Add(Check.Passed(string.Create(CultureInfo.InvariantCulture,
-                $"{unknown} project{(unknown == 1 ? " is" : "s are")} on a drive that isn't connected now, so {(unknown == 1 ? "it was" : "they were")} left alone")));
-        }
-
-        if (found.Count == 0)
-        {
-            return [];
-        }
-
-        found.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Part.Title, b.Part.Title));
         string app = options.App;
-        int n = found.Count;
-        var head = new List<Check>();
-        if (idle)
-        {
-            head.Add(Check.Passed($"Each project still exists; only {app}'s data about it is removed"));
-            head.Add(Check.Warning($"This includes {app}'s AI chat history for these projects"));
-            head.Add(Check.Passed("Nothing is selected until you tick it in Review"));
-        }
-        else
-        {
-            head.Add(Check.Passed("Each project's folder is gone from this PC"));
-            head.Add(Check.Passed($"Only {app}'s data about these projects is removed"));
-        }
-
-        head.Add(Check.Passed("Each project can be left out in Review"));
-        checks.InsertRange(0, head);
-        return
-        [
-            new Candidate
-            {
-                Key = idle ? "idle" : "missing",
-                Paths = [.. found.Select(f => f.Folder)],
-                Title = idle ? $"{app} data for projects not opened lately" : $"{app} data for deleted projects",
-                Subtitle = string.Create(CultureInfo.InvariantCulture, $"{n} project{(n == 1 ? string.Empty : "s")} · choose which in Review"),
-                Facts = new Dictionary<string, string>(StringComparer.Ordinal)
-                {
-                    ["app"] = app,
-                    ["days"] = options.StaleDays?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-                },
-                Checks = checks,
-                Parts = [.. found.Select(f => f.Part)],
-                PartKind = PartKind,
-            },
-        ];
-    }
-
-    /// <summary>Whether the project is still there; null when that can't be told (its drive isn't connected, or a network path).</summary>
-    private static bool? Exists(string project)
-    {
-        string? root = Path.GetPathRoot(project);
-        if (string.IsNullOrEmpty(root) || root.StartsWith(@"\\", StringComparison.Ordinal) || FileProbe.Stat(root) is null)
-        {
-            return null;
-        }
-
-        return FileProbe.Stat(project) is not null;
+        var text = new ProjectDataText(app, "data", "last opened", "projects not opened lately",
+            [Check.Passed("Each project's folder is gone from this PC"), Check.Passed($"Only {app}'s data about these projects is removed")],
+            [Check.Passed($"Each project still exists; only {app}'s data about it is removed"), Check.Warning($"This includes {app}'s AI chat history for these projects")]);
+        return ProjectDataCandidates.Build(entries, text, options.StaleDays, run.Context.Now.UtcDateTime, checks);
     }
 
     /// <summary>When the editor last wrote this project's state, which it does while the project is open.</summary>

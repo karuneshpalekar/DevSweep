@@ -18,6 +18,12 @@ public static class SafetyPolicy
                 $"{canonicalPath} is part of the virtual machine the Claude app runs code in, so DevSweep never removes it.");
         }
 
+        if (IsProtectedClaudeData(context.ProfileRoot, canonicalPath))
+        {
+            return new SafetyVerdict(canonicalPath, SafetyRefusal.Protected,
+                $"{canonicalPath} is Claude Code's own data (its memory, settings or project list). Only saved sessions may go from there, so DevSweep never removes it.");
+        }
+
         foreach (ProtectedPath item in context.Protected)
         {
             if (SafePath.AreSame(canonicalPath, item.Path))
@@ -57,6 +63,43 @@ public static class SafetyPolicy
 
         return new SafetyVerdict(canonicalPath, SafetyRefusal.OutsideAllowedRoots,
             $"{canonicalPath} is outside your profile and your development folders, so DevSweep won't touch it; it can show you the command instead.");
+    }
+
+    /// <summary>
+    /// Inside <c>%USERPROFILE%\.claude\projects</c> only a saved Claude Code session may go: exactly
+    /// <c>&lt;project&gt;\&lt;uuid&gt;.jsonl</c> or the folder <c>&lt;project&gt;\&lt;uuid&gt;</c>. The folder itself, a project's folder,
+    /// its <c>memory</c> and everything else there is refused, whatever a rule says (Mac <c>Safety.isProtectedClaudeData</c>).
+    /// </summary>
+    public static bool IsProtectedClaudeData(string profileRoot, string canonicalPath)
+    {
+        ArgumentNullException.ThrowIfNull(profileRoot);
+        ArgumentNullException.ThrowIfNull(canonicalPath);
+        if (!SafePath.IsStrictlyUnder(canonicalPath, profileRoot))
+        {
+            return false;
+        }
+
+        IReadOnlyList<string> parts = SafePath.RelativeSegments(canonicalPath, profileRoot);
+        if (parts.Count < 2 || !parts[0].Equals(".claude", StringComparison.OrdinalIgnoreCase) || !parts[1].Equals("projects", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (parts.Count != 4)
+        {
+            return true;
+        }
+
+        string name = parts[3];
+        string id = name.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase) ? name[..^".jsonl".Length] : name;
+        return !IsUuid(id);
+    }
+
+    /// <summary>A UUID in its usual 8-4-4-4-12 form (what Claude Code names its sessions).</summary>
+    public static bool IsUuid(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return text.Length == 36 && Guid.TryParseExact(text, "D", out _);
     }
 
     /// <summary>

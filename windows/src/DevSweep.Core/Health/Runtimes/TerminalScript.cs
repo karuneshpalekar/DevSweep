@@ -17,6 +17,11 @@ public static class TerminalScript
     public static string Build(RuntimeStep step)
     {
         ArgumentNullException.ThrowIfNull(step);
+        if (!step.CanRun)
+        {
+            throw new InvalidOperationException($"{step.Title} is a guided step: the person copies and runs each stage; DevSweep never writes or opens a script for it.");
+        }
+
         var s = new StringBuilder();
         string Q(string text) => PowerShellText.Quote(text);
         s.AppendLine(CultureInfo.InvariantCulture, $"# DevSweep: {OneLine(step.Title)}");
