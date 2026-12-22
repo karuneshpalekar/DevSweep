@@ -15,9 +15,7 @@ let package = Package(
         .target(
             name: "DevSweepCore",
             dependencies: ["Yams"],
-            resources: [.copy("Rules"), .copy("Skill")],
-            // SHFileOperationW, for the Recycle Bin.
-            linkerSettings: [.linkedLibrary("Shell32", .when(platforms: [.windows]))]
+            resources: [.copy("Rules"), .copy("Skill")]
         ),
         .executableTarget(
             name: "devsweep",

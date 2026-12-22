@@ -1,4 +1,3 @@
-#if !os(Windows)
 import XCTest
 @testable import DevSweepCore
 
@@ -82,7 +81,7 @@ final class AILeftoverTests: XCTestCase {
 
     func testSafetyAllowsOnlySessionsInsideClaudeProjects() {
         let id = "2837ec9c-0e98-421f-86ea-59099d3a8cc1"
-        func check(_ p: String) throws { try Safety.check(home.appendingPathComponent(p), home: home, platform: .macOS) }
+        func check(_ p: String) throws { try Safety.check(home.appendingPathComponent(p), home: home) }
         XCTAssertNoThrow(try check(".claude/projects/-Users-me-app/\(id).jsonl"))
         XCTAssertNoThrow(try check(".claude/projects/-Users-me-app/\(id)"))
         for p in [".claude/projects", ".claude/projects/-Users-me-app", ".claude/projects/-Users-me-app/memory",
@@ -206,15 +205,15 @@ final class AILeftoverTests: XCTestCase {
 
     func testWorkAddedAfterTheScanStopsTheCleanup() throws {
         let wt = try makeWorktree()
-        XCTAssertTrue(try Safety.recheck(wt, home: home, scannedBytes: nil, currentBytes: nil, platform: .macOS))
+        XCTAssertTrue(try Safety.recheck(wt, home: home, scannedBytes: nil, currentBytes: nil))
         try Data("late".utf8).write(to: wt.appendingPathComponent("late.txt"))
-        XCTAssertThrowsError(try Safety.recheck(wt, home: home, scannedBytes: nil, currentBytes: nil, platform: .macOS)) {
+        XCTAssertThrowsError(try Safety.recheck(wt, home: home, scannedBytes: nil, currentBytes: nil)) {
             XCTAssertEqual($0 as? SafetyError, .worktree(wt.path, "has uncommitted or untracked files"))
         }
     }
 
     func testRulesLoad() {
-        let (rules, errors) = RuleLoader.loadAll(platform: .macOS)
+        let (rules, errors) = RuleLoader.loadAll()
         XCTAssertTrue(errors.isEmpty, "\(errors)")
         let ids = Set(rules.map(\.id))
         XCTAssertTrue(ids.isSuperset(of: ["claude-code-history-missing", "claude-code-history-idle", "agent-worktrees", "claude-desktop-vm"]))
@@ -222,4 +221,3 @@ final class AILeftoverTests: XCTestCase {
         XCTAssertEqual(vm?.actions.map(\.kind), [.manual], "the VM is shown, never removed")
     }
 }
-#endif

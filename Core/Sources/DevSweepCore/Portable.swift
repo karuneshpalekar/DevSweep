@@ -2,28 +2,17 @@ import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
-#if os(Windows)
-import WinSDK
-#endif
 
 /// Where DevSweep keeps its own files, relative to the home folder.
 public enum AppDirs {
     /// History, ignored items, excluded folders, user rule packs.
     public static var support: String {
-        #if os(Windows)
-        return "AppData/Local/DevSweep"
-        #else
         return "Library/Application Support/DevSweep"
-        #endif
     }
 
     /// Downloaded data that can be fetched again.
     public static var caches: String {
-        #if os(Windows)
-        return "AppData/Local/DevSweep/Cache"
-        #else
         return "Library/Caches/DevSweep"
-        #endif
     }
 
     static func supportFile(_ name: String, home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
@@ -92,33 +81,9 @@ final class Locked<Value>: @unchecked Sendable {
 enum Processes {
     /// Lower-cased program names ("code", "postman") and full command lines.
     static func snapshot() -> (names: Set<String>, commandLines: [String]) {
-        #if os(Windows)
-        // One PowerShell call gives both name and command line for every process.
-        let script = "Get-CimInstance Win32_Process | ForEach-Object { $_.Name + \"`t\" + $_.CommandLine }"
-        let out = Shell.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], timeout: 20).stdout
-        return parseWindows(out)
-        #else
         let lines = Shell.run(["ps", "-axo", "args="], timeout: 10).stdout.split(separator: "\n").map(String.init)
         let names = lines.compactMap { $0.split(separator: " ").first.map { URL(fileURLWithPath: String($0)).lastPathComponent.lowercased() } }
         return (Set(names), lines)
-        #endif
-    }
-
-    /// Parses "Name.exe<TAB>command line" lines. Names lose ".exe", so
-    /// "Code.exe" counts as "code".
-    static func parseWindows(_ text: String) -> (names: Set<String>, commandLines: [String]) {
-        var names = Set<String>()
-        var lines: [String] = []
-        for raw in text.split(whereSeparator: { $0 == "\n" || $0 == "\r\n" }) {
-            let line = raw.trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
-            let parts = line.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
-            guard let first = parts.first, !first.isEmpty else { continue }
-            var name = first.lowercased()
-            if name.hasSuffix(".exe") { name.removeLast(4) }
-            names.insert(name)
-            lines.append(parts.count > 1 && !parts[1].isEmpty ? String(parts[1]) : String(first))
-        }
-        return (names, lines)
     }
 }
 
@@ -131,11 +96,6 @@ extension DiskInfo {
               let total = values.volumeTotalCapacity,
               let free = values.volumeAvailableCapacityForImportantUsage else { return nil }
         return DiskInfo(total: Int64(total), free: free)
-        #elseif os(Windows)
-        var free = ULARGE_INTEGER(), total = ULARGE_INTEGER()
-        let ok = FS.nativePath(url).withCString(encodedAs: UTF16.self) { GetDiskFreeSpaceExW($0, &free, &total, nil) }
-        guard ok else { return nil }
-        return DiskInfo(total: Int64(total.QuadPart), free: Int64(free.QuadPart))
         #else
         let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityKey]
         guard let values = try? url.resourceValues(forKeys: keys),

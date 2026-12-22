@@ -1,6 +1,5 @@
-# Builds and tests the core on Linux, macOS and Windows, and builds the Mac
-# app. Nothing here signs or cleans anything. DevSweep for Windows (the C#
-# app in windows/) has its own workflows: windows.yml and windows-release.yml.
+# Builds and tests the core on Linux and macOS, and builds the Mac app.
+# Nothing here signs or cleans anything. DevSweep for Windows (the C# app in windows/) has its own workflows: windows.yml and windows-release.yml.
 name: CI
 
 on:
@@ -45,22 +44,3 @@ jobs:
           ./generate.sh
           xcodebuild -project DevSweep.xcodeproj -scheme DevSweep -configuration Debug \
             -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build | tail -30
-
-  windows:
-    name: Core and CLI (Windows)
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: compnerd/gha-setup-swift@main
-        with:
-          branch: swift-6.2-release
-          tag: 6.2-RELEASE
-      - name: Build
-        working-directory: Core
-        run: swift build
-      - name: Test
-        working-directory: Core
-        run: swift test
-      - name: Scan this runner (read-only)
-        working-directory: Core
-        run: swift run devsweep scan --explain

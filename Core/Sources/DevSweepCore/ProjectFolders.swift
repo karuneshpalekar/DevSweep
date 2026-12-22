@@ -1,8 +1,8 @@
 import Foundation
 
 /// Folders searched for idle projects, chosen in Settings. The Mac app keeps
-/// its own copy in preferences; the command line and the Windows app use
-/// this file. Nil `folders` means DevSweep's defaults.
+/// its own copy in preferences; the command line falls back
+/// to this file. Nil `folders` means DevSweep's defaults.
 public final class ProjectFolders: @unchecked Sendable {
     public let url: URL
     public private(set) var folders: [String]?

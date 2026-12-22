@@ -94,9 +94,6 @@ public final class HistoryStore: @unchecked Sendable {
                 try fm.createDirectory(at: URL(fileURLWithPath: item.original).deletingLastPathComponent(),
                                        withIntermediateDirectories: true)
                 try fm.moveItem(atPath: trashed, toPath: item.original)
-                // A Windows Recycle Bin item has a $I record next to it; without
-                // its item the Recycle Bin would list a ghost entry.
-                if let index = RecycleBin.indexPath(forItem: URL(fileURLWithPath: trashed)) { try? fm.removeItem(at: index) }
                 restored += 1
             } catch {
                 errors.append(error.localizedDescription)
