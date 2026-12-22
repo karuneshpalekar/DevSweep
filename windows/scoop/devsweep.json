@@ -1,5 +1,5 @@
 {
-    "version": "0.3.0",
+    "version": "0.3.1",
     "description": "Find out what is using your disk, and clean developer caches and leftovers safely.",
     "homepage": "https://github.com/karuneshpalekar/DevSweep",
     "license": "MIT",
@@ -9,9 +9,9 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/karuneshpalekar/DevSweep/releases/download/windows-v0.3.0/DevSweep-0.3.0-win-x64-portable.zip",
-            "hash": "4ca2ccf6af892931f2880b1759120066cf44d7456e10a3c6b1f77758256e4265",
-            "extract_dir": "DevSweep-0.3.0-portable"
+            "url": "https://github.com/karuneshpalekar/DevSweep/releases/download/windows-v0.3.1/DevSweep-0.3.1-win-x64-portable.zip",
+            "hash": "a4ddda2d39688e77bd3994957fa3662d60afedc7b3817efc94e54a7c02decb9e",
+            "extract_dir": "DevSweep-0.3.1-portable"
         }
     },
     "bin": "scripts\\devsweep.exe",
