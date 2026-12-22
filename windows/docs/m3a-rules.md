@@ -36,7 +36,7 @@ numbered between M2's: `11-` after `10-`, `91-` after `90-leftovers`).
 
 | Pack | Rule | Risk | Action | Test |
 |---|---|---|---|---|
-| 11-package-caches | npx-cache, uv-cache (`uv cache clean`), go-module-cache (`go clean -modcache`), go-build-cache (`go clean -cache`), cargo-cache, maven-repository, gradle-daemon-logs, composer-cache, chocolatey-cache, scoop-cache, winget-downloads, nuget-other-caches | rebuilds | delete (+ the tool's command; `.cmd`/`.ps1` tools shown as manual) | P |
+| 11-package-caches | npx-cache, uv-cache (`uv cache clean`), go-module-cache (`go clean -modcache`), go-build-cache (`go clean -cache`), cargo-cache, maven-repository, gradle-daemons (P16: old daemon versions; was gradle-daemon-logs), composer-cache, chocolatey-cache, scoop-cache, winget-downloads, nuget-other-caches | rebuilds | delete (+ the tool's command; `.cmd`/`.ps1` tools shown as manual) | P |
 | | pnpm-store (`pnpm store prune` shown; hard links: the size says how much is shared) | rebuilds | manual, delete | P |
 | | yarn-cache (v1 cache and the Berry global cache) | rebuilds | delete, manual | P |
 | | nuget-global-packages (`dotnet nuget locals global-packages --clear`; blocks on devenv, rider64) | rebuilds | command, delete | P |

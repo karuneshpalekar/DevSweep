@@ -473,7 +473,7 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
             model.CleanUp.Inspect(model.CleanUp.All.First(f => f.Id == "chrome-cache"));
             await ShotAsync("inspector-blocked", suffix);
             Require(window.Find<Button>("Quit Chrome") is not null, "cleanup: a blocked item's inspector has no Quit Chrome button");
-            RequireOnScreen("Select Chrome cache · Default profile for cleaning", "the pinned footer of the blocked item's inspector");
+            RequireOnScreen("Select Chrome cache for cleaning", "the pinned footer of the blocked item's inspector");
 
             // P14: old builds of an AI agent, and an idle Android emulator (holds data, never ticked for you).
             model.CleanUp.Inspect(model.CleanUp.All.First(f => f.Id == "claude-code-old-versions:claude"));
@@ -482,6 +482,7 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
             await ShotAsync("inspector-emulator", suffix);
             await PartsAsync(suffix);
             await AgentDataAsync(suffix);
+            await BrowserProfilesAsync(suffix);
         }
 
         model.CleanUp.Inspected = null;
@@ -799,6 +800,7 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
             await ShotAsync("inspector-blocked", "highcontrast");
             await PartsAsync("highcontrast");
             await AgentDataAsync("highcontrast");
+            await BrowserProfilesAsync("highcontrast");
             model.CleanUp.Inspected = null;
             await ScanningAsync("highcontrast");
             await GoAsync("home");
@@ -912,6 +914,52 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
         finally
         {
             await model.Review.SetPartAsync(agy.Id, ticked.Path, false);
+            model.Review.Close();
+        }
+    }
+
+    /// <summary>
+    /// Browser caches (P16): one item per browser with a part per profile, named as the browser names it. The inspector lists the
+    /// profiles; in Review one Edge profile is unticked ("1 of 2 profiles selected") and the clean plan must hold only the other
+    /// profile's cache folders. Chrome is running in the sample, so its item shows the picker and the Quit button.
+    /// </summary>
+    private async Task BrowserProfilesAsync(string suffix)
+    {
+        FindingViewModel chrome = model.CleanUp.All.First(f => f.Id == "chrome-cache");
+        FindingViewModel edge = model.CleanUp.All.First(f => f.Id == "edge-cache");
+        Require(chrome.PartsHeading == "3 profiles" && edge.PartsHeading == "2 profiles", $"browsers: the inspector headings are '{chrome.PartsHeading}' and '{edge.PartsHeading}'");
+        Require(edge.PartsNote.StartsWith("All are selected", StringComparison.Ordinal), $"browsers: the Edge note is '{edge.PartsNote}'");
+
+        model.CleanUp.Inspect(edge);
+        await window.WaitForRenderAsync();
+        Require(window.Find<Grid>($"{edge.Parts[0].Title}, {SizeLabels.Size(edge.Parts[0].Size)}") is not null, "browsers: the inspector does not list the first profile with its size");
+        await ShotAsync("inspector-browser-profiles", suffix);
+        model.CleanUp.Inspected = null;
+
+        FindingPart kept = edge.Parts[1];
+        await model.Review.OpenAsync([new PlannedAction(chrome.Finding, chrome.ChosenAction), new PlannedAction(edge.Finding, edge.ChosenAction)]);
+        model.Review.SetPartsExpanded(chrome.Id, false); // so Edge's open picker, with the unticked profile, is in the shot
+        await model.Review.SetPartAsync(edge.Id, kept.Path, false);
+        await window.WaitForRenderAsync();
+        try
+        {
+            foreach (string label in new[] { "All 3 profiles selected", "1 of 2 profiles selected" })
+            {
+                Require(window.Find<Expander>(label) is not null, $"browsers: Review has no picker labelled '{label}'");
+            }
+
+            IReadOnlyList<PlannedAction> runnable = model.Review.Runnable;
+            PlannedAction only = runnable.Count == 1 ? runnable[0] : throw new InvalidOperationException($"browsers: the clean plan holds {runnable.Count} items, not just Edge (Chrome is running)");
+            Require(only.Finding.Id == edge.Id && only.ChosenPaths.SequenceEqual(edge.Parts[0].AllPaths, StringComparer.OrdinalIgnoreCase),
+                $"browsers: the clean plan would remove [{string.Join(", ", only.ChosenPaths)}], not only {edge.Parts[0].Title}'s cache folders");
+            Require(model.Review.Groups.SelectMany(g => g.Rows).Any(r => r.QuitApps.Contains("chrome", StringComparer.OrdinalIgnoreCase)), "browsers: the running Chrome has no Quit button data");
+            Log.Write($"browsers: Review shows 'All 3 profiles selected' (Chrome, blocked) and '1 of 2 profiles selected'; the plan removes only {string.Join(", ", only.ChosenPaths)} ({SizeLabels.Size(only.ChosenSize)})");
+            await ShotAsync("review-browser-profiles", suffix);
+        }
+        finally
+        {
+            await model.Review.SetPartAsync(edge.Id, kept.Path, true);
+            model.Review.SetPartsExpanded(chrome.Id, true);
             model.Review.Close();
         }
     }

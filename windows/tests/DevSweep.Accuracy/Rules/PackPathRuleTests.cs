@@ -26,7 +26,6 @@ public sealed class PackPathRuleTests(ITestOutputHelper output) : IDisposable
     [InlineData("uv-cache", @"{Local}\uv\cache\wheels-v1\a.whl|60", @"{Local}\uv\cache")]
     [InlineData("nuget-global-packages", @"{Profile}\.nuget\packages\newtonsoft.json\13.0.3\lib.dll|510", @"{Profile}\.nuget\packages")]
     [InlineData("nuget-other-caches", @"{Local}\NuGet\plugins-cache\a|25", @"{Local}\NuGet\plugins-cache")]
-    [InlineData("gradle-daemon-logs", @"{Profile}\.gradle\daemon\8.5\daemon-1.out.log|110", @"{Profile}\.gradle\daemon")]
     [InlineData("maven-repository", @"{Profile}\.m2\repository\org\lib\1.0\lib.jar|510", @"{Profile}\.m2\repository")]
     [InlineData("cargo-cache", @"{Profile}\.cargo\registry\cache\index\a.crate|60;{Profile}\.cargo\registry\src\index\a\lib.rs|50", @"{Profile}\.cargo\registry\cache;{Profile}\.cargo\registry\src")]
     [InlineData("go-module-cache", @"{Profile}\go\pkg\mod\github.com\a\b.go|210", @"{Profile}\go\pkg\mod")]

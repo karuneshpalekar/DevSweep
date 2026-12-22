@@ -59,9 +59,11 @@ public sealed record ChromiumProfiles(IReadOnlyDictionary<string, ChromiumProfil
 public sealed record ChromiumProfile(string Folder, string Name, string? Account, DateTime? ActiveUtc);
 
 /// <summary>
-/// <c>kind: browserCaches</c> (the Mac <c>browserProfileCaches</c>, ported). A Chromium browser's
-/// caches, one finding per profile so each can be left out: only the cache folders inside each
-/// profile (<c>Cache</c>, <c>Code Cache</c>, <c>GPUCache</c>...), never the profile's data.
+/// <c>kind: browserCaches</c> (the Mac <c>browserProfileCaches</c>, ported). A Chromium browser's caches as one finding per
+/// browser with one part per profile (P16), so each profile can be left out in Review or with <c>devsweep clean --part</c>:
+/// only the cache folders inside each profile (<c>Cache</c>, <c>Code Cache</c>, <c>GPUCache</c>...), never the profile's data.
+/// A profile's part is its first cache folder; its other cache folders go with it (<see cref="FindingPart.Also"/>).
+/// Parts are named as the browser names the profile in <c>Local State</c> and are all ticked, as on the Mac.
 /// <list type="bullet">
 /// <item><c>browser</c>: its name, for titles;</item>
 /// <item><c>userData</c>: the browser's <c>User Data</c> folder;</item>
@@ -70,6 +72,9 @@ public sealed record ChromiumProfile(string Folder, string Name, string? Account
 /// </summary>
 public sealed class BrowserCachesDetector : Detector<BrowserCachesDetector.Options>
 {
+    /// <summary>What the parts are called.</summary>
+    public const string PartKind = "profiles";
+
     private static readonly string[] DefaultCaches = ["Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache"];
 
     public override string Kind => "browserCaches";
@@ -78,6 +83,41 @@ public sealed class BrowserCachesDetector : Detector<BrowserCachesDetector.Optio
     public static bool IsProfileFolder(string name, ChromiumProfiles state)
         => state.Profiles.ContainsKey(name) || name is "Default" or "Guest Profile" or "System Profile"
             || (name.StartsWith("Profile ", StringComparison.Ordinal) && name.Length > 8 && name[8..].All(char.IsAsciiDigit));
+
+    /// <summary>
+    /// The line under a profile's name, as on the Mac: the folder when two profiles share the name, the account, then
+    /// "the profile Chrome opens with" or when it was last used.
+    /// </summary>
+    public static string PartSubtitle(string browser, string folder, ChromiumProfiles state, IReadOnlyCollection<string> names, DateTime nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(browser);
+        ArgumentNullException.ThrowIfNull(folder);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(names);
+        string name = state.NameOf(folder);
+        var bits = new List<string>();
+        if (!string.Equals(name, folder, StringComparison.Ordinal) && names.Count(n => string.Equals(n, name, StringComparison.Ordinal)) > 1)
+        {
+            bits.Add(folder);
+        }
+
+        state.Profiles.TryGetValue(folder, out ChromiumProfile? info);
+        if (info?.Account is { } account)
+        {
+            bits.Add(account);
+        }
+
+        if (string.Equals(folder, state.LastUsed, StringComparison.OrdinalIgnoreCase))
+        {
+            bits.Add($"the profile {browser} opens with");
+        }
+        else if (info?.ActiveUtc is { } active)
+        {
+            bits.Add("used " + LargeOldFilesDetector.Ago(active, nowUtc));
+        }
+
+        return string.Join(" · ", bits);
+    }
 
     protected override Options? BindOptions(OptionReader options)
     {
@@ -92,63 +132,63 @@ public sealed class BrowserCachesDetector : Detector<BrowserCachesDetector.Optio
     {
         ArgumentNullException.ThrowIfNull(run);
         ArgumentNullException.ThrowIfNull(options);
+        DateTime now = run.Context.Now.UtcDateTime;
+        List<ProbeEntry> folders = options.UserData.SelectMany(t => run.Expand(t).Matches.Where(m => m.CanEnter)).ToList();
         var candidates = new List<Candidate>();
-        foreach (PathTemplate template in options.UserData)
+        foreach (ProbeEntry userData in folders)
         {
-            foreach (ProbeEntry userData in run.Expand(template).Matches.Where(m => m.CanEnter))
+            ChromiumProfiles state = run.Context.Locations.Environment.ReadAllText(Path.Join(userData.Path, "Local State")) is { } text
+                ? ChromiumProfiles.Parse(text) ?? ChromiumProfiles.Empty
+                : ChromiumProfiles.Empty;
+            var profiles = new List<(string Folder, List<string> Caches)>();
+            foreach (ProbeEntry profile in FileProbe.List(userData.Path).Entries
+                .Where(e => e.CanEnter && IsProfileFolder(e.Name, state))
+                .OrderBy(e => e.Name, StringComparer.Ordinal))
             {
-                ChromiumProfiles state = run.Context.Locations.Environment.ReadAllText(Path.Join(userData.Path, "Local State")) is { } text
-                    ? ChromiumProfiles.Parse(text) ?? ChromiumProfiles.Empty
-                    : ChromiumProfiles.Empty;
-                foreach (ProbeEntry profile in FileProbe.List(userData.Path).Entries.Where(e => e.CanEnter && IsProfileFolder(e.Name, state)))
+                List<string> caches = options.Caches
+                    .Select(c => FileProbe.Stat(Path.Join(profile.Path, c)))
+                    .Where(e => e is { CanEnter: true })
+                    .Select(e => e!.Value.Path)
+                    .ToList();
+                if (caches.Count > 0)
                 {
-                    List<string> caches = options.Caches
-                        .Select(c => FileProbe.Stat(Path.Join(profile.Path, c)))
-                        .Where(e => e is { CanEnter: true })
-                        .Select(e => e!.Value.Path)
-                        .ToList();
-                    if (caches.Count == 0)
-                    {
-                        continue;
-                    }
-
-                    string name = state.NameOf(profile.Name);
-                    var bits = new List<string>();
-                    if (!string.Equals(name, profile.Name, StringComparison.Ordinal))
-                    {
-                        bits.Add(profile.Name);
-                    }
-
-                    if (state.Profiles.TryGetValue(profile.Name, out ChromiumProfile? info) && info.Account is { } account)
-                    {
-                        bits.Add(account);
-                    }
-
-                    if (string.Equals(profile.Name, state.LastUsed, StringComparison.OrdinalIgnoreCase))
-                    {
-                        bits.Add($"the profile {options.Browser} opens with");
-                    }
-
-                    candidates.Add(new Candidate
-                    {
-                        Key = profile.Path,
-                        Paths = caches,
-                        Title = $"{options.Browser} cache ({name})",
-                        Subtitle = bits.Count == 0 ? profile.Path : string.Join(", ", bits),
-                        Facts = new Dictionary<string, string>(StringComparer.Ordinal)
-                        {
-                            ["browser"] = options.Browser,
-                            ["profile"] = name,
-                            ["userData"] = userData.Path,
-                        },
-                        Checks =
-                        [
-                            Check.Passed($"Only the cache folders ({Words.Join(caches.Select(Path.GetFileName).ToList()!)}) of the profile {name}"),
-                            Check.Passed("Logins, passwords, bookmarks, history and extensions stay: they are elsewhere in the profile"),
-                        ],
-                    });
+                    profiles.Add((profile.Name, caches));
                 }
             }
+
+            if (profiles.Count == 0)
+            {
+                continue;
+            }
+
+            List<string> names = profiles.Select(p => state.NameOf(p.Folder)).ToList();
+            List<FindingPart> parts = profiles
+                .Select(p => new FindingPart(p.Caches[0], state.NameOf(p.Folder), PartSubtitle(options.Browser, p.Folder, state, names, now), 0, PartKind,
+                    SelectedByDefault: true, Also: p.Caches.Count > 1 ? p.Caches.Skip(1).ToList() : null))
+                .ToList();
+            int n = profiles.Count;
+            List<string> cacheNames = profiles.SelectMany(p => p.Caches).Select(c => Path.GetFileName(c)!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            candidates.Add(new Candidate
+            {
+                Key = folders.Count == 1 ? "profiles" : userData.Path,
+                Paths = profiles.SelectMany(p => p.Caches).ToList(),
+                Title = $"{options.Browser} cache",
+                Subtitle = $"{n} profile{(n == 1 ? "" : "s")} · choose which in Review",
+                Facts = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["browser"] = options.Browser,
+                    ["profiles"] = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{n} profile{(n == 1 ? "" : "s")}"),
+                    ["profileNames"] = Words.Join(names),
+                    ["userData"] = userData.Path,
+                },
+                Checks =
+                [
+                    Check.Passed($"Only cache folders ({Words.Join(cacheNames)}). Every profile's logins, bookmarks and history stay."),
+                    Check.Passed("Each profile can be left out in Review"),
+                ],
+                Parts = parts,
+                PartKind = PartKind,
+            });
         }
 
         return candidates;

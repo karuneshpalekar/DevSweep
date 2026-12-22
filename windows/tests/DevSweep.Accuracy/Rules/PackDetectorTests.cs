@@ -443,12 +443,27 @@ public sealed class PackDetectorTests(ITestOutputHelper output) : IDisposable
         ScanResult result = await _machine.ScanAsync([Category.Browsers]);
         Log(result);
 
-        var caches = result.Findings.Where(f => f.RuleId == "chrome-cache").OrderBy(f => f.Title, StringComparer.Ordinal).ToList();
-        Assert.Equal(["Chrome cache (Old)", "Chrome cache (Work)"], caches.Select(f => f.Title));
-        Assert.Equal([Path.Join(chrome, "Default", "Cache"), Path.Join(chrome, "Default", "Code Cache")], caches[1].Paths.Order(StringComparer.OrdinalIgnoreCase));
-        Assert.Contains("the profile Chrome opens with", caches[1].Subtitle, StringComparison.Ordinal);
-        PackPathRuleTests.AssertExact(caches[1], 70 * Mb, output);
-        PackPathRuleTests.AssertExact(caches[0], 60 * Mb, output);
+        // P16: one finding per browser, one ticked part per profile named from Local State.
+        Finding chromeCache = Only(result, "chrome-cache");
+        Assert.Equal("chrome-cache:profiles", chromeCache.Id);
+        Assert.Equal("Chrome cache", chromeCache.Title);
+        Assert.Equal("2 profiles · choose which in Review", chromeCache.Subtitle);
+        Assert.Equal(["Work", "Old"], chromeCache.Parts.Select(p => p.Title));
+        Assert.All(chromeCache.Parts, p => Assert.True(p.SelectedByDefault));
+        Assert.All(chromeCache.Parts, p => Assert.Equal("profiles", p.Kind));
+        FindingPart work = chromeCache.Parts[0];
+        Assert.Equal(Path.Join(chrome, "Default", "Cache"), work.Path);
+        Assert.Equal([Path.Join(chrome, "Default", "Code Cache")], work.Also);
+        Assert.Equal("me@example.com · the profile Chrome opens with", work.Subtitle);
+        Assert.StartsWith("used ", chromeCache.Parts[1].Subtitle, StringComparison.Ordinal);
+        Assert.Equal(
+            new[] { Path.Join(chrome, "Default", "Cache"), Path.Join(chrome, "Default", "Code Cache"), Path.Join(chrome, "Profile 2", "Cache") }.Order(StringComparer.OrdinalIgnoreCase),
+            chromeCache.Paths.Order(StringComparer.OrdinalIgnoreCase));
+        PackPathRuleTests.AssertExact(chromeCache, 130 * Mb, output);
+        Assert.InRange(work.Size, 70 * Mb, (70 * Mb) + (256 * 1024));
+        Assert.InRange(chromeCache.Parts[1].Size, 60 * Mb, (60 * Mb) + (256 * 1024));
+        Assert.Contains("across 2 profiles (Work and Old)", chromeCache.Explanation!.Why, StringComparison.Ordinal);
+        PackPathRuleTests.AssertExplained(chromeCache);
 
         Finding edgeCache = Only(result, "edge-cache");
         Assert.Equal(["msedge"], edgeCache.BlockingApps);

@@ -58,22 +58,8 @@ internal static class ScanCommand
 
         DevSweepEngine engine = EngineFactory.Create();
         List<string>? roots = projectRoots.Length == 0 ? null : projectRoots.Select(Path.GetFullPath).ToList();
-        SafetyGuard guard = SafetyGuard.ForCurrentUser(devRoots: roots);
-        var request = new ScanRequest
-        {
-            Options = new ScanOptions
-            {
-                Mode = exact ? SizeMode.Exact : SizeMode.Overview,
-                Categories = chosen.Count == 0 ? null : chosen,
-                CheckTimeout = checkTimeout is { } seconds ? TimeSpan.FromSeconds(seconds) : TimeSpan.FromSeconds(90),
-                Progress = asJson ? null : new ConsoleProgress(),
-            },
-            ProjectRoots = roots,
-            OpenFiles = RestartManagerOpenFiles.Instance,
-            UserRulesDirectory = rulesDir,
-            SafetyCheck = path => guard.CheckLexically(path) is { Allowed: false } verdict ? verdict.Reason : null,
-        };
-
+        ScanRequest request = Request(exact ? SizeMode.Exact : SizeMode.Overview, chosen.Count == 0 ? null : chosen, roots, rulesDir, checkTimeout,
+            asJson ? null : new ConsoleProgress());
         ScanResult result = engine.ScanAsync(request).GetAwaiter().GetResult();
         if (asJson)
         {
@@ -89,8 +75,28 @@ internal static class ScanCommand
         return 0;
     }
 
+    /// <summary>The scan request <c>scan</c> and <c>clean</c> share: the user's safety guard, open files, rules folder and timeout.</summary>
+    internal static ScanRequest Request(SizeMode mode, IReadOnlySet<Category>? categories, IReadOnlyList<string>? roots, string? rulesDir, double? checkTimeout, IProgress<ScanProgress>? progress)
+    {
+        SafetyGuard guard = SafetyGuard.ForCurrentUser(devRoots: roots);
+        return new ScanRequest
+        {
+            Options = new ScanOptions
+            {
+                Mode = mode,
+                Categories = categories,
+                CheckTimeout = checkTimeout is { } seconds ? TimeSpan.FromSeconds(seconds) : TimeSpan.FromSeconds(90),
+                Progress = progress,
+            },
+            ProjectRoots = roots,
+            OpenFiles = RestartManagerOpenFiles.Instance,
+            UserRulesDirectory = rulesDir,
+            SafetyCheck = path => guard.CheckLexically(path) is { Allowed: false } verdict ? verdict.Reason : null,
+        };
+    }
+
     /// <summary>Reports each finished check on stderr (stdout stays the result).</summary>
-    private sealed class ConsoleProgress : IProgress<ScanProgress>
+    internal sealed class ConsoleProgress : IProgress<ScanProgress>
     {
         public void Report(ScanProgress value)
         {

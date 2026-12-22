@@ -1,5 +1,23 @@
 # Toolchains (module:packs): old Java, Node, Python and Rust versions, Windows SDKs.
 rules:
+  - id: kotlin-native-old
+    title: Old Kotlin/Native toolchains
+    category: toolchains
+    risk: oldVersion
+    minSizeMB: 100
+    detector:
+      kind: versionedSiblings
+      parents: ['{Profile}\.konan']
+      pattern: "^kotlin-native-prebuilt-windows-x86_64-(?<version>[0-9][0-9.]*)$"
+      keep: 1
+    actions:
+      - kind: trash
+    explain:
+      what: "Compilers Gradle downloaded for Kotlin Multiplatform native targets."
+      why: "{{size}} for {{versions}}. {{newest}} stays."
+      ifDeleted: "A project on one of these Kotlin versions downloads its compiler again on the next build (about 1 GB)."
+      undo: "Restore it from the Recycle Bin (History), or let Gradle download the version a project needs."
+
   - id: old-jdks-user
     title: Old Java version
     category: toolchains

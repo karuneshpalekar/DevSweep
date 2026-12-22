@@ -15,4 +15,5 @@ namespace DevSweep.Cli.Output;
 [JsonSerializable(typeof(List<HistoryEntry>))]
 [JsonSerializable(typeof(ScanJson))]
 [JsonSerializable(typeof(InventoryJson))]
+[JsonSerializable(typeof(CleanJson))]
 internal sealed partial class CliJsonContext : JsonSerializerContext;

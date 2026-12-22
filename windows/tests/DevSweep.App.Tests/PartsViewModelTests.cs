@@ -146,6 +146,40 @@ public sealed class PartsViewModelTests
         model.CleanUp.Parts.Set(part, false);
     }
 
+    [Fact]
+    public async Task A_browser_cache_is_one_item_with_a_ticked_part_per_profile()
+    {
+        MainViewModel model = Scanned();
+        FindingViewModel chrome = model.CleanUp.All.Single(f => f.Id == "chrome-cache");
+        FindingViewModel edge = model.CleanUp.All.Single(f => f.Id == "edge-cache");
+        Assert.Equal("3 profiles", chrome.PartsHeading);
+        Assert.Equal("All are selected. Untick any you want to keep in Review.", chrome.PartsNote);
+        Assert.Equal(["Alex", "Work", "Old test"], chrome.Finding.Parts.Select(p => p.Title));
+        Assert.Equal(chrome.Finding.Size, chrome.Finding.Parts.Sum(p => p.Size));
+        Assert.Equal(chrome.Finding.Paths.Count, chrome.Finding.Parts.Sum(p => p.AllPaths.Count));
+        Assert.Equal(5, chrome.Locations.Count);
+
+        ReviewViewModel review = model.Review;
+        await review.OpenAsync([new PlannedAction(chrome.Finding, chrome.ChosenAction), new PlannedAction(edge.Finding, edge.ChosenAction)]);
+        Assert.Equal("All 3 profiles selected", review.Groups.SelectMany(g => g.Rows).Single(r => r.Item.Finding.Id == "chrome-cache").Parts!.Label);
+        FindingPart work = edge.Finding.Parts[1];
+        await review.SetPartAsync(edge.Id, work.Path, false);
+
+        Assert.Equal("1 of 2 profiles selected", review.Groups.SelectMany(g => g.Rows).Single(r => r.Item.Finding.Id == "edge-cache").Parts!.Label);
+        PlannedAction plan = Assert.Single(review.Runnable); // Chrome is running in the sample, so only Edge can be cleaned.
+        Assert.Equal(edge.Finding.Parts[0].AllPaths, plan.ChosenPaths);
+        Assert.DoesNotContain(work.Path, review.CommandsText, StringComparison.OrdinalIgnoreCase);
+        await review.SetPartAsync(edge.Id, work.Path, true);
+    }
+
+    [Fact]
+    public void The_old_claude_code_versions_sample_counts_its_three_folders()
+    {
+        FindingViewModel versions = Scanned().CleanUp.All.Single(f => f.Id == "claude-code-old-versions:claude");
+        Assert.Equal(3, versions.Locations.Count);
+        Assert.Equal(versions.Finding.Size, versions.Finding.PathSizes.Sum());
+    }
+
     private static MainViewModel Scanned()
     {
         var settings = new AppSettingsStore(null);

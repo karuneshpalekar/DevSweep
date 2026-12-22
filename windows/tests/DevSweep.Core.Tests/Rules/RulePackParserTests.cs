@@ -174,7 +174,7 @@ public sealed class RulePackParserTests
         [
             "npm-cache", "pip-cache", "gradle-caches",
             "npx-cache", "pnpm-store", "yarn-cache", "uv-cache", "nuget-global-packages", "nuget-other-caches", "gradle-wrappers",
-            "gradle-daemon-logs", "maven-repository", "cargo-cache", "go-module-cache", "go-build-cache", "composer-cache",
+            "gradle-daemons", "maven-repository", "cargo-cache", "go-module-cache", "go-build-cache", "composer-cache",
             "chocolatey-cache", "scoop-cache", "winget-downloads",
             // P14: 12-more-caches
             "bun-cache", "corepack-cache", "deno-cache", "prisma-engines", "poetry-cache", "pdm-cache", "pipx-cache", "conda-package-cache",
@@ -190,7 +190,7 @@ public sealed class RulePackParserTests
             "android-system-images", "android-build-tools", "android-platforms", "android-ndk", "android-emulator-snapshots",
             "android-studio-old", "android-studio-caches",
             "android-emulators", "android-cache", // P14
-            "old-jdks-user", "old-jdks-machine", "nvm-old-node", "fnm-old-node", "volta-old-node", "pyenv-old-python", "rustup-toolchains", "windows-sdks",
+            "kotlin-native-old", "old-jdks-user", "old-jdks-machine", "nvm-old-node", "fnm-old-node", "volta-old-node", "pyenv-old-python", "rustup-toolchains", "windows-sdks",
             "jetbrains-old",
             "editor-extensions", "vscode-caches", "cursor-caches", "windsurf-caches", "jetbrains-caches",
             "vscode-insiders-caches", "antigravity-caches", "kiro-caches", "trae-caches", "void-caches", "claude-desktop-caches",
