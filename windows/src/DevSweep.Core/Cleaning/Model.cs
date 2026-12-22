@@ -192,7 +192,15 @@ public sealed record FindingPart(string Path, string Title, string Subtitle, lon
 {
     /// <summary>Everything this piece covers: <see cref="Path"/>, then <see cref="Also"/>.</summary>
     [JsonIgnore]
-    public IReadOnlyList<string> AllPaths => Also is { Count: > 0 } also ? [Path, .. also] : [Path];
+    public IReadOnlyList<string> AllPaths
+    {
+        get
+        {
+            var all = new List<string> { Path };
+            all.AddRange(Also ?? []);
+            return all;
+        }
+    }
 
     /// <summary>Whether <paramref name="path"/> is one of this piece's paths (letter case ignored).</summary>
     public bool Covers(string path) => AllPaths.Contains(path, StringComparer.OrdinalIgnoreCase);

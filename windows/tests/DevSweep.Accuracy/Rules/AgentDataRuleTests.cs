@@ -347,7 +347,7 @@ public sealed class AgentDataRuleTests(ITestOutputHelper output) : IDisposable
 
     private void AgentProject(string id, string name, string folder)
         => MachineFixture.Write(Path.Join(AgentProjects, id + ".json"),
-            $$"""{"id":"{{id}}","name":"{{name}}","projectResources":{"resources":[{"gitFolder":{"folderUri":"{{FileUri(folder)}}"}}]}}""");
+            $$$"""{"id":"{{{id}}}","name":"{{{name}}}","projectResources":{"resources":[{"gitFolder":{"folderUri":"{{{FileUri(folder)}}}"}}]}}""");
 
     /// <summary>One conversation's files: a transcript database, a brain folder with a transcript, notes.</summary>
     private void Conversation(string id, long bytes, int daysAgo)

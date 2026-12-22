@@ -107,9 +107,9 @@ public static class SampleData
         AgentParts("claude-code-history-missing:missing", "Claude Code chat history for deleted projects", Risk.Leftover,
             [
                 ("payments-api", @"D:\src\payments-api · no longer on this PC · 14 sessions · last used 2 months ago", 486 * MB,
-                    [.. Sessions(@"C:\Users\alex\.claude\projects\D--src-payments-api", "1f0c", 14)]),
+                    Sessions(@"C:\Users\alex\.claude\projects\D--src-payments-api", "1f0c", 14).ToList()),
                 ("old-web-prototype", @"D:\src\old-web-prototype · no longer on this PC · 3 sessions · last used 5 months ago", 92 * MB,
-                    [.. Sessions(@"C:\Users\alex\.claude\projects\D--src-old-web-prototype", "7b2e", 3)]),
+                    Sessions(@"C:\Users\alex\.claude\projects\D--src-old-web-prototype", "7b2e", 3).ToList()),
             ],
             selected: true,
             "Claude Code's saved sessions for projects whose folder is no longer on this PC: the messages, tool output and files it read.",
@@ -120,9 +120,9 @@ public static class SampleData
         AgentParts("antigravity-conversations-idle:idle", "Antigravity conversations for projects not used lately", Risk.HoldsData,
             [
                 ("mobile-app", @"D:\src\mobile-app · 9 conversations · last used 4 months ago", 734 * MB,
-                    [.. Conversations("2c41", 9)]),
+                    Conversations("2c41", 9).ToList()),
                 ("design-system", @"D:\src\design-system · 2 conversations · last used 7 months ago", 118 * MB,
-                    [.. Conversations("9e07", 2)]),
+                    Conversations("9e07", 2).ToList()),
             ],
             selected: false,
             "Antigravity's agent conversations for projects you haven't worked on in 90 days: each conversation's transcript, plans and notes.",
@@ -642,7 +642,7 @@ public static class SampleData
         string id, string title, Risk risk, IReadOnlyList<(string Name, string Subtitle, long Size, IReadOnlyList<string> Files)> parts, bool selected,
         string what, string why, string ifDeleted, string wontLose, IReadOnlyList<Check> checks)
     {
-        List<FindingPart> list = [.. parts.Select(p => new FindingPart(p.Files[0], p.Name, p.Subtitle, p.Size, "projects", selected, p.Files.Count > 1 ? [.. p.Files.Skip(1)] : null))];
+        List<FindingPart> list = [.. parts.Select(p => new FindingPart(p.Files[0], p.Name, p.Subtitle, p.Size, "projects", selected, p.Files.Count > 1 ? p.Files.Skip(1).ToList() : null))];
         long size = list.Sum(p => p.Size);
         List<string> paths = [.. list.SelectMany(p => p.AllPaths)];
         return Make(id, title, Category.IdeVersions, risk, paths[0], size, what, why, ifDeleted, checks, [new CleanAction(CleanActionKind.Trash)],
