@@ -101,12 +101,18 @@ struct SidebarView: View {
 
                 mainRow(.cleanUp, "Clean up", "wand.and.stars",
                         badge: model.hasScanned && cleanable > 0 ? SizeFormat.string(cleanable) : "")
-                if expanded == .cleanUp && model.hasScanned {
+                if expanded == .cleanUp {
                     group {
-                        subRow("All", count: "\(model.findings.count)", selected: model.cleanupKind == nil, section: .cleanUp) { model.cleanupKind = nil }
-                        ForEach(CleanupKind.allCases.filter { k in model.findings.contains { CleanupKind.of($0) == k } }) { k in
-                            subRow(k.title, count: SizeFormat.string(size(of: k)), selected: model.cleanupKind == k, section: .cleanUp) { model.cleanupKind = k }
+                        if model.hasScanned {
+                            subRow("All", count: "\(model.findings.count)", selected: !model.showingIgnored && model.cleanupKind == nil, section: .cleanUp) { model.showCleanup(nil) }
+                            ForEach(CleanupKind.allCases.filter { k in model.findings.contains { CleanupKind.of($0) == k } }) { k in
+                                subRow(k.title, count: SizeFormat.string(size(of: k)), selected: !model.showingIgnored && model.cleanupKind == k, section: .cleanUp) { model.showCleanup(k) }
+                            }
+                        } else {
+                            // Something to go back to from Ignored before the first scan.
+                            subRow("All", count: "", selected: !model.showingIgnored, section: .cleanUp) { model.showCleanup(nil) }
                         }
+                        subRow("Ignored", count: count(model.ignoredIDs.count), selected: model.showingIgnored, section: .cleanUp) { model.showIgnored() }
                     }
                 }
 
@@ -151,6 +157,14 @@ struct SidebarView: View {
                     .font(.caption2).foregroundStyle(.secondary)
                     .lineLimit(2)
                     .padding(.horizontal, 10).padding(.top, 2)
+                HStack(spacing: 6) {
+                    Text("DevSweep").font(.caption2).foregroundStyle(.secondary)
+                    Text("Beta").font(.caption2.weight(.semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 7).padding(.vertical, 1.5)
+                        .background(Color.accentColor, in: Capsule())
+                }
+                .accessibilityElement(children: .combine)
+                .padding(.horizontal, 10).padding(.top, 4)
             }
             .padding(.horizontal, 10)
             .padding(.bottom, 10)

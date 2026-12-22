@@ -185,6 +185,19 @@ final class AppModel {
     var healthTab: HealthTab = .security
     /// Which kind of cleanup the Clean up list shows; chosen in the sidebar.
     var cleanupKind: CleanupKind?
+    /// Clean up shows what's left out of scans instead of what was found.
+    var showingIgnored = false
+
+    func showCleanup(_ kind: CleanupKind?) {
+        cleanupKind = kind
+        showingIgnored = false
+    }
+
+    func showIgnored() {
+        inspectedID = nil
+        justIgnored = nil
+        showingIgnored = true
+    }
     var security: [SecurityFinding] = []
     var isCheckingSecurity = false
     var selectedSecurityID: String?
