@@ -938,6 +938,7 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
 
         FindingPart kept = edge.Parts[1];
         await model.Review.OpenAsync([new PlannedAction(chrome.Finding, chrome.ChosenAction), new PlannedAction(edge.Finding, edge.ChosenAction)]);
+        model.Review.SetPartsExpanded(chrome.Id, false); // so Edge's open picker, with the unticked profile, is in the shot
         await model.Review.SetPartAsync(edge.Id, kept.Path, false);
         await window.WaitForRenderAsync();
         try
@@ -958,6 +959,7 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
         finally
         {
             await model.Review.SetPartAsync(edge.Id, kept.Path, true);
+            model.Review.SetPartsExpanded(chrome.Id, true);
             model.Review.Close();
         }
     }
