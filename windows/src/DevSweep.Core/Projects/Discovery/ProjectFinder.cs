@@ -81,7 +81,7 @@ public static class ProjectFinder
     /// <summary>Searches <paramref name="roots"/>, plus <paramref name="knownRepos"/> (folders found earlier, checked directly).</summary>
     /// <remarks><paramref name="excluded"/>: folders never looked in (Settings, Folders DevSweep never scans).</remarks>
     public static FinderResult Find(
-        IEnumerable<string> roots, IEnumerable<string>? knownRepos = null, int maxDepth = MaxDepth, CancellationToken cancellationToken = default, IReadOnlyList<string>? excluded = null)
+        IEnumerable<string> roots, IEnumerable<string>? knownRepos = null, int maxDepth = MaxDepth, IReadOnlyList<string>? excluded = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(roots);
         IReadOnlyList<string> never = excluded ?? [];

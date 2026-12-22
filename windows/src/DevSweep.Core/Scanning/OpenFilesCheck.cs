@@ -166,7 +166,7 @@ public sealed class RestartManagerOpenFiles : IOpenFiles
     }
 
     /// <summary>The programs holding any of <paramref name="files"/>, or null when Restart Manager failed or ran out of time.</summary>
-    private static IReadOnlyList<string>? Holders(IReadOnlyList<string> files, TimeSpan limit)
+    private static List<string>? Holders(IReadOnlyList<string> files, TimeSpan limit)
     {
         if (files.Count == 0)
         {

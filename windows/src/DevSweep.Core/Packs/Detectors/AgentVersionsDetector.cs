@@ -56,7 +56,7 @@ public sealed partial class AgentVersionsDetector : Detector<AgentVersionsDetect
         ProbeEntry? command = null;
         foreach (PathTemplate template in options.ActiveLinks)
         {
-            command = run.Expand(template).Matches.FirstOrDefault();
+            command = Command(run, template);
             if (command is not null)
             {
                 break;
@@ -97,6 +97,30 @@ public sealed partial class AgentVersionsDetector : Detector<AgentVersionsDetect
         }
 
         return candidates;
+    }
+
+    /// <summary>
+    /// The command at <paramref name="template"/>, links included (a symbolic link is how many installers point the
+    /// command at the build in use, and path expansion never returns links); a pattern takes its first match.
+    /// </summary>
+    private static ProbeEntry? Command(DetectorRun run, PathTemplate template)
+    {
+        if (template.Segments.Any(s => s.Contains('*', StringComparison.Ordinal) || s.Contains('?', StringComparison.Ordinal)))
+        {
+            return run.Expand(template).Matches is [var first, ..] ? first : null;
+        }
+
+        if (run.Context.Locations.Resolve(template.Root).Path is not { } path)
+        {
+            return null;
+        }
+
+        foreach (string segment in template.Segments)
+        {
+            path = Path.Join(path, segment);
+        }
+
+        return FileProbe.Stat(path);
     }
 
     /// <summary>
