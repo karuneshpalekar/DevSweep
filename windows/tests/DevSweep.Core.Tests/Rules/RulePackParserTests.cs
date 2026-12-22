@@ -176,6 +176,9 @@ public sealed class RulePackParserTests
             "npx-cache", "pnpm-store", "yarn-cache", "uv-cache", "nuget-global-packages", "nuget-other-caches", "gradle-wrappers",
             "gradle-daemon-logs", "maven-repository", "cargo-cache", "go-module-cache", "go-build-cache", "composer-cache",
             "chocolatey-cache", "scoop-cache", "winget-downloads",
+            // P14: 12-more-caches
+            "bun-cache", "corepack-cache", "deno-cache", "prisma-engines", "poetry-cache", "pdm-cache", "pipx-cache", "conda-package-cache",
+            "pre-commit-cache", "ruby-gem-caches", "dart-pub-cache", "zig-cache", "bazel-cache", "terraform-plugin-cache", "kube-cache",
             "docker-build-cache", "docker-images", "docker-containers", "docker-volumes", "wsl-disks", "docker-disk",
             "temp-old-files",
             "crash-dumps", "error-reports-user", "error-reports-machine", "thumbnail-cache", "shader-caches", "windows-update-cleanup", "recycle-bin",
@@ -186,6 +189,7 @@ public sealed class RulePackParserTests
             "vs-package-cache", "resharper-caches",
             "android-system-images", "android-build-tools", "android-platforms", "android-ndk", "android-emulator-snapshots",
             "android-studio-old", "android-studio-caches",
+            "android-emulators", "android-cache", // P14
             "old-jdks-user", "old-jdks-machine", "nvm-old-node", "fnm-old-node", "volta-old-node", "pyenv-old-python", "rustup-toolchains", "windows-sdks",
             "jetbrains-old",
             "editor-extensions", "vscode-caches", "cursor-caches", "windsurf-caches", "jetbrains-caches",
@@ -196,9 +200,15 @@ public sealed class RulePackParserTests
             "trae-workspaces-missing", "trae-workspaces-idle", "void-workspaces-missing", "void-workspaces-idle",
             "antigravity-conversations-missing", "antigravity-conversations-idle", // P15
             "cursor-global-state", "antigravity-global-state",
+            // P14: 64-ai-tools
+            "claude-code-old-versions", "cursor-agent-old-versions", "cursor-agent-worker-old-versions", "copilot-cli-old-versions",
+            "codex-runtimes", "codex-staging", "codex-crash-reports", "playwright-mcp-caches", "chrome-devtools-mcp-caches",
+            "antigravity-browser-caches", "puppeteer-browsers",
             "old-installers", "old-disk-images", "large-old-files",
+            "postman-caches", "insomnia-caches", "mongodb-compass-caches", "github-desktop-caches", // P14: 66-dev-app-caches
             "claude-code-history-missing", "claude-code-history-idle", "agent-worktrees", "claude-desktop-vm", // P15
             "stale-project-artifacts",
+            "dev-tool-logs", // P14: 85-logs
             "orphaned-app-data",
             "orphaned-program-data", "orphaned-scheduled-tasks", "orphaned-startup-entries",
         ],

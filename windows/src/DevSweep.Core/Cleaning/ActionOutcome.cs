@@ -37,6 +37,9 @@ public sealed record CleanerOptions
 
     public TimeSpan CommandTimeout { get; init; } = TimeSpan.FromMinutes(10);
 
+    /// <summary>Folders DevSweep never scans (Settings): nothing inside them is removed, whatever a plan says.</summary>
+    public IReadOnlyList<string> ExcludedFolders { get; init; } = [];
+
     /// <summary>Files per item checked for programs holding them open.</summary>
     public int LockCheckFileLimit { get; init; } = Platform.FileLocks.DefaultFileLimit;
 

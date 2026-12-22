@@ -5,6 +5,7 @@ using DevSweep.Core.Platform.Quarantine;
 using DevSweep.Core.Platform.Recycling;
 using DevSweep.Core.Projects.Git;
 using DevSweep.Core.Safety;
+using DevSweep.Core.Scanning;
 
 namespace DevSweep.Core.Cleaning;
 
@@ -106,7 +107,7 @@ public sealed class Cleaner(
             }
 
             var requested = new List<string>();
-            string? refusal = CheckAll(plan.ChosenPaths, items, requested);
+            string? refusal = CheckAll(plan.ChosenPaths, items, requested) ?? GrewSinceScan(plan.Finding, requested, items);
             if (refusal is not null)
             {
                 return Refuse(plan, refusal);
@@ -180,6 +181,19 @@ public sealed class Cleaner(
                 return verdict.Reason;
             }
 
+            // Checked again right before removal, in case something changed since the scan (Mac P14).
+            if (Safety.ExcludedFolders.Touches(item.Path, _options.ExcludedFolders))
+            {
+                item.Dispose();
+                return $"{item.Path} is in, or holds, a folder you told DevSweep never to scan. Nothing was changed.";
+            }
+
+            if (GitTracked.Refusal(item.Path) is { } tracked)
+            {
+                item.Dispose();
+                return tracked;
+            }
+
             WalkResult size = DirectoryWalker.Measure(item.Path);
             items.Add((item, size));
             requested.Add(path);
@@ -201,6 +215,53 @@ public sealed class Cleaner(
 
         return null;
     }
+
+    /// <summary>
+    /// Sizes fall in classes that double (up to 1 MB, 2 MB, 4 MB...). An item may move up one class between scan and
+    /// clean (a cache keeps filling), but one four times bigger, and at least <see cref="GrowthFloorBytes"/> bigger,
+    /// isn't what was reviewed (Mac P14).
+    /// </summary>
+    public static int SizeClass(long bytes)
+    {
+        double mb = Math.Max(bytes, 0) / 1_000_000.0;
+        return mb <= 1 ? 0 : (int)Math.Ceiling(Math.Log2(mb));
+    }
+
+    /// <summary>Growth smaller than this is never refused, whatever the classes say (small items are noisy).</summary>
+    public const long GrowthFloorBytes = 64L * 1024 * 1024;
+
+    /// <summary>True when <paramref name="now"/> is still about what was reviewed as <paramref name="scanned"/>.</summary>
+    public static bool StillAboutTheSize(long scanned, long now)
+        => now - scanned < GrowthFloorBytes || SizeClass(now) <= SizeClass(scanned) + 1;
+
+    /// <summary>A refusal when an item grew far past the size reviewed; per path when the scan measured each one.</summary>
+    private static string? GrewSinceScan(Finding finding, List<string> requested, List<(VerifiedItem Item, WalkResult Size)> items)
+    {
+        if (finding.Confidence != SizeConfidence.Exact || items.Count == 0)
+        {
+            return null; // An "at least" size can't be compared.
+        }
+
+        if (finding.PathSizes.Count == finding.Paths.Count && finding.Paths.Count > 0)
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                int index = finding.Paths.ToList().FindIndex(p => string.Equals(Path.TrimEndingDirectorySeparator(p), Path.TrimEndingDirectorySeparator(requested[i]), StringComparison.OrdinalIgnoreCase));
+                if (index >= 0 && !StillAboutTheSize(finding.PathSizes[index], items[i].Size.Bytes))
+                {
+                    return Grew(items[i].Item.Path, finding.PathSizes[index], items[i].Size.Bytes);
+                }
+            }
+
+            return null;
+        }
+
+        long total = items.Sum(i => i.Size.Bytes);
+        return items.Count == finding.Paths.Count && !StillAboutTheSize(finding.Size, total) ? Grew(finding.Title, finding.Size, total) : null;
+    }
+
+    private static string Grew(string what, long scanned, long now)
+        => $"{what} is much bigger than when DevSweep scanned it ({SizeText.Format(scanned)} then, {SizeText.Format(now)} now). Scan again before cleaning it; nothing was changed.";
 
     private static MovedItem? Delete(VerifiedItem item, WalkResult size, List<string> errors)
     {
@@ -329,6 +390,8 @@ public sealed class Cleaner(
             return Refuse(plan, "No command to run.");
         }
 
+        argv = WithFullProgramPath(argv, KnownFolders.Profile);
+
         string volume = Volumes.VolumeRoot(plan.Finding.Paths.Count > 0 ? plan.Finding.Paths[0] : KnownFolders.Profile);
         long before = Volumes.FreeBytes(volume);
         CommandResult result = await CommandRunner.RunAsync(argv, _options.CommandTimeout, cancellationToken).ConfigureAwait(false);
@@ -358,6 +421,27 @@ public sealed class Cleaner(
             Command = result,
             Reconciliation = reconciliation,
         };
+    }
+
+    /// <summary>Folders in the profile where tools install their programs without adding them to PATH for every app.</summary>
+    public static readonly IReadOnlyList<string> ToolFolders = [@".local\bin", @".bun\bin", @".deno\bin", @".cargo\bin"];
+
+    /// <summary>
+    /// A command's program as a full path: PATH first, then <see cref="ToolFolders"/> in <paramref name="profile"/>
+    /// (Mac P14: uv, bun and others installed there are found). Unchanged when it already is a path or isn't found.
+    /// </summary>
+    public static IReadOnlyList<string> WithFullProgramPath(IReadOnlyList<string> argv, string profile)
+    {
+        ArgumentNullException.ThrowIfNull(argv);
+        ArgumentNullException.ThrowIfNull(profile);
+        if (argv.Count == 0 || argv[0].Contains('\\', StringComparison.Ordinal) || argv[0].Contains('/', StringComparison.Ordinal))
+        {
+            return argv;
+        }
+
+        string bare = argv[0].EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? argv[0][..^4] : argv[0];
+        string? found = Projects.Git.ToolLocator.Find(bare, fallbacks: ToolFolders.Select(folder => Path.Join(profile, folder, bare + ".exe")));
+        return found is null ? argv : [found, .. argv.Skip(1)];
     }
 
     private static List<string> RunningBlockers(IReadOnlyList<string> names)

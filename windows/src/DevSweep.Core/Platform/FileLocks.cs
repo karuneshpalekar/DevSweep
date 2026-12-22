@@ -197,7 +197,7 @@ public static class FileLocks
     /// ERROR_WRITE_FAULT otherwise): a long path is replaced by its 8.3 short form
     /// when that is short enough, otherwise it cannot be checked (null).
     /// </summary>
-    private static string? RmPath(string path)
+    internal static string? RmPath(string path)
     {
         string display = LongPath.StripPrefix(path);
         if (display.Length < MaxRmPath)
@@ -228,6 +228,51 @@ public static class FileLocks
 /// <summary>The files of an item (a file, or every file in a folder), never following links.</summary>
 public static class ItemFiles
 {
+    /// <summary>
+    /// Like <see cref="Collect"/>, but a folder's own files before those of its subfolders (breadth first), so a
+    /// sample stops at the lock files and databases programs keep near the top rather than deep in one subfolder.
+    /// </summary>
+    public static IReadOnlyList<string> CollectShallowFirst(string path, int limit)
+    {
+        string extended = LongPath.ToExtended(path);
+        if (limit <= 0 || !FindFileEnumerator.TryReadEntry(extended, out DirectoryEntry root, out _))
+        {
+            return [];
+        }
+
+        if (!root.IsTraversableDirectory)
+        {
+            return root.IsDirectory || root.CloudState == CloudFileState.Placeholder ? [] : [extended];
+        }
+
+        var files = new List<string>();
+        var lister = new DirectoryLister(ListingMethod.Auto);
+        var pending = new Queue<string>();
+        pending.Enqueue(extended);
+        while (pending.TryDequeue(out string? directory))
+        {
+            using IDirectoryListing? listing = lister.Open(directory).Listing;
+            while (listing is not null && listing.MoveNext(out DirectoryEntry entry))
+            {
+                string child = LongPath.Join(directory, entry.Name);
+                if (entry.IsTraversableDirectory)
+                {
+                    pending.Enqueue(child);
+                }
+                else if (!entry.IsDirectory && entry.CloudState != CloudFileState.Placeholder)
+                {
+                    files.Add(child);
+                    if (files.Count >= limit)
+                    {
+                        return files;
+                    }
+                }
+            }
+        }
+
+        return files;
+    }
+
     public static IReadOnlyList<string> Collect(string path, int limit, out bool truncated)
     {
         string extended = LongPath.ToExtended(path);

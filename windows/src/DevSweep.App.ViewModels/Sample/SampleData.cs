@@ -64,6 +64,25 @@ public static class SampleData
             "An emulator image for Android 11.", "No emulator (AVD) uses it.", "Android Studio can download it again from the SDK Manager.",
             [Core.Cleaning.Check.Passed("Checked 2 AVDs in C:\\Users\\alex\\.android\\avd: none uses android-30.")],
             [new CleanAction(CleanActionKind.Trash)]),
+        Make("claude-code-old-versions:claude", "Old Claude Code versions", Category.Toolchains, Risk.OldVersion, @"C:\Users\alex\.local\share\claude\versions\2.0.14", 1_062 * MB,
+            "Earlier builds of Claude Code. It downloads each update next to the old ones and switches to it.",
+            "1 GB for versions 2.0.14, 2.0.19 and 2.0.22. 2.0.31 and 2.0.28 stay.",
+            "Nothing changes. The claude command keeps using 2.0.31.",
+            [Core.Cleaning.Check.Passed("claude uses 2.0.31 (the command is the same file), which stays"), Core.Cleaning.Check.Passed("2.0.28 also stays as a spare")],
+            [new CleanAction(CleanActionKind.Trash)], wontLose: "Your settings, sessions, memory or logins in your .claude folder.", undo: "Restore them from the Recycle Bin (History).") with
+        {
+            Subtitle = "Versions 2.0.14, 2.0.19 and 2.0.22",
+        },
+        Make("android-emulators:Pixel_6_API_31", "Android emulator Pixel 6 API 31", Category.Android, Risk.HoldsData, @"C:\Users\alex\.android\avd\Pixel_6_API_31.avd", 7_340 * MB,
+            "The Android emulator Pixel 6 API 31: its disk, installed apps, settings and saved snapshots.",
+            "7.2 GB, last used 5 months ago.",
+            "It disappears from Android Studio's Device Manager, with the apps and data inside it. You can create a new one in a minute.",
+            [Core.Cleaning.Check.Passed("Not started for 158 days (the newest file in it is from 2026-05-28)"), Core.Cleaning.Check.Passed("It isn't running (no lock files in its folder)"), Core.Cleaning.Check.Passed("Its system image (API 31) stays installed")],
+            [new CleanAction(CleanActionKind.Trash)], wontLose: "Your projects or the Android system image. Other emulators keep working.", undo: "Restore it from the Recycle Bin (History). It shows up again in Device Manager.",
+            blockers: []) with
+        {
+            Subtitle = "Last used 5 months ago",
+        },
         Make("leftover:postman", "Postman", Category.Leftovers, Risk.Leftover, @"C:\Users\alex\AppData\Roaming\Postman", 412 * MB,
             "Data Postman kept in AppData.", "Postman isn't installed any more.", "Its local collections and settings are gone (synced ones stay in your account).",
             [Core.Cleaning.Check.Passed("Not in the Uninstall registry keys (4 views, 428 apps listed)"), Core.Cleaning.Check.Passed("Not a Store package (48 listed)"), Core.Cleaning.Check.Passed("No Start menu shortcut, App Paths entry or running process")],

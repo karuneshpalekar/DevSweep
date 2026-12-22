@@ -41,6 +41,7 @@ public sealed partial class MainViewModel : ObservableObject
         Places = BuildPlaces(backend.Modules);
         ShowWelcome = !settings.Current.WelcomeDone;
         CleanUp.ReviewRequested += async (_, plan) => await Review.OpenAsync(plan);
+        SettingsPage.ExcludedFoldersChanged += async (_, _) => await RescanAfterExcludedChangeAsync();
         Review.Cleaned += (_, ids) =>
         {
             Scan.Remove(ids);
@@ -141,6 +142,17 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         await Task.WhenAll(Scan.ScanAsync(), Health.LoadAsync(), Projects.LoadAsync());
+    }
+
+    /// <summary>After the excluded folders change: scan again so nothing inside them stays listed.</summary>
+    public async Task RescanAfterExcludedChangeAsync()
+    {
+        if (ShowWelcome)
+        {
+            return;
+        }
+
+        await Task.WhenAll(Scan.ScanAsync(), Projects.LoadAsync());
     }
 
     public async Task FinishWelcomeAsync()

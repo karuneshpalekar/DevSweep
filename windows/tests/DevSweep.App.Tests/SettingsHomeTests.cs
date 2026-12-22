@@ -16,13 +16,13 @@ public sealed class SettingsSectionsTests
     {
         Assert.Equal(SettingsSections.All.Count, SettingsSections.All.Select(s => s.Id).Distinct().Count());
         Assert.All(SettingsSections.All, s => Assert.Contains(SettingsSections.Groups, g => g.Id == s.Group));
-        string[] mac = ["appearance", "updates", "login", "schedule", "alerts", "accounts", "downloads", "folders", "ignored", "permissions", "troubleshooting", "modules", "about"];
+        string[] mac = ["appearance", "updates", "login", "schedule", "alerts", "accounts", "downloads", "folders", "excluded", "ignored", "permissions", "troubleshooting", "modules", "about"];
         Assert.All(mac, id => Assert.Contains(SettingsSections.All, s => s.Id == id));
     }
 
     [Theory]
-    [InlineData("", 15)]
-    [InlineData("   ", 15)]
+    [InlineData("", 16)]
+    [InlineData("   ", 16)]
     [InlineData("theme", 1)]
     [InlineData("SCHEDULE", 1)]
     [InlineData("identity email", 1)]
@@ -193,6 +193,23 @@ public sealed class SettingsPageTests
         Assert.False(vm.Shows("alerts"));
         vm.Search = string.Empty;
         Assert.Equal(SettingsSections.All.Count, vm.VisibleSections.Count);
+    }
+
+    [Fact]
+    public void Excluded_folders_are_added_and_removed_and_each_change_asks_for_a_rescan()
+    {
+        var vm = new SettingsViewModel(new AppSettingsStore(null), new SampleBackend());
+        int changes = 0;
+        vm.ExcludedFoldersChanged += (_, _) => changes++;
+        Assert.Equal([@"D:\client-work"], vm.ExcludedFolders);
+
+        vm.AddExcludedFolder(@"E:\vendor\");
+        vm.AddExcludedFolder(@"d:\CLIENT-WORK");
+
+        Assert.Equal([@"D:\client-work", @"E:\vendor"], vm.ExcludedFolders);
+        vm.RemoveExcludedFolder(@"D:\client-work");
+        Assert.Equal([@"E:\vendor"], vm.ExcludedFolders);
+        Assert.Equal(3, changes);
     }
 
     [Fact]

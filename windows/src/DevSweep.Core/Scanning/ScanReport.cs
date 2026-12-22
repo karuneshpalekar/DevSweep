@@ -100,6 +100,9 @@ public sealed record ScanReport
     /// <summary>Feature flags that turned something off for this scan.</summary>
     public IReadOnlyList<string> Disabled { get; init; } = [];
 
+    /// <summary>What the open-files check did (null when it didn't run).</summary>
+    public OpenFilesSummary? OpenFiles { get; init; }
+
     public IReadOnlyList<CheckReport> TimedOut => Checks.Where(c => c.Outcome == CheckOutcome.TimedOut).ToList();
 
     public IReadOnlyList<CheckReport> Failed => Checks.Where(c => c.Outcome == CheckOutcome.Failed).ToList();
@@ -221,4 +224,7 @@ public sealed record ScanOptions
 
     /// <summary>What feature flags turned off, for the report.</summary>
     public IReadOnlyList<string> Disabled { get; init; } = [];
+
+    /// <summary>The longest the once-per-scan open-files check may take; what it hasn't answered by then is not left out.</summary>
+    public TimeSpan OpenFilesTimeout { get; init; } = TimeSpan.FromSeconds(4);
 }

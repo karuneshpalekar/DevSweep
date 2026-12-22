@@ -1,0 +1,89 @@
+# Caches of developer apps (module:packs), as on the Mac (66-dev-app-caches.yml, P14). Only the Electron
+# cache folders: never the folders that hold saved connections, collections, sessions or workspaces, and never
+# Squirrel's update packages (needed to update). Each rule runs only while the app is installed; once it's gone,
+# the leftovers check covers its folders. TablePlus, DBeaver, Charles and Proxyman keep no cache-only folder on
+# Windows, so they have no rule here.
+rules:
+  - id: postman-caches
+    title: Postman caches
+    category: ideVersions
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["Postman"]
+    detector:
+      kind: paths
+      requireApps: ["Postman"]
+      requireAppExes: ["Postman.exe"]
+      requireAppPackageIds: ["Postman.Postman"]
+      paths: ['{RoamingAppData}\Postman\Cache', '{RoamingAppData}\Postman\Code Cache', '{RoamingAppData}\Postman\GPUCache', '{RoamingAppData}\Postman\DawnGraphiteCache', '{RoamingAppData}\Postman\DawnWebGPUCache', '{RoamingAppData}\Postman\Partitions\*\Cache', '{RoamingAppData}\Postman\Partitions\*\Code Cache', '{RoamingAppData}\Postman\Partitions\*\GPUCache']
+    actions:
+      - kind: delete
+    explain:
+      what: "Postman keeps these to start and load faster: its web cache and compiled code."
+      why: "{{size}} across {{count}} caches."
+      ifDeleted: "Postman starts a little slower once and rebuilds them."
+      wontLose: "Collections, environments, history or your login."
+      before: "Quit Postman."
+
+  - id: insomnia-caches
+    title: Insomnia caches
+    category: ideVersions
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["Insomnia"]
+    detector:
+      kind: paths
+      requireApps: ["Insomnia"]
+      requireAppExes: ["Insomnia.exe"]
+      requireAppPackageIds: ["Insomnia.Insomnia"]
+      paths: ['{RoamingAppData}\Insomnia\Cache', '{RoamingAppData}\Insomnia\Code Cache', '{RoamingAppData}\Insomnia\GPUCache', '{RoamingAppData}\Insomnia\DawnGraphiteCache', '{RoamingAppData}\Insomnia\DawnWebGPUCache']
+    actions:
+      - kind: delete
+    explain:
+      what: "Insomnia keeps these to start and load faster: its web cache and compiled code."
+      why: "{{size}} across {{count}} caches."
+      ifDeleted: "Insomnia starts a little slower once and rebuilds them."
+      wontLose: "Collections, environments or your login."
+      before: "Quit Insomnia."
+
+  - id: mongodb-compass-caches
+    title: MongoDB Compass caches
+    category: ideVersions
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["MongoDBCompass"]
+    detector:
+      kind: paths
+      requireApps: ["MongoDB Compass"]
+      requireAppExes: ["MongoDBCompass.exe"]
+      requireAppPackageIds: ["MongoDB.Compass.Full", "MongoDB.Compass.Community", "MongoDB.Compass.Readonly", "MongoDB.Compass.Isolated"]
+      paths: ['{RoamingAppData}\MongoDB Compass\Cache', '{RoamingAppData}\MongoDB Compass\Code Cache', '{RoamingAppData}\MongoDB Compass\GPUCache', '{RoamingAppData}\MongoDB Compass\DawnGraphiteCache', '{RoamingAppData}\MongoDB Compass\DawnWebGPUCache']
+    actions:
+      - kind: delete
+    explain:
+      what: "MongoDB Compass keeps these to start and load faster: its web cache and compiled code."
+      why: "{{size}} across {{count}} caches."
+      ifDeleted: "MongoDB Compass starts a little slower once and rebuilds them."
+      wontLose: "Saved connections, favourite queries or settings."
+      before: "Quit MongoDB Compass."
+
+  - id: github-desktop-caches
+    title: GitHub Desktop caches
+    category: ideVersions
+    risk: rebuilds
+    minSizeMB: 50
+    blockers: ["GitHubDesktop"]
+    detector:
+      kind: paths
+      requireApps: ["GitHub Desktop"]
+      requireAppExes: ["GitHubDesktop.exe"]
+      requireAppPackageIds: ["GitHub.GitHubDesktop"]
+      paths: ['{RoamingAppData}\GitHub Desktop\Cache', '{RoamingAppData}\GitHub Desktop\Code Cache', '{RoamingAppData}\GitHub Desktop\GPUCache', '{RoamingAppData}\GitHub Desktop\DawnGraphiteCache', '{RoamingAppData}\GitHub Desktop\DawnWebGPUCache']
+    actions:
+      - kind: delete
+    explain:
+      what: "GitHub Desktop keeps these to start and load faster: its web cache and compiled code."
+      why: "{{size}} across {{count}} caches."
+      ifDeleted: "GitHub Desktop starts a little slower once and rebuilds them."
+      wontLose: "Your repositories, settings or login."
+      before: "Quit GitHub Desktop."

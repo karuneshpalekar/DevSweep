@@ -265,6 +265,54 @@ internal static class SettingsParts
     }
 
     /// <summary>Ignored items, each with Stop ignoring.</summary>
+    /// <summary>Folders DevSweep never scans (P14, Mac Settings): Add folder, Remove; the CLI uses the same list.</summary>
+    public static StackPanel Excluded(SettingsViewModel vm, Subscriptions subs, MainWindow window)
+    {
+        var host = new Border();
+        subs.OnCollection(vm.ExcludedFolders, () =>
+        {
+            var rows = new List<UIElement>();
+            if (vm.ExcludedFolders.Count == 0)
+            {
+                rows.Add(new Border { Padding = new Thickness(Tokens.Space3), Child = Ui.Secondary(SettingsViewModel.ExcludedFoldersEmptyText) });
+            }
+
+            foreach (string folder in vm.ExcludedFolders)
+            {
+                FontIcon icon = Ui.Icon(Icons.Lock, 16);
+                icon.VerticalAlignment = VerticalAlignment.Center;
+                TextBlock path = Ui.Text(folder, "DsMono");
+                path.TextWrapping = TextWrapping.Wrap;
+                path.VerticalAlignment = VerticalAlignment.Center;
+                Button remove = Ui.IconButton(Icons.Delete, "Stop excluding " + folder, () => vm.RemoveExcludedFolder(folder));
+                var line = new Grid { ColumnSpacing = Tokens.Space3, Padding = new Thickness(Tokens.Space3, Tokens.Space2, Tokens.Space3, Tokens.Space2) };
+                line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                Grid.SetColumn(path, 1);
+                Grid.SetColumn(remove, 2);
+                line.Children.Add(icon);
+                line.Children.Add(path);
+                line.Children.Add(remove);
+                rows.Add(line);
+            }
+
+            Button add = Ui.Button("Add folder…", async () =>
+            {
+                if (await window.PickFolderAsync() is { } picked)
+                {
+                    vm.AddExcludedFolder(picked);
+                }
+            }, "Add a folder DevSweep never scans");
+            rows.Add(new Border { Padding = new Thickness(Tokens.Space3), Child = FlowButtons.Build(add) });
+            host.Child = Ds.RowsCard(rows);
+        });
+        return SettingsView.Section(
+            "Folders DevSweep never scans",
+            host,
+            "Nothing inside these folders is listed, measured or cleaned, and Projects doesn't look in them. The devsweep command line uses the same list. DevSweep scans again after each change.");
+    }
+
     public static StackPanel Ignored(SettingsViewModel vm, Subscriptions subs)
     {
         var host = new Border();

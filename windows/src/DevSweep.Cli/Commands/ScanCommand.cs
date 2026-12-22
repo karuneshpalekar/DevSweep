@@ -69,6 +69,7 @@ internal static class ScanCommand
                 Progress = asJson ? null : new ConsoleProgress(),
             },
             ProjectRoots = roots,
+            OpenFiles = RestartManagerOpenFiles.Instance,
             UserRulesDirectory = rulesDir,
             SafetyCheck = path => guard.CheckLexically(path) is { Allowed: false } verdict ? verdict.Reason : null,
         };

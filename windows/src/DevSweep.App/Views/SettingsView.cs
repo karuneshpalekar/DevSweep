@@ -43,6 +43,7 @@ internal static class SettingsView
         }
 
         Add("folders", SettingsParts.Folders(model, vm, subs, window));
+        Add("excluded", SettingsParts.Excluded(vm, subs, window));
         if (model.Projects.Source is { } editors)
         {
             Add("editor", SettingsParts.Editor(editors));

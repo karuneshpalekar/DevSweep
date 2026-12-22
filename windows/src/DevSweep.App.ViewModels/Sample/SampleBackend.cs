@@ -142,6 +142,15 @@ public sealed class SampleBackend : IDevSweepBackend, IHealthSource, IProjectsSo
 
     public ScanChanges? CompareAndRecord(IReadOnlyList<Finding> findings, long? diskFree) => SampleData.Changes;
 
+    /// <summary>Folders DevSweep never scans: one sample folder, kept in memory only.</summary>
+    public IReadOnlyList<string> ExcludedFolders { get; private set; } = [@"D:\client-work"];
+
+    public IReadOnlyList<string> SetExcludedFolders(IReadOnlyList<string> folders)
+    {
+        ExcludedFolders = Core.Safety.ExcludedFolders.Normalize(folders);
+        return ExcludedFolders;
+    }
+
     HealthFeatures IHealthSource.Features { get; } = new(true, true, true);
 
     void IHealthSource.OpenFix(RuntimeStep fix)

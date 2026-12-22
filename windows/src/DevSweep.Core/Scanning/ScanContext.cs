@@ -37,6 +37,21 @@ public sealed class ScanContext
     /// </summary>
     public Func<string, string?>? SafetyCheck { get; init; }
 
+    /// <summary>Folders DevSweep never scans (Settings): full paths. Nothing inside them is listed or walked.</summary>
+    public IReadOnlyList<string> ExcludedFolders { get; init; } = [];
+
+    /// <summary>
+    /// What programs have open, asked once per scan so items in use are left out (P14); null skips that check
+    /// (tests, unless they give a fake).
+    /// </summary>
+    public IOpenFiles? OpenFiles { get; init; }
+
+    /// <summary>True when <paramref name="path"/> is in a folder DevSweep never scans.</summary>
+    public bool IsExcluded(string path) => Safety.ExcludedFolders.Contains(path, ExcludedFolders);
+
+    /// <summary>True when cleaning <paramref name="path"/> would reach into an excluded folder (in one, or holding one).</summary>
+    public bool TouchesExcluded(string path) => Safety.ExcludedFolders.Touches(path, ExcludedFolders);
+
     /// <summary>The registry the engine reads (read only; a fake one in tests).</summary>
     public IRegistryReader Registry { get; init; } = WindowsRegistryReader.Instance;
 

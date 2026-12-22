@@ -474,6 +474,12 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
             await ShotAsync("inspector-blocked", suffix);
             Require(window.Find<Button>("Quit Chrome") is not null, "cleanup: a blocked item's inspector has no Quit Chrome button");
             RequireOnScreen("Select Chrome cache · Default profile for cleaning", "the pinned footer of the blocked item's inspector");
+
+            // P14: old builds of an AI agent, and an idle Android emulator (holds data, never ticked for you).
+            model.CleanUp.Inspect(model.CleanUp.All.First(f => f.Id == "claude-code-old-versions:claude"));
+            await ShotAsync("inspector-agent-versions", suffix);
+            model.CleanUp.Inspect(model.CleanUp.All.First(f => f.Id == "android-emulators:Pixel_6_API_31"));
+            await ShotAsync("inspector-emulator", suffix);
             await PartsAsync(suffix);
             await AgentDataAsync(suffix);
         }

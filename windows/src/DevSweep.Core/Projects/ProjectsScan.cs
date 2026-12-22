@@ -110,7 +110,8 @@ internal sealed class ProjectsScan(ProjectsService service, ProjectsScanOptions 
         List<string> wslPaths = [.. remembered.Where(p => WslDiscovery.IsWslPath(p) && WslDiscovery.DistroOf(p) is { } d && running.Contains(d)).Distinct(StringComparer.OrdinalIgnoreCase)];
         remembered.RemoveAll(WslDiscovery.IsWslPath);
         var inspector = new CloneInspector(service.Git, service.Measurer, RemoteUrls.SshAliasesFromProfile(service.Profile)) { MeasureLimit = options.FullSizeLimit };
-        FinderResult search = await Task.Run(() => ProjectFinder.Find(roots, remembered, cancellationToken: cancellationToken), cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<string> excluded = Safety.ExcludedFolders.Normalize(options.ExcludedFolders ?? service.ExcludedFolders);
+        FinderResult search = await Task.Run(() => ProjectFinder.Find(roots, remembered, cancellationToken: cancellationToken, excluded: excluded), cancellationToken).ConfigureAwait(false);
         LocalClone[] found = await Task.Run(() => search.Repos.Select(r => inspector.Discover(r, CachedSizeFor(cache, r.Path))).ToArray(), cancellationToken).ConfigureAwait(false);
         List<LocalClone> wsl = await Task.Run(() => service.WslClones(wslPaths), cancellationToken).ConfigureAwait(false);
         lock (_lock)

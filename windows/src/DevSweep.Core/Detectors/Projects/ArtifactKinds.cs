@@ -45,7 +45,36 @@ public static class ArtifactKinds
             folder => HasChild(folder, "intermediates", "tmp", "classes", "kotlin", "generated", "outputs"), _ => "the next Gradle build", AlwaysArtifact: false),
         new("JavaScript build output", ["dist"], ["vite.config.js", "vite.config.ts", "vite.config.mjs", "webpack.config.js", "webpack.config.ts", "rollup.config.js", "rollup.config.mjs", "tsup.config.ts"],
             BundlerOutput, NodeRun("build"), AlwaysArtifact: false),
+
+        // P14 (Mac 70-projects stale-build-output): Swift's .build, and build, dist or target folders the tool
+        // that made them marked as a cache with CACHEDIR.TAG, in any project.
+        new("Swift", [".build"], ["Package.swift"],
+            folder => HasCacheDirTag(folder) || HasChild(folder, "debug", "release", "checkouts", "repositories"), _ => "swift build"),
+        new("Build output", ["build", "dist", "target"], ["*"], HasCacheDirTag, _ => "the next build", AlwaysArtifact: false),
     ];
+
+    /// <summary>The first line every CACHEDIR.TAG starts with (https://bford.info/cachedir/).</summary>
+    public const string CacheDirSignature = "Signature: 8a477f597d28d172789f06886806bc55";
+
+    /// <summary>
+    /// A folder the tool that made it tagged as a disposable cache: a <c>CACHEDIR.TAG</c> file starting with the
+    /// standard signature (Cargo, Bazel and others write one).
+    /// </summary>
+    public static bool HasCacheDirTag(string folder)
+    {
+        ArgumentNullException.ThrowIfNull(folder);
+        try
+        {
+            using FileStream stream = File.OpenRead(Path.Join(folder, "CACHEDIR.TAG"));
+            byte[] head = new byte[CacheDirSignature.Length];
+            int read = stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+            return read == head.Length && System.Text.Encoding.ASCII.GetString(head) == CacheDirSignature;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>Folder names that are always artifacts (never walked into when looking for projects or measuring activity).</summary>
     public static readonly IReadOnlySet<string> FolderNames =

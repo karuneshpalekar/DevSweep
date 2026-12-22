@@ -79,9 +79,12 @@ public static class ProjectFinder
     }
 
     /// <summary>Searches <paramref name="roots"/>, plus <paramref name="knownRepos"/> (folders found earlier, checked directly).</summary>
-    public static FinderResult Find(IEnumerable<string> roots, IEnumerable<string>? knownRepos = null, int maxDepth = MaxDepth, CancellationToken cancellationToken = default)
+    /// <remarks><paramref name="excluded"/>: folders never looked in (Settings, Folders DevSweep never scans).</remarks>
+    public static FinderResult Find(
+        IEnumerable<string> roots, IEnumerable<string>? knownRepos = null, int maxDepth = MaxDepth, IReadOnlyList<string>? excluded = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(roots);
+        IReadOnlyList<string> never = excluded ?? [];
         var found = new Dictionary<string, FoundRepo>(StringComparer.OrdinalIgnoreCase);
         var unreadable = new List<string>();
         var cloudOnly = new List<string>();
@@ -90,7 +93,7 @@ public static class ProjectFinder
         var pending = new Stack<(string Folder, int Depth, bool Cloud)>();
         foreach (string root in roots.Select(Normalise).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            if (!Directory.Exists(root))
+            if (!Directory.Exists(root) || Safety.ExcludedFolders.Contains(root, never))
             {
                 continue;
             }
@@ -131,7 +134,7 @@ public static class ProjectFinder
 
                 foreach (ProbeEntry entry in listing.Entries.Where(e => e.IsDirectory).Reverse())
                 {
-                    if (entry.Name.StartsWith('.') || SkipNames.Contains(entry.Name))
+                    if (entry.Name.StartsWith('.') || SkipNames.Contains(entry.Name) || Safety.ExcludedFolders.Contains(entry.Path, never))
                     {
                         continue;
                     }
@@ -168,7 +171,7 @@ public static class ProjectFinder
         foreach (string known in knownRepos ?? [])
         {
             string path = Normalise(known);
-            if (!found.ContainsKey(path) && FileProbe.Stat(System.IO.Path.Join(path, ".git")) is { } git && !IsLinked(path))
+            if (!found.ContainsKey(path) && !Safety.ExcludedFolders.Contains(path, never) && FileProbe.Stat(System.IO.Path.Join(path, ".git")) is { } git && !IsLinked(path))
             {
                 found[path] = new FoundRepo(path, git.IsCloudPlaceholder);
             }

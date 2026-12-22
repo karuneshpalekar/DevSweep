@@ -1,0 +1,265 @@
+# More download and build caches from command-line tools and languages (module:packs), as on the Mac
+# (12-more-caches.yml, P14). Each is only what the tool downloaded or built; installed tools, environments
+# and settings live elsewhere and are never listed. Locations come from each tool's own settings
+# ({bunCache}, {pubCache}...). Caches an earlier pack already covers (pnpm, uv, Composer, NuGet, Yarn)
+# are not repeated. Tools that are .cmd/.bat scripts on Windows (conda, pre-commit's launcher) show
+# their own command (manual) instead of being run.
+rules:
+  # JavaScript
+
+  - id: bun-cache
+    title: Bun package cache
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ['{bunCache}']
+    actions:
+      - kind: delete
+      - kind: command
+        label: Run bun pm cache rm
+        command: ["bun", "pm", "cache", "rm"]
+        detail: "Runs bun pm cache rm."
+    explain:
+      what: "Packages Bun has downloaded, shared across your projects."
+      why: "{{size}} of downloaded packages in {{bunCache}}."
+      ifDeleted: "The next bun install downloads packages again."
+      wontLose: "Bun itself, global tools from bun add -g, or your projects."
+
+  - id: corepack-cache
+    title: Corepack cache
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ['{corepackHome}']
+    actions:
+      - kind: delete
+    explain:
+      what: "Copies of pnpm and Yarn that Corepack downloaded for projects that pin a version."
+      why: "{{size}} of package manager versions."
+      ifDeleted: "The next time a project runs pnpm or yarn, Corepack downloads that version again. It may ask you to confirm."
+      wontLose: "Node.js or your projects."
+
+  - id: deno-cache
+    title: Deno cache
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ['{denoDir}']
+    actions:
+      - kind: delete
+    explain:
+      what: "Modules Deno has downloaded and compiled."
+      why: "{{size}} of downloaded modules in {{denoDir}}."
+      ifDeleted: "Scripts download and compile their modules again the next time they run."
+      wontLose: "Deno itself or tools you installed with deno install (they are in your .deno folder)."
+
+  - id: prisma-engines
+    title: Prisma engines
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ['{Profile}\.cache\prisma']
+    actions:
+      - kind: delete
+    explain:
+      what: "The query engines Prisma downloads, one set per Prisma version you've used."
+      why: "{{size}} of engines, often for versions no project uses any more."
+      ifDeleted: "The next prisma generate downloads the engine its version needs."
+
+  # Python
+
+  - id: poetry-cache
+    title: Poetry cache
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ['{poetryCache}\cache', '{poetryCache}\artifacts']
+    actions:
+      - kind: delete
+    explain:
+      what: "Packages Poetry has downloaded, kept to speed up installs."
+      why: "{{size}} of downloads."
+      ifDeleted: "The next poetry install downloads packages again."
+      wontLose: "Your projects' virtual environments. Poetry keeps them next to these, in virtualenvs, and DevSweep leaves them alone."
+
+  - id: pdm-cache
+    title: PDM cache
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ['{pdmCache}\http', '{pdmCache}\wheels', '{pdmCache}\metadata', '{pdmCache}\hashes']
+    actions:
+      - kind: delete
+    explain:
+      what: "Downloads and built wheels PDM keeps to speed up installs."
+      why: "{{size}} of downloads."
+      ifDeleted: "The next pdm install downloads packages again."
+      wontLose: "Installed packages. The packages folder that environments link to is left alone."
+
+  - id: pipx-cache
+    title: pipx run cache
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ['{pipxHome}\.cache', '{Profile}\.local\pipx\.cache']
+    actions:
+      - kind: delete
+    explain:
+      what: "Temporary environments pipx run creates for one-off tools."
+      why: "{{size}} of temporary environments."
+      ifDeleted: "The next pipx run of a tool sets it up again."
+      wontLose: "Tools you installed with pipx install."
+
+  - id: conda-package-cache
+    title: Conda package cache
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 200
+    blockers: ["conda", "mamba", "micromamba"]
+    detector:
+      kind: paths
+      paths: ['{condaPkgs}', '{Profile}\miniconda3\pkgs', '{Profile}\anaconda3\pkgs', '{Profile}\miniforge3\pkgs', '{Profile}\mambaforge\pkgs',
+              '{Profile}\micromamba\pkgs', '{Profile}\.conda\pkgs', '{LocalAppData}\miniconda3\pkgs', '{LocalAppData}\anaconda3\pkgs']
+    actions:
+      - kind: delete
+      - kind: manual
+        label: Show conda's command
+        command: ["conda", "clean", "--all", "--yes"]
+        detail: "Run conda clean --all --yes in an Anaconda Prompt: it removes only packages no environment uses."
+    explain:
+      what: "Packages conda or mamba downloaded and unpacked to build your environments."
+      why: "{{size}} of packages."
+      ifDeleted: "Creating or updating an environment downloads what it needs again. Existing environments keep working unless they were made with hard links into this cache and you later repair them."
+      wontLose: "Your environments. DevSweep never touches the envs folder."
+      before: "Close Anaconda Prompt and anything running conda."
+      better: "conda clean --all removes only what no environment uses."
+
+  - id: pre-commit-cache
+    title: pre-commit hook environments
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ['{preCommitHome}']
+    actions:
+      - kind: delete
+      - kind: manual
+        label: Show pre-commit's command
+        command: ["pre-commit", "clean"]
+        detail: "Run pre-commit clean in a terminal."
+    explain:
+      what: "The tools your repositories' pre-commit hooks run, installed once per hook version."
+      why: "{{size}}, often for hook versions no repository uses any more."
+      ifDeleted: "The next commit in each repository installs its hooks again, which takes a minute."
+      wontLose: "Your hook settings. They live in each repository's .pre-commit-config.yaml."
+
+  # Other languages
+
+  - id: ruby-gem-caches
+    title: Ruby gem downloads
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ['{Profile}\.gem\ruby\*\cache', '{Profile}\.local\share\gem\ruby\*\cache', '{Profile}\.bundle\cache']
+    actions:
+      - kind: delete
+    explain:
+      what: "The .gem files RubyGems and Bundler downloaded before installing them."
+      why: "{{size}} of caches."
+      ifDeleted: "Installed gems keep working. Reinstalling a gem downloads it again."
+      wontLose: "Installed gems or Ruby versions."
+
+  - id: dart-pub-cache
+    title: Dart and Flutter package cache
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ['{pubCache}\hosted', '{pubCache}\git']
+    actions:
+      - kind: delete
+    explain:
+      what: "Packages dart pub and flutter pub downloaded for your projects."
+      why: "{{size}} of downloads in {{pubCache}}."
+      ifDeleted: "Run flutter pub get or dart pub get in a project before building it again."
+      wontLose: "Tools you activated with dart pub global activate. They're in other folders of the pub cache."
+
+  - id: zig-cache
+    title: Zig cache
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ['{zigCache}']
+    actions:
+      - kind: delete
+    explain:
+      what: "Packages Zig downloaded and code it compiled, shared across projects."
+      why: "{{size}} of build output and downloads."
+      ifDeleted: "The next zig build compiles and downloads what it needs again."
+
+  - id: bazel-cache
+    title: Bazel downloads
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ['{bazeliskHome}']
+    actions:
+      - kind: delete
+    explain:
+      what: "Bazel versions Bazelisk downloaded."
+      why: "{{size}} of downloads."
+      ifDeleted: "The next bazel command downloads the version a project asks for."
+
+  - id: terraform-plugin-cache
+    title: Terraform provider cache
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 100
+    detector:
+      kind: paths
+      paths: ['{terraformPluginCache}']
+    actions:
+      - kind: delete
+    explain:
+      what: "Terraform providers kept so every project doesn't download its own copy."
+      why: "{{size}} of providers."
+      ifDeleted: "The next terraform init downloads the providers it needs."
+      wontLose: "Your state, your credentials or your Terraform settings."
+
+  - id: kube-cache
+    title: Kubernetes client cache
+    category: packageCaches
+    risk: rebuilds
+    minSizeMB: 50
+    detector:
+      kind: paths
+      paths: ['{Profile}\.kube\cache']
+    actions:
+      - kind: delete
+    explain:
+      what: "What kubectl learned about your clusters' APIs, saved to speed it up."
+      why: "{{size}} of cached API descriptions."
+      ifDeleted: "The next kubectl command is a little slower once."
+      wontLose: "Your kubeconfig, clusters or credentials."

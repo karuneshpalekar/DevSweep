@@ -40,6 +40,15 @@ internal sealed class MachineFixture : IDisposable
 
     public List<string> Processes { get; } = [];
 
+    /// <summary>Program files the fake running processes were started from.</summary>
+    public List<string> Programs { get; } = [];
+
+    /// <summary>Folders the scan leaves out (Settings, Folders DevSweep never scans).</summary>
+    public List<string> Excluded { get; } = [];
+
+    /// <summary>The open-files check the scan runs (none unless a test sets one).</summary>
+    public IOpenFiles? OpenFiles { get; set; }
+
     public string Root => _fixture.Root;
 
     public string Profile => Environment.Folders["Profile"];
@@ -63,7 +72,7 @@ internal sealed class MachineFixture : IDisposable
             builder.AddModule(module is PacksModule ? new PacksModule(Machine) : module);
         }
 
-        return builder.Build(Environment, Registry, new FixedProcesses([.. Processes]));
+        return builder.Build(Environment, Registry, new FixedProcesses([.. Processes]) { Programs = [.. Programs] });
     }
 
     /// <summary>A file whose clusters are allocated (end of file set, not sparse) without writing every byte.</summary>
@@ -117,6 +126,8 @@ internal sealed class MachineFixture : IDisposable
             },
             ProjectRoots = projectRoots,
             UserRulesDirectory = rulesDirectory,
+            ExcludedFolders = [.. Excluded],
+            OpenFiles = OpenFiles,
         };
         ScanResult result = await Engine(flags).ScanAsync(request, TestContext.Current.CancellationToken);
         Assert.Empty(result.Report.RuleErrors);
