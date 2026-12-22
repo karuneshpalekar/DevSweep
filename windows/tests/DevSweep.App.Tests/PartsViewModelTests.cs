@@ -118,6 +118,34 @@ public sealed class PartsViewModelTests
         Assert.Equal(3, review.Runnable[0].SelectedParts!.Count);
     }
 
+    [Fact]
+    public async Task An_agent_project_is_one_part_and_ticking_it_cleans_all_its_files()
+    {
+        MainViewModel model = Scanned();
+        FindingViewModel claude = model.CleanUp.All.Single(f => f.Id == "claude-code-history-missing:missing");
+        FindingViewModel agy = model.CleanUp.All.Single(f => f.Id == "antigravity-conversations-idle:idle");
+        FindingViewModel vm = model.CleanUp.All.Single(f => f.Id == "claude-desktop-vm");
+        Assert.Equal("2 projects", claude.PartsHeading);
+        Assert.Equal(CleanupKind.Leftovers, claude.Kind);
+        Assert.Equal(CleanupKind.OldVersions, agy.Kind);
+        Assert.Equal(claude.Finding.Paths.Count, claude.Finding.Parts.Sum(p => p.AllPaths.Count));
+        Assert.All(vm.Finding.Actions, a => Assert.Equal(CleanActionKind.Manual, a.Kind));
+
+        ReviewViewModel review = model.Review;
+        await review.OpenAsync([new PlannedAction(agy.Finding, agy.ChosenAction)]);
+        Assert.Empty(review.Runnable);
+        FindingPart part = agy.Finding.Parts[1];
+        await review.SetPartAsync(agy.Id, part.Path, true);
+
+        PlannedAction plan = Assert.Single(review.Runnable);
+        Assert.Equal(part.AllPaths.Order(StringComparer.Ordinal), plan.ChosenPaths.Order(StringComparer.Ordinal));
+        Assert.Equal(part.Size, plan.ChosenSize);
+        Assert.DoesNotContain(agy.Finding.Parts[0].AllPaths[1], review.CommandsText, StringComparison.OrdinalIgnoreCase);
+        await review.CleanAsync();
+        Assert.All(review.Outcomes.Single().Outcome.Items, i => Assert.Equal(part.Title, i.Title));
+        model.CleanUp.Parts.Set(part, false);
+    }
+
     private static MainViewModel Scanned()
     {
         var settings = new AppSettingsStore(null);

@@ -104,6 +104,47 @@ public static class SampleData
             "1.5 GB kept for projects you still have. None is selected until you tick it in Review.",
             "The project itself isn't touched. Next time you open it, Cursor indexes it again, and its earlier AI chats are gone.",
             [Core.Cleaning.Check.Passed("Each project still exists; only Cursor's data about it is removed"), Core.Cleaning.Check.Warning("This includes Cursor's AI chat history for these projects"), Core.Cleaning.Check.Passed("Nothing is selected until you tick it in Review"), Core.Cleaning.Check.Passed("Each project can be left out in Review")]),
+        AgentParts("claude-code-history-missing:missing", "Claude Code chat history for deleted projects", Risk.Leftover,
+            [
+                ("payments-api", @"D:\src\payments-api · no longer on this PC · 14 sessions · last used 2 months ago", 486 * MB,
+                    [.. Sessions(@"C:\Users\alex\.claude\projects\D--src-payments-api", "1f0c", 14)]),
+                ("old-web-prototype", @"D:\src\old-web-prototype · no longer on this PC · 3 sessions · last used 5 months ago", 92 * MB,
+                    [.. Sessions(@"C:\Users\alex\.claude\projects\D--src-old-web-prototype", "7b2e", 3)]),
+            ],
+            selected: true,
+            "Claude Code's saved sessions for projects whose folder is no longer on this PC: the messages, tool output and files it read.",
+            "578 MB kept for projects that were deleted or moved.",
+            "You can't resume these sessions any more. If you only moved a project, leave it unticked in Review.",
+            "Claude Code's memory for these projects, your settings, or sessions for projects that still exist.",
+            [Core.Cleaning.Check.Passed("Each project's folder is gone from this PC"), Core.Cleaning.Check.Passed("Only saved sessions are removed; Claude Code's memory and settings are never touched"), Core.Cleaning.Check.Passed("Each project can be left out in Review"), Core.Cleaning.Check.Passed("1 project used in the last day left alone")]),
+        AgentParts("antigravity-conversations-idle:idle", "Antigravity conversations for projects not used lately", Risk.HoldsData,
+            [
+                ("mobile-app", @"D:\src\mobile-app · 9 conversations · last used 4 months ago", 734 * MB,
+                    [.. Conversations("2c41", 9)]),
+                ("design-system", @"D:\src\design-system · 2 conversations · last used 7 months ago", 118 * MB,
+                    [.. Conversations("9e07", 2)]),
+            ],
+            selected: false,
+            "Antigravity's agent conversations for projects you haven't worked on in 90 days: each conversation's transcript, plans and notes.",
+            "852 MB kept for projects you still have. None is selected until you tick it in Review.",
+            "The project itself isn't touched, and it stays in Antigravity. Its earlier conversations are gone.",
+            "The project's files, your settings or extensions.",
+            [Core.Cleaning.Check.Passed("Each project still exists and stays in Antigravity; only its earlier conversations are removed"), Core.Cleaning.Check.Warning("Removed conversations can't be opened again"), Core.Cleaning.Check.Passed("Nothing is selected until you tick it in Review"), Core.Cleaning.Check.Passed("Each project can be left out in Review"), Core.Cleaning.Check.Passed("2 conversations on remote machines or with no folder were left alone")]),
+        Make(@"agent-worktrees:D:\src\web-shop\.claude\worktrees\brave-curie", "Agent worktree brave-curie", Category.Projects, Risk.Leftover, @"D:\src\web-shop\.claude\worktrees\brave-curie", 1_460 * MB,
+            "A second copy of web-shop that Claude Code made to work in, called brave-curie.",
+            "1.4 GB, last changed 3 weeks ago. Agents don't always remove these when they finish.",
+            "web-shop itself and its branches aren't touched. Run git worktree prune in it if git still lists this copy.",
+            [Core.Cleaning.Check.Passed("No uncommitted or untracked files in it"), Core.Cleaning.Check.Passed("Its latest commit is on a remote"), Core.Cleaning.Check.Passed("Git hasn't locked it"), Core.Cleaning.Check.Passed("Last changed 3 weeks ago"), Core.Cleaning.Check.Passed("Checked with git again right before it's removed"), Core.Cleaning.Check.Warning("It has files git ignores, such as installed packages or a .env. They go to the Recycle Bin with it")],
+            [new CleanAction(CleanActionKind.Trash)],
+            wontLose: "Uncommitted work or unpushed commits: a worktree with either is never listed, and DevSweep checks again right before removing it.",
+            undo: "Restore it from History while it's still in the Recycle Bin.") with { Subtitle = "web-shop · last changed 3 weeks ago" },
+        Make("claude-desktop-vm", "Claude app's virtual machine", Category.IdeVersions, Risk.HoldsData, @"C:\Users\alex\AppData\Roaming\Claude\vm_bundles", 9_830 * MB,
+            "The virtual machine the Claude app runs some of its work in.",
+            "9.6 GB. It's often one of the largest folders an app keeps.",
+            "DevSweep doesn't delete it: the Claude app manages it and may keep work inside it.",
+            [Core.Cleaning.Check.Passed("Claude is installed"), Core.Cleaning.Check.Warning("DevSweep will not remove this itself: it is part of the virtual machine the Claude app runs code in, so DevSweep never removes it.")],
+            [new CleanAction(CleanActionKind.Manual, "Show in File Explorer", ["explorer.exe", @"C:\Users\alex\AppData\Roaming\Claude\vm_bundles"], "DevSweep doesn't remove this. It's shown so you know where the space went.")],
+            better: "If you no longer use the Claude app, uninstall it and this folder can go with it."),
     ];
 
     public static ScanReport Report { get; } = new()
@@ -594,6 +635,41 @@ public static class SampleData
             Subtitle = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{list.Count} projects · choose which in Review"),
             Parts = list,
         };
+    }
+
+    /// <summary>An agent's per-project data (Claude Code sessions, Antigravity conversations): one part per project covering several files.</summary>
+    private static Finding AgentParts(
+        string id, string title, Risk risk, IReadOnlyList<(string Name, string Subtitle, long Size, IReadOnlyList<string> Files)> parts, bool selected,
+        string what, string why, string ifDeleted, string wontLose, IReadOnlyList<Check> checks)
+    {
+        List<FindingPart> list = [.. parts.Select(p => new FindingPart(p.Files[0], p.Name, p.Subtitle, p.Size, "projects", selected, p.Files.Count > 1 ? [.. p.Files.Skip(1)] : null))];
+        long size = list.Sum(p => p.Size);
+        List<string> paths = [.. list.SelectMany(p => p.AllPaths)];
+        return Make(id, title, Category.IdeVersions, risk, paths[0], size, what, why, ifDeleted, checks, [new CleanAction(CleanActionKind.Trash)],
+            wontLose: wontLose, undo: "Restore it from History while it's still in the Recycle Bin.") with
+        {
+            Paths = paths,
+            PathSizes = [],
+            Subtitle = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{list.Count} projects · choose which in Review"),
+            Parts = list,
+        };
+    }
+
+    /// <summary>Claude Code session files (<c>&lt;uuid&gt;.jsonl</c>) in one project's folder.</summary>
+    private static IEnumerable<string> Sessions(string folder, string seed, int count)
+        => Enumerable.Range(1, count).Select(i => Path.Join(folder, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{seed}{i:0000}-0e98-421f-86ea-59099d3a8cc1.jsonl")));
+
+    /// <summary>Antigravity 2 conversation files: a transcript database, a brain folder and notes per conversation.</summary>
+    private static IEnumerable<string> Conversations(string seed, int count)
+    {
+        const string root = @"C:\Users\alex\.gemini\antigravity";
+        foreach (int i in Enumerable.Range(1, count))
+        {
+            string id = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{seed}{i:0000}-5d3a-4c1e-9b7f-0a1b2c3d4e5f");
+            yield return Path.Join(root, "conversations", id + ".db");
+            yield return Path.Join(root, "brain", id);
+            yield return Path.Join(root, "annotations", id + ".pbtxt");
+        }
     }
 
     private static Installation Install(string version, string cycle, string path, InstallSource source, bool isDefault, SupportStatus support, string latest, bool lts = false) => new()
