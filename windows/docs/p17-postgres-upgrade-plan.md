@@ -1,6 +1,6 @@
 # Plan: guided PostgreSQL upgrade (P17)
 
-Status: in progress on `windows-p17-postgres-upgrade` (decision D1, 2026-12-22: in 0.3.0).
+Status: built on `windows-p17-postgres-upgrade`, CI green, not merged (decision D1, 2026-12-22: in 0.3.0).
 Source: Mac `Core/Sources/DevSweepCore/Runtimes/RuntimeScanner.swift` (the `.guided` step and `PostgresUpgrade.script`),
 `RuntimeProbes.swift` (`postgres()`), `App/Views/RuntimesView.swift` (the PostgreSQL panel, step cards with Copy).
 
