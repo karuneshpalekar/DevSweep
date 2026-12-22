@@ -2,6 +2,7 @@ using System.Text.Json;
 using DevSweep.App.ViewModels.Places;
 using DevSweep.App.ViewModels.Settings;
 using DevSweep.App.ViewModels.Updates;
+using DevSweep.Core.Agents;
 using DevSweep.Core.Cleaning;
 using DevSweep.Core.Health;
 using DevSweep.Core.Modules;
@@ -75,6 +76,9 @@ public sealed class EngineBackend : IDevSweepBackend
     public string DataFolder { get; }
 
     public DateTimeOffset Now => DateTimeOffset.Now;
+
+    /// <summary>The user's real profile and saved PATH; the skill names devsweep.exe beside the app (<c>scripts\devsweep.exe</c>).</summary>
+    public AgentSkills AgentSkills => new(AgentSkillEnvironment.Current(AgentSkillEnvironment.LocateDevSweep(AppContext.BaseDirectory)), new DiskSkillFiles());
 
     public static IReadOnlyList<ModuleInfo> DescribeModules(DevSweepEngine engine)
     {

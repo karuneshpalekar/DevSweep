@@ -1,5 +1,6 @@
 using DevSweep.App.ViewModels.Places;
 using DevSweep.App.ViewModels.Updates;
+using DevSweep.Core.Agents;
 using DevSweep.Core.Cleaning;
 using DevSweep.Core.Platform.Quarantine;
 using DevSweep.Core.Health.Alerts;
@@ -100,4 +101,10 @@ public interface IDevSweepBackend
 
     /// <summary>Replaces the folders DevSweep never scans; returns the saved list.</summary>
     IReadOnlyList<string> SetExcludedFolders(IReadOnlyList<string> folders) => folders;
+
+    /// <summary>
+    /// The agent skill (Settings, AI coding agents, P24). The real backend uses the user's profile and saved PATH; by default (sample
+    /// data, tests) a profile that only exists in memory, so nothing on disk or in the registry is touched.
+    /// </summary>
+    AgentSkills AgentSkills => Sample.SampleData.AgentSkillsOnSampleProfile();
 }

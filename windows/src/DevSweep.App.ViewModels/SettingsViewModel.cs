@@ -87,6 +87,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Modules.Add(new ModuleToggle(module, Toggle));
         }
 
+        Agents = new AgentSkillsViewModel(backend.AgentSkills);
         Reload();
         settings.Changed += (_, _) => Reload();
         _loading = false;
@@ -97,6 +98,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public ObservableCollection<IgnoredItem> Ignored { get; } = [];
 
     public ObservableCollection<ModuleToggle> Modules { get; } = [];
+
+    /// <summary>Settings, AI coding agents (P24): the skill for Claude Code and Codex, and whether devsweep is on PATH.</summary>
+    public AgentSkillsViewModel Agents { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ThemeButtonLabel))]

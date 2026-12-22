@@ -18,6 +18,13 @@ No administrator rights. It runs as you, reads file and folder information
 only, and nothing is cleaned until you review and confirm. Steps that would
 need an administrator are shown as a command for you to run yourself.
 
+The devsweep command
+--------------------
+Setup put the devsweep command on your PATH (for you only). Open a new
+terminal and try: devsweep scan, devsweep security or devsweep ports.
+Settings, AI coding agents adds DevSweep's read-only skill to Claude Code
+or Codex. Uninstalling takes devsweep off your PATH again.
+
 Your data
 ---------
 History, settings and the quarantine live in %LOCALAPPDATA%\DevSweep.

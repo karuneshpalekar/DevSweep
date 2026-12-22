@@ -17,6 +17,8 @@
     <EmbeddedResource Include="..\..\rules\*.yml" LogicalName="DevSweep.Rules.%(Filename)%(Extension)" />
     <!-- The Windows packs module (M3a, module:packs): windows/rules/packs. -->
     <EmbeddedResource Include="..\..\rules\packs\*.yml" LogicalName="DevSweep.Packs.%(Filename)%(Extension)" />
+    <!-- P24: the agent skill for Claude Code and Codex, read by AgentSkills. -->
+    <EmbeddedResource Include="Agents\SKILL.md" LogicalName="DevSweep.Skill.SKILL.md" />
   </ItemGroup>
 
   <ItemGroup>

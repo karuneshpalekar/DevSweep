@@ -21,6 +21,10 @@ AppsAndFeaturesEntries:
   Publisher: DevSweep
   DisplayVersion: {VERSION}
   ProductCode: '{3F6C7A52-8B1E-4D5A-9C3E-6D1F0A7B2E94}_is1'
+# P24: Setup puts the devsweep command on the user's PATH ({app}\scripts). winget's PortableCommandAlias only applies to
+# portable installers, so for this inno installer the command is only declared here (winget search --command devsweep).
+Commands:
+- devsweep
 InstallationMetadata:
   DefaultInstallLocation: '%LOCALAPPDATA%\Programs\DevSweep'
 Installers:

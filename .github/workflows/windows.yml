@@ -160,6 +160,20 @@ jobs:
           $global:LASTEXITCODE = 0
 
       # --- Health (M3b): runtimes, security, ports ---
+      # ---- P24: devsweep skill prints the agent skill with this exe's path; status only reads ----
+      - name: Smoke test devsweep skill (P24, read-only)
+        run: |
+          $exe = (Resolve-Path artifacts/cli/devsweep.exe).Path
+          $skill = (& $exe skill) -join "`n"
+          if ($LASTEXITCODE -ne 0) { throw "devsweep skill failed ($LASTEXITCODE)" }
+          ($skill -split "`n" | Select-Object -First 6) -join "`n"
+          if (-not $skill.StartsWith("---`nname: devsweep`n")) { throw 'the skill does not start with its front matter' }
+          if ($skill.Contains('{DEVSWEEP_EXE}')) { throw 'the skill still has the placeholder' }
+          if (-not $skill.Contains("`"$exe`"")) { throw "the skill does not name $exe as the fallback" }
+          & $exe skill status
+          if ($LASTEXITCODE -ne 0) { throw "devsweep skill status failed ($LASTEXITCODE)" }
+      # ---- end P24 ----
+
       - name: Smoke test devsweep runtimes, security and ports (Health, M3b)
         run: |
           $exe = Resolve-Path artifacts/cli/devsweep.exe
@@ -590,6 +604,17 @@ jobs:
             if (-not (Test-Path "artifacts/screenshots/$shot.png")) { throw "no $shot.png in the tour" }
           }
       # ---- end P3 checks ----
+
+      # ---- P24: Settings, AI coding agents in the tour ----
+      - name: App - Settings, AI coding agents in the tour (P24)
+        run: |
+          $log = Get-Content artifacts/screenshots/shots.log
+          $log | Select-String -Pattern '^\S+ settings: agents' | ForEach-Object { $_.Line }
+          if (-not ($log | Select-String -Pattern 'settings: agents ok' -SimpleMatch -Quiet)) { throw "shots log has no 'settings: agents ok'" }
+          foreach ($shot in 'settings-agents-light', 'settings-agents-dark', 'settings-agents-highcontrast') {
+            if (-not (Test-Path "artifacts/screenshots/$shot.png")) { throw "no $shot.png in the tour" }
+          }
+      # ---- end P24 ----
 
       # ---- P0: the screenshots go to the windows-screenshots branch, so they can be looked at with plain git ----
       - name: App - publish screenshots to the windows-screenshots branch

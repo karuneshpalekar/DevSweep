@@ -3,6 +3,7 @@ using DevSweep.App.Toolkit;
 using DevSweep.App.ViewModels;
 using DevSweep.App.ViewModels.Places;
 using DevSweep.App.ViewModels.Settings;
+using DevSweep.Core.Agents;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -367,6 +368,49 @@ internal static class SettingsParts
                 SettingsView.Setting("What leaves this PC", "Nothing about your PC. The only network requests are public support dates from endoflife.date (Health), the latest release from GitHub (unless you turn it off in Updates), and the GitHub calls Projects makes for the accounts you sign in with."),
                 SettingsView.Setting("If Windows blocks a folder", "Controlled folder access (Windows Security, Virus and threat protection, Ransomware protection) can stop programs from reading protected folders. If scans report blocked folders, allow DevSweep there, or ignore it: DevSweep only misses a few leftovers. It never changes the setting itself and never runs as administrator."),
             ]);
+    }
+
+    /// <summary>
+    /// AI coding agents (P24, the Mac's AgentSkillSettings): a row per agent (Claude Code, Codex) with whether it is on this PC and whether
+    /// it has DevSweep's skill, Add / Update / Remove; then whether the devsweep command is on PATH. The skill only reads.
+    /// </summary>
+    public static StackPanel Agents(SettingsViewModel settings, Subscriptions subs)
+    {
+        AgentSkillsViewModel vm = settings.Agents;
+        vm.Refresh();
+        var host = new Border();
+        TextBlock problem = Ui.Text(string.Empty, "DsCriticalText");
+        problem.TextWrapping = TextWrapping.Wrap;
+        TextBlock pathText = SettingsView.Note(string.Empty);
+        void Render()
+        {
+            var rows = new List<UIElement>();
+            foreach (AgentSkillRow row in vm.Rows)
+            {
+                CodingAgent agent = row.Agent;
+                Button? add = row.CanAdd ? Ui.Button("Add", () => vm.Add(agent), $"Add the DevSweep skill to {row.Title}", accent: true) : null;
+                Button? update = row.CanUpdate ? Ui.Button("Update", () => vm.Update(agent), $"Update the DevSweep skill for {row.Title}", accent: true) : null;
+                Button? remove = row.CanRemove ? Ui.Button("Remove", () => vm.Remove(agent), $"Remove the DevSweep skill from {row.Title}") : null;
+                rows.Add(SettingsView.Setting(row.Title, row.StateText + Environment.NewLine + row.PresenceText, add, update, remove));
+            }
+
+            rows.Add(SettingsView.Setting("devsweep command", null, pathText));
+            host.Child = Ds.RowsCard(rows.ToArray());
+        }
+
+        subs.OnCollection(vm.Rows, Render);
+        subs.On(vm, null, () =>
+        {
+            problem.Text = vm.Problem ?? string.Empty;
+            Ui.Show(problem, vm.Problem is not null);
+            pathText.Text = vm.PathText;
+        });
+        StackPanel section = SettingsView.Section(
+            "AI coding agents",
+            host,
+            "Adds a skill so you can ask Claude Code or Codex \"what's filling up my disk?\" and get DevSweep's answer. It covers DevSweep's read-only checks (scan, security, ports, tools and projects) and tells agents to leave cleaning to you, here in the app. Remove deletes only the file DevSweep added.");
+        section.Children.Insert(2, problem);
+        return section;
     }
 
     /// <summary>Troubleshooting: copy the scan report (no file or project names), copy diagnostics, open the log and data folders.</summary>

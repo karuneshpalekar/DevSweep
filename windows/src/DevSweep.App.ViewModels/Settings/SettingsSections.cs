@@ -37,6 +37,7 @@ public static class SettingsSections
         new("ignored", "folders", "Ignored items", "ignore stop ignoring hidden left out"),
         new("scanning", "folders", "Scanning", "exact sizes overview timeout slow check alternate data streams"),
         new("permissions", "privacy", "Permissions and privacy", "controlled folder access windows security ransomware blocked network endoflife privacy reads"),
+        new("agents", "privacy", "AI coding agents", "agent claude codex skill command line devsweep path terminal ai"),
         new("troubleshooting", "privacy", "Troubleshooting", "report copy log diagnostics timings problem help support"),
         new("modules", "modules", "Modules", "feature flags health projects clean up turn off"),
         new("about", "about", "About", "version unsigned smartscreen data folder history quarantine"),
