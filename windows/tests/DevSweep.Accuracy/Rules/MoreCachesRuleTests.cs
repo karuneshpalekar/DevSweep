@@ -236,7 +236,17 @@ public sealed class MoreCachesRuleTests(ITestOutputHelper output) : IDisposable
         ScanResult result = await _machine.ScanAsync([Category.PackageCaches]);
 
         Finding finding = Only(result, "yarn-cache");
-        output.WriteLine($"open files: asked {result.Report.OpenFiles?.Asked}, left out {result.Report.OpenFiles?.LeftOut}, {string.Join(", ", result.Report.OpenFiles?.Programs ?? [])} in {result.Report.OpenFiles?.Seconds:0.00} s");
+        OpenFilesSummary summary = result.Report.OpenFiles!;
+        output.WriteLine($"open files: asked {summary.Asked}, answered {summary.Answered}, left out {summary.LeftOut}, {string.Join(", ", summary.Programs)} in {summary.Seconds:0.00} s ({Elevation.Describe()})");
+        if (summary.Answered == 0)
+        {
+            // Restart Manager can't name the holder for every account (a standard user gets "access denied" from
+            // RmGetList): nothing is left out then, and the cleaner checks each item again before removing it.
+            Assert.Equal(2, finding.Paths.Count);
+            Assert.Equal(0, summary.LeftOut);
+            return;
+        }
+
         Assert.Equal([classic], finding.Paths);
         Assert.Contains(finding.Checks, c => c.Status == CheckStatus.Warning && c.Text.StartsWith("Left out " + berry, StringComparison.Ordinal)
             && c.Text.Contains("powershell", StringComparison.OrdinalIgnoreCase));
