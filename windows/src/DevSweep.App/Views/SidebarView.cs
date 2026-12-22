@@ -61,7 +61,18 @@ internal static class SidebarView
         var cards = new StackPanel { Spacing = Tokens.Space1 };
         TextBlock status = Ui.Caption(string.Empty);
         status.TextWrapping = TextWrapping.Wrap;
-        status.Margin = new Thickness(Tokens.Space3, Tokens.Space1, Tokens.Space3, Tokens.Space2);
+        status.VerticalAlignment = VerticalAlignment.Center;
+
+        // A small blue "Beta" pill at the start of the footer line, so nobody mistakes this for a finished product.
+        var beta = new Border { Style = Ui.Style("DsBetaPill"), Child = new TextBlock { Text = "Beta", Style = Ui.Style("DsBetaPillText") } };
+        AutomationProperties.SetName(beta, "Beta: DevSweep for Windows is still in beta");
+        var footerLine = new Grid { ColumnSpacing = Tokens.Space2, Margin = new Thickness(Tokens.Space3, Tokens.Space1, Tokens.Space3, Tokens.Space2) };
+        footerLine.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        footerLine.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        beta.VerticalAlignment = VerticalAlignment.Top;
+        Grid.SetColumn(status, 1);
+        footerLine.Children.Add(beta);
+        footerLine.Children.Add(status);
         subs.On(side, null, () =>
         {
             cards.Children.Clear();
@@ -72,9 +83,9 @@ internal static class SidebarView
                 cards.Children.Add(Card(model, row));
             }
 
-            status.Text = "Beta · " + side.StatusLine;   // the beta note lives here, quietly, on every screen
+            status.Text = side.StatusLine;
         });
-        return Ui.V(0, updateCard, Ui.V(0, heading, cards), status);
+        return Ui.V(0, updateCard, Ui.V(0, heading, cards), footerLine);
     }
 
     private static UIElement Card(MainViewModel model, AttentionRow row)
