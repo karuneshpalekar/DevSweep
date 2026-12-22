@@ -1,0 +1,84 @@
+# What AI coding tools leave behind (module:packs), as on the Mac (68-ai-leftovers.yml, commit edc3959): Claude Code's
+# saved sessions for projects that are gone or idle, clean agent worktrees, and a size-only notice for the Claude app's
+# virtual machine. Under %USERPROFILE%\.claude\projects only a session file (<uuid>.jsonl) or its folder (<uuid>) can ever
+# be removed: the safety policy refuses memory and everything else there, whatever a rule says. The Claude app's
+# vm_bundles is never removable on Windows (the safety policy refuses it and anything containing it).
+rules:
+  - id: claude-code-history-missing
+    title: Claude Code chat history for deleted projects
+    category: ideVersions
+    risk: leftover
+    minSizeMB: 5
+    detector:
+      kind: claudeSessions
+      app: Claude Code
+      paths: ['{Profile}\.claude\projects']
+    actions: &trash
+      - kind: trash
+    explain:
+      what: "Claude Code's saved sessions for projects whose folder is no longer on this PC: the messages, tool output and files it read."
+      why: "{{size}} kept for projects that were deleted or moved."
+      ifDeleted: "You can't resume these sessions any more. If you only moved a project, leave it unticked in Review."
+      wontLose: "Claude Code's memory for these projects, your settings, or sessions for projects that still exist."
+      undo: "Restore it from History while it's still in the Recycle Bin."
+
+  - id: claude-code-history-idle
+    title: Claude Code chat history for projects not used lately
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 20
+    detector:
+      kind: claudeSessions
+      app: Claude Code
+      staleDays: 90
+      paths: ['{Profile}\.claude\projects']
+    actions: *trash
+    explain:
+      what: "Claude Code's saved sessions for projects you haven't used it on in {{days}} days."
+      why: "{{size}} kept for projects you still have. None is selected until you tick it in Review."
+      ifDeleted: "The project isn't touched. You can't resume its earlier Claude Code sessions."
+      wontLose: "The project's files, Claude Code's memory for it, or your settings."
+      undo: "Restore it from History while it's still in the Recycle Bin."
+
+  - id: agent-worktrees
+    title: Agent worktree
+    category: projects
+    risk: leftover
+    minSizeMB: 20
+    detector:
+      kind: agentWorktrees
+      unusedDays: 14
+      # Settings' project folders replace these (the same folders as stale-project-artifacts).
+      roots: ['{Profile}\source', '{Profile}\Projects', '{Profile}\projects', '{Profile}\repos',
+              '{Profile}\code', '{Profile}\src', '{Profile}\dev', '{Documents}\GitHub', '{Documents}\Projects',
+              '{Profile}\IdeaProjects', '{Profile}\AndroidStudioProjects', '{Profile}\RiderProjects', '{Downloads}']
+    actions: *trash
+    explain:
+      what: "A second copy of {{project}} that Claude Code made to work in, called {{name}}."
+      why: "{{size}}, last changed {{ago}}. Agents don't always remove these when they finish."
+      ifDeleted: "{{project}} itself and its branches aren't touched. Run git worktree prune in it if git still lists this copy."
+      wontLose: "Uncommitted work or unpushed commits: a worktree with either is never listed, and DevSweep checks again right before removing it."
+      undo: "Restore it from History while it's still in the Recycle Bin."
+
+  # Size only. The Claude app downloads and manages this itself; DevSweep never removes it.
+  - id: claude-desktop-vm
+    title: Claude app's virtual machine
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 2000
+    detector:
+      kind: paths
+      requireApps: ["Claude"]
+      requireAppExes: ["claude.exe"]
+      requireAppPackageIds: ["Anthropic.Claude", "claude"]
+      paths: ['{RoamingAppData}\Claude\vm_bundles', '{LocalAppData}\Packages\*Claude*\LocalCache\Roaming\Claude\vm_bundles']
+    actions:
+      - kind: manual
+        label: Show in File Explorer
+        command: ["explorer.exe", "{{path}}"]
+        detail: "DevSweep doesn't remove this. It's shown so you know where the space went."
+    explain:
+      what: "The virtual machine the Claude app runs some of its work in."
+      why: "{{size}}. It's often one of the largest folders an app keeps."
+      ifDeleted: "DevSweep doesn't delete it: the Claude app manages it and may keep work inside it."
+      better: "If you no longer use the Claude app, uninstall it and this folder can go with it."

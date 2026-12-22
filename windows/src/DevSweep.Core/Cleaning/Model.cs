@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using DevSweep.Core.Platform;
 using DevSweep.Core.Rules;
 
@@ -183,7 +184,27 @@ public sealed record Finding
 /// <param name="Size">On-disk bytes of <paramref name="Path"/>, measured by the scan.</param>
 /// <param name="Kind">What the pieces are called, plural ("projects").</param>
 /// <param name="SelectedByDefault">Ticked the first time Review shows it; pieces that hold data you may want start unticked.</param>
-public sealed record FindingPart(string Path, string Title, string Subtitle, long Size, string Kind, bool SelectedByDefault = true);
+/// <param name="Also">
+/// Other paths of the finding that belong to this piece and go with it (an agent conversation's transcript, notes and index
+/// files): measured, cleaned and left out together with <paramref name="Path"/>. Null when the piece is one path.
+/// </param>
+public sealed record FindingPart(string Path, string Title, string Subtitle, long Size, string Kind, bool SelectedByDefault = true, IReadOnlyList<string>? Also = null)
+{
+    /// <summary>Everything this piece covers: <see cref="Path"/>, then <see cref="Also"/>.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> AllPaths
+    {
+        get
+        {
+            var all = new List<string> { Path };
+            all.AddRange(Also ?? []);
+            return all;
+        }
+    }
+
+    /// <summary>Whether <paramref name="path"/> is one of this piece's paths (letter case ignored).</summary>
+    public bool Covers(string path) => AllPaths.Contains(path, StringComparer.OrdinalIgnoreCase);
+}
 
 /// <summary>A finding and the action the user chose for it in Review.</summary>
 /// <param name="Finding">The item.</param>
@@ -194,13 +215,22 @@ public sealed record FindingPart(string Path, string Title, string Subtitle, lon
 /// </param>
 public sealed record PlannedAction(Finding Finding, CleanAction Action, IReadOnlyList<string>? SelectedParts = null)
 {
-    /// <summary>The paths this action removes: the ticked parts (in the finding's order), or every path.</summary>
+    /// <summary>
+    /// The paths this action removes: the ticked parts (in the finding's order), or every path. A ticked part brings every
+    /// path it covers (<see cref="FindingPart.AllPaths"/>).
+    /// </summary>
     public IReadOnlyList<string> ChosenPaths => SelectedParts is null
         ? Finding.Paths
-        : [.. Finding.Paths.Where(p => SelectedParts.Contains(p, StringComparer.OrdinalIgnoreCase))];
+        : Finding.Parts.Count == 0
+            ? [.. Finding.Paths.Where(p => SelectedParts.Contains(p, StringComparer.OrdinalIgnoreCase))]
+            : [.. Finding.Paths.Where(p => Finding.Parts.Any(part => part.Covers(p) && SelectedParts.Contains(part.Path, StringComparer.OrdinalIgnoreCase)))];
 
-    /// <summary>A chosen path that is not one of the finding's own paths, or null.</summary>
-    public string? ForeignPart => SelectedParts?.FirstOrDefault(p => !Finding.Paths.Contains(p, StringComparer.OrdinalIgnoreCase));
+    /// <summary>
+    /// A chosen path that is not one of the finding's own paths (for an item with parts, not one of its parts), or null.
+    /// </summary>
+    public string? ForeignPart => SelectedParts?.FirstOrDefault(p => Finding.Parts.Count == 0
+        ? !Finding.Paths.Contains(p, StringComparer.OrdinalIgnoreCase)
+        : !Finding.Parts.Any(part => string.Equals(part.Path, p, StringComparison.OrdinalIgnoreCase) && Finding.Paths.Contains(p, StringComparer.OrdinalIgnoreCase)));
 
     /// <summary>True when the item has parts and none is ticked: nothing here is cleaned.</summary>
     public bool NothingChosen => SelectedParts is { Count: 0 };
