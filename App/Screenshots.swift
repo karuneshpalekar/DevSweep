@@ -173,11 +173,20 @@ enum ScreenshotTour {
                 print("undo restores the list:", model.findings.map(\.id) == before)
             }
             print("ignored:", model.ignoredItems.map { "\($0.title) | \($0.detail)" })
-            model.openSettings()
-            await pause(1.2)
-            scrollToBottom(window)
+            // Sample ids, in memory only: the saved list is never written here.
+            let ignoredIDs = model.ignoredIDs
+            model.ignoredIDs = ["chrome-cache:profiles", "npm-cache:~/.npm/_cacache"]
+            model.showIgnored()
             await pause(1)
-            await saveStable(window, "v012-settings", dir)
+            await saveStable(window, "v012-ignored-list", dir)
+            model.ignoredIDs = []
+            await pause(1)
+            await saveStable(window, "v012-ignored-empty", dir)
+            model.ignoredIDs = ignoredIDs
+            model.lastScan = nil
+            model.showCleanup(nil)
+            await pause(1)
+            await saveStable(window, "v012-not-scanned", dir)
             exit(0)
         }
         let panelItem = model.findings.first { $0.ruleID == "chrome-cache" } ?? model.findings.first

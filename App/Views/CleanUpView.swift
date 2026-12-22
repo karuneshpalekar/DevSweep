@@ -46,7 +46,6 @@ struct CleanUpView: View {
     @Environment(AppModel.self) private var model
 
     @State private var search = ""
-    @State private var showIgnored = false
 
     private var visible: [Finding] {
         model.findings.filter { f in
@@ -98,8 +97,10 @@ struct CleanUpView: View {
     private func listColumn(_ items: [Finding]) -> some View {
         @Bindable var model = model
         return VStack(spacing: 0) {
-            if model.hasScanned { filterBar; Divider() }
-            if !model.hasScanned {
+            if model.hasScanned && !model.showingIgnored { filterBar; Divider() }
+            if model.showingIgnored {
+                IgnoredList()
+            } else if !model.hasScanned {
                 NotScannedView(title: "Not scanned yet", detail: "Scan to see what's safe to clean on this Mac. Nothing changes until you review and confirm.",
                                isWorking: model.isScanning, status: model.scanStatus) { model.scanEverything() }
                     .overlay(alignment: .bottom) { ScanStallHint().padding(20) }
@@ -144,13 +145,17 @@ struct CleanUpView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 if let f = model.justIgnored { ignoredBar(f) }
-                if model.hasScanned && !model.findings.isEmpty { selectionBar }
+                if model.hasScanned && !model.findings.isEmpty && !model.showingIgnored { selectionBar }
             }
         }
         .onDisappear { model.justIgnored = nil }
     }
 
     private var subtitle: String {
+        if model.showingIgnored {
+            let n = model.ignoredIDs.count
+            return (n == 0 ? "Nothing ignored" : "\(n) item\(n == 1 ? "" : "s") ignored") + (model.isScanning ? " · scanning again" : "")
+        }
         guard model.hasScanned else { return model.isScanning ? "Scanning · \(model.scanStatus)" : "Not scanned yet" }
         let list = model.findings
         if list.isEmpty { return model.isScanning ? "Scanning again…" : "Nothing to clean" }
@@ -161,10 +166,9 @@ struct CleanUpView: View {
     private var filterBar: some View {
         HStack(spacing: 12) {
             if !model.ignoredIDs.isEmpty {
-                Button("\(model.ignoredIDs.count) ignored") { showIgnored = true }
+                Button("\(model.ignoredIDs.count) ignored") { withAnimation(Motion.slide) { model.showIgnored() } }
                     .buttonStyle(.link)
                     .help("See what's left out of scans, and bring it back")
-                    .popover(isPresented: $showIgnored, arrowEdge: .bottom) { IgnoredPopover() }
             }
             Spacer()
             HStack(spacing: 6) {
@@ -260,25 +264,24 @@ struct CleanUpView: View {
     }
 }
 
-/// Everything left out of scans, with a way back, right where it went missing.
+/// Clean up, Ignored: everything left out of scans, with a way back.
 @MainActor
-struct IgnoredPopover: View {
+struct IgnoredList: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Left out of every scan").font(.headline)
-            if model.ignoredIDs.isEmpty {
-                Text("Nothing is ignored now.").foregroundStyle(.secondary)
-            } else {
-                ScrollView {
-                    VStack(spacing: 10) { ForEach(model.ignoredItems) { IgnoredRow(item: $0) } }
+        if model.ignoredIDs.isEmpty {
+            ContentUnavailableView("Nothing ignored", systemImage: "eye",
+                                   description: Text("To leave something out of every scan, right-click it in Clean up and choose Always ignore. It moves here, so you can bring it back."))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            List {
+                Section("Left out of every scan") {
+                    ForEach(model.ignoredItems) { IgnoredRow(item: $0).padding(.vertical, 5) }
                 }
-                .frame(height: min(CGFloat(model.ignoredIDs.count) * 44, 260))
             }
+            .listStyle(.inset)
         }
-        .padding(16)
-        .frame(width: 380)
     }
 }
 
