@@ -652,7 +652,7 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
         var lines = new List<(bool, string)>();
         if (safety.LinkedWorktreeOf is { } main)
         {
-            lines.Add((false, $"This folder is a git worktree of {Labels.Path(main, profile)}. Remove it from there with git worktree remove, so git forgets it too."));
+            lines.Add((false, $"This folder is a git worktree of {Words.Path(main, profile)}. Remove it from there with git worktree remove, so git forgets it too."));
         }
 
         if (safety.OtherWorktrees.Count > 0)
@@ -660,7 +660,7 @@ public sealed partial class ProjectsViewModel(IProjectsSource? source, Action<st
             string head = safety.OtherWorktrees.Count == 1
                 ? "1 other worktree uses this repository, so removing it would break that one:"
                 : $"{safety.OtherWorktrees.Count} other worktrees use this repository, so removing it would break them:";
-            lines.Add((false, head + "\n" + string.Join("\n", safety.OtherWorktrees.Select(w => "• " + Labels.Path(w, profile)))));
+            lines.Add((false, head + "\n" + string.Join("\n", safety.OtherWorktrees.Select(w => "• " + Words.Path(w, profile)))));
         }
 
         if (lines.Count == 0)
