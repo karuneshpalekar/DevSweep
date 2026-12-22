@@ -425,6 +425,12 @@ public sealed partial class CleanUpViewModel : ObservableObject
     {
         HashSet<string> now = IgnoredIdsNow();
         string[] gone = [.. _ignored.Where(id => !now.Contains(id))];
+        if (!now.SetEquals(_ignored))
+        {
+            // The note was about an earlier change (Stop ignoring sets a new one right after this).
+            IgnoredNote = null;
+        }
+
         _ignored = now;
         foreach (string id in gone)
         {

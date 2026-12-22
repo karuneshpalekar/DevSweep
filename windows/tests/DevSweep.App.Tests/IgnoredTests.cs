@@ -61,6 +61,10 @@ public sealed class IgnoredTests
         Assert.Equal(before, model.Scan.Findings.Select(f => f.Id));
         Assert.False(model.Scan.IsScanning);
 
+        // Another change to the list replaces the note.
+        vm.Ignore(vm.All.Single(f => f.Id == "pnpm-store"));
+        Assert.Null(vm.IgnoredNote);
+
         vm.ShowCleanup(null);
         Assert.False(vm.ShowingIgnored);
         Assert.Null(vm.IgnoredNote);
