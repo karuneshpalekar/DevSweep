@@ -403,8 +403,8 @@ public sealed class BackgroundSettingsTests
 
         await model.SettingsPage.CheckNowAsync();
 
-        Assert.Equal("Version 0.2.0 is available.", model.SettingsPage.UpdateStatus);   // the sample checker
-        Assert.Equal("0.2.0", model.SettingsPage.AvailableUpdate?.Version);
+        Assert.Equal("Version 0.3.1 is available.", model.SettingsPage.UpdateStatus);   // the sample checker
+        Assert.Equal("0.3.1", model.SettingsPage.AvailableUpdate?.Version);
         Assert.True(model.Background.Updates.ShowCard);
     }
 

@@ -190,7 +190,7 @@ public sealed class CleanerTests : IDisposable
 
         ActionOutcome outcome = await Run(Finding(file, Risk.Rebuilds, 4096) with { Blockers = [self] }, CleanActionKind.Delete);
 
-        Assert.Equal($"Close {self} first.", outcome.Message);
+        Assert.Equal($"Close {DevSweep.Core.Platform.AppNames.Friendly(self)} first.", outcome.Message);
         Assert.True(File.Exists(file));
     }
 

@@ -63,7 +63,7 @@ public sealed class ReviewPlannerTests
         Finding chrome = Finding(Risk.Rebuilds, @"C:\Users\a\Chrome\Cache") with { Blockers = ["chrome"] };
         ReviewItem blocked = Plan(new PlannedAction(chrome, new CleanAction(CleanActionKind.Delete)), running);
         Assert.Equal(ReviewOutcome.Blocked, blocked.Outcome);
-        Assert.Equal("Close chrome first.", blocked.Blockers[0]);
+        Assert.Equal("Close Chrome first.", blocked.Blockers[0]);
     }
 
     [Fact]

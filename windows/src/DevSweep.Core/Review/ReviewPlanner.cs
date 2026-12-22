@@ -161,9 +161,9 @@ public sealed class ReviewPlanner(IReviewProbe probe)
         IReadOnlyList<string> running = finding.Blockers.Count == 0 ? [] : probe.Running(finding.Blockers);
         if (running.Count > 0 && action.Kind != CleanActionKind.Manual)
         {
-            return Item(planned, ReviewOutcome.Blocked, $"Close {string.Join(", ", running)} first.") with
+            return Item(planned, ReviewOutcome.Blocked, $"Close {AppNames.Join(running)} first.") with
             {
-                Blockers = [.. running.Select(r => $"Close {r} first.")],
+                Blockers = [.. running.Select(AppNames.Friendly).Distinct(StringComparer.Ordinal).Select(r => $"Close {r} first.")],
             };
         }
 

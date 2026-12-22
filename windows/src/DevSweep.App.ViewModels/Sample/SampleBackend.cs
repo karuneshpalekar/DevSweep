@@ -312,14 +312,14 @@ public sealed class SampleBackend : IDevSweepBackend, IHealthSource, IProjectsSo
     }
 }
 
-/// <summary>Answers "version 0.2.0 is available" without any network (screenshots).</summary>
+/// <summary>Answers "version 0.3.1 is available" without any network (screenshots).</summary>
 public sealed class SampleUpdateChecker : IUpdateChecker
 {
     public Task<UpdateCheckResult> CheckAsync(CancellationToken cancellationToken)
         => Task.FromResult(new UpdateCheckResult(
             UpdateOutcome.Available,
-            new UpdateInfo("0.2.0", "windows-v0.2.0", new Uri("https://github.com/karuneshpalekar/DevSweep/releases/tag/windows-v0.2.0"), "Tray icon, scheduled scans and alerts.", SampleData.Now),
-            "Version 0.2.0 is available."));
+            new UpdateInfo("0.3.1", "windows-v0.3.1", new Uri("https://github.com/karuneshpalekar/DevSweep/releases/tag/windows-v0.3.1"), "Tray icon, scheduled scans and alerts.", SampleData.Now),
+            "Version 0.3.1 is available."));
 }
 
 /// <summary>Says toasts work and swallows them (screenshots).</summary>

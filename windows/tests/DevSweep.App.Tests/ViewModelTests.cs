@@ -237,7 +237,7 @@ public sealed class ScanAndCleanUpTests
         Assert.Contains(review.Groups, g => g.Outcome == ReviewOutcome.Quarantine && g.Rows.Any(r => r.Title.StartsWith("Android", StringComparison.Ordinal)));
         Assert.Contains(review.Groups, g => g.Outcome == ReviewOutcome.DeleteForGood);
         Assert.NotNull(review.Warning);
-        Assert.Contains("Close chrome first.", review.Footer, StringComparison.Ordinal);
+        Assert.Contains("Close Chrome first.", review.Footer, StringComparison.Ordinal);
         Assert.Contains("delete for good", review.CommandsText, StringComparison.Ordinal);
 
         IReadOnlyCollection<string>? cleaned = null;

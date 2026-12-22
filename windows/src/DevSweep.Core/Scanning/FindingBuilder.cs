@@ -1,6 +1,7 @@
 using System.Globalization;
 using DevSweep.Core.Cleaning;
 using DevSweep.Core.Detectors;
+using DevSweep.Core.Platform;
 using DevSweep.Core.Rules;
 
 namespace DevSweep.Core.Scanning;
@@ -26,7 +27,7 @@ internal sealed class FindingBuilder(ScanContext context, ScanOptions options)
         }
 
         var checks = new List<Check>(candidate.Checks);
-        List<string> blocking = Blocking(rule.Blockers);
+        List<string> blocking = [.. Blocking(rule.Blockers).Select(AppNames.Friendly).Distinct(StringComparer.Ordinal)];
         if (blocking.Count > 0)
         {
             checks.Add(Check.Warning($"{Words.Join(blocking)} {(blocking.Count == 1 ? "is" : "are")} running. It has to quit first."));

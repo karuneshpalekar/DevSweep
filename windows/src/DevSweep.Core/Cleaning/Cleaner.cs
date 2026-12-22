@@ -60,7 +60,7 @@ public sealed class Cleaner(
         Finding finding = item.Finding;
         if (RunningBlockers(finding.Blockers) is { Count: > 0 } running)
         {
-            return Refuse(item, $"Close {string.Join(", ", running)} first.");
+            return Refuse(item, $"Close {AppNames.Join(running)} first.");
         }
 
         return item.Action.Kind switch
