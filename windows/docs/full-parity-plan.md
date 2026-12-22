@@ -1,6 +1,6 @@
 # Plan: Windows matches the Mac (0.11.0), released as Windows 0.3.0
 
-Status: **plan, waiting for approval** (2026-12-22). Windows keeps its own version line (user, 2026-12-22): the
+Status: **approved** (2026-12-22): D1 in 0.3.0, D2 in 0.3.0, D3 leave iPhone backups out. Windows keeps its own version line (user, 2026-12-22): the
 next release is **0.3.0**. The Mac is at 0.11.0.
 
 ## 1. Audit (Mac `main` at 0.11.0 vs `windows/` on `main`)
@@ -17,7 +17,7 @@ Rules: the Mac has 128 rules in 19 packs (plus 8 `win-*` packs of the retired Sw
 | dev-tool-logs, old-crash-reports, stale-build-output | **P14** (in progress) |
 | antigravity-conversations (missing, idle), claude-code-history (missing, idle), agent-worktrees, claude-desktop-vm notice | **P15** (in progress) |
 | gradle-daemons (old daemon versions), kotlin-native-old (`~\.konan`) | **P16** (new) |
-| ios-backups: iPhone backups made by iTunes / Apple Devices exist on Windows too (`%APPDATA%\Apple Computer\MobileSync\Backup`, `%USERPROFILE%\Apple\MobileSync\Backup`) | **P16** (new) |
+| ios-backups | **not ported** (D3: the person chose to leave iPhone backups out on Windows) |
 | nuget-packages, old-jdks, lmstudio-models | already on Windows under other ids (`nuget-*`, `old-jdks-user/machine`, `lm-studio-models`) |
 | xcode-* (4), simulator-* (3), cocoapods, swiftpm, homebrew-cache, time-machine-snapshots, orphaned-launch-services, kotlin-native-intel | macOS only. Windows equivalents already exist where they make sense: winget/Scoop/Chocolatey caches, Windows Update cleanup, orphaned startup entries and scheduled tasks |
 
@@ -37,7 +37,7 @@ App features:
 1. **P14** more caches, AI tool leftovers, dev app caches, emulators, logs, build folders, open-files snapshot,
    excluded folders (running).
 2. **P15** Antigravity 2 conversations, Claude Code history, agent worktrees, Claude VM notice (running).
-3. **P16** gradle-daemons, kotlin-native-old, iPhone backups; browser caches with per-profile tick boxes; parts in the
+3. **P16** gradle-daemons, kotlin-native-old; browser caches with per-profile tick boxes; parts in the
    CLI.
 4. **P17** guided PostgreSQL upgrade (the Mac's steps: dump, install the new major with winget/installer, restore,
    switch the service, keep the old data until confirmed), as commands the person runs, never run silently.
@@ -49,7 +49,7 @@ App features:
 
 P14 ∥ P15 → P16 ∥ P17 → P18 → 0.3.0.
 
-## 3. Decisions
-- **D1.** Ship the guided PostgreSQL upgrade in 0.3.0 (recommended) or after it.
-- **D2.** winget and Scoop in 0.3.0 (recommended; the person submits the winget pull request) or later.
-- **D3.** iPhone backups on Windows: list them as "Holds your data", to the Recycle Bin, as on the Mac (recommended).
+## 3. Decisions (answered 2026-12-22)
+- **D1.** Guided PostgreSQL upgrade: **in 0.3.0**.
+- **D2.** winget and Scoop: **in 0.3.0**; the person submits the winget pull request.
+- **D3.** iPhone backups: **left out** on Windows.
