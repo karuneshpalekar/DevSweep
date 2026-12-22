@@ -24,6 +24,14 @@ targets:
     dependencies:
       - package: DevSweepCore
         product: DevSweepCore
+      # The command line, for people and coding agents. It can't be called
+      # "devsweep" in here: next to DevSweep that's the same name on a Mac disk.
+      - target: DevSweepCLI
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
     configFiles:
       Debug: Config/Base.xcconfig
       Release: Config/Base.xcconfig
@@ -38,10 +46,29 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: DevSweep
-        CFBundleShortVersionString: "0.11.0"
-        CFBundleVersion: "22"
+        CFBundleShortVersionString: "0.12.0"
+        CFBundleVersion: "23"
         LSApplicationCategoryType: public.app-category.developer-tools
         NSHumanReadableCopyright: "MIT License"
+
+  DevSweepCLI:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Core/Sources/devsweep
+    dependencies:
+      - package: DevSweepCore
+        product: DevSweepCore
+    configFiles:
+      Debug: Config/Base.xcconfig
+      Release: Config/Base.xcconfig
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.karuneshpalekar.devsweep.cli
+        PRODUCT_NAME: devsweep-cli
+        PRODUCT_MODULE_NAME: DevSweepCLI
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
 
 schemes:
   DevSweep:

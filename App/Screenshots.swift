@@ -108,6 +108,7 @@ enum ScreenshotTour {
         // Security and Ports would show where your own secret files are, so
         // the README shows made-up examples instead. Nothing touches disk.
         model.security = SampleData.security
+        model.macSecurity = [.init(.fileVault, .on), .init(.firewall, .off), .init(.gatekeeper, .on), .init(.systemIntegrity, .on)]
         model.ports = SampleData.ports
         model.hasLoadedPorts = true
         model.hasCheckedSecurity = true
@@ -150,6 +151,33 @@ enum ScreenshotTour {
             await pause(1)
             saveWithSheet(window, "parts-review-none", dir)
             print("plan after none:", model.plan.count)
+            exit(0)
+        }
+        if ProcessInfo.processInfo.environment["DEVSWEEP_V012"] != nil {
+            // Shows ignoring and the new Security list. Changes the ignore list
+            // only for the moment between Always ignore and Undo.
+            AppearanceMode.light.apply()
+            model.selection = .health; model.healthTab = .security
+            await pause(1)
+            model.selectedSecurityID = "mac-security:firewall"
+            await pause(1.2)
+            await saveStable(window, "v012-security", dir)
+            model.selection = .cleanUp
+            await pause(1.2)
+            if let f = model.findings.first(where: { $0.risk == .rebuilds && $0.parts == nil }) {
+                let before = model.findings.map(\.id)
+                model.ignore(f)
+                await pause(1)
+                await saveStable(window, "v012-ignored", dir)
+                model.unignore(f.id)
+                print("undo restores the list:", model.findings.map(\.id) == before)
+            }
+            print("ignored:", model.ignoredItems.map { "\($0.title) | \($0.detail)" })
+            model.openSettings()
+            await pause(1.2)
+            scrollToBottom(window)
+            await pause(1)
+            await saveStable(window, "v012-settings", dir)
             exit(0)
         }
         let panelItem = model.findings.first { $0.ruleID == "chrome-cache" } ?? model.findings.first

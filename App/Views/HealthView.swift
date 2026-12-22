@@ -40,7 +40,7 @@ struct HealthView: View {
     private func label(_ tab: HealthTab) -> String {
         let n: Int
         switch tab {
-        case .security: n = model.hasCheckedSecurity ? model.visibleSecurity.filter { $0.level != .ok }.count : 0
+        case .security: n = model.hasCheckedSecurity ? model.securityAttentionCount : 0
         case .tools: n = model.versions?.attentionCount ?? 0
         case .ports: n = model.hasLoadedPorts ? model.ports.filter(\.isDevelopment).count : 0
         }
@@ -50,8 +50,8 @@ struct HealthView: View {
     private var subtitle: String {
         switch model.healthTab {
         case .security:
-            if !model.hasCheckedSecurity { return model.isCheckingSecurity ? "Checking for secrets…" : "Not checked yet" }
-            return "Secrets in Downloads, Desktop, Documents and your project folders"
+            if !model.hasCheckedSecurity { return model.isCheckingSecurity ? "Checking…" : "Not checked yet" }
+            return "This Mac's protections, and secrets in your folders"
         case .tools:
             if model.isCheckingVersions { return "Checking · \(model.versionsStatus)" }
             guard let v = model.versions else { return "Not checked yet" }
@@ -76,18 +76,23 @@ struct SecurityView: View {
         SidePanelLayout(selected: model.selectedSecurityID) {
             if !model.hasCheckedSecurity {
                 NotScannedView(title: "Not checked yet",
-                               detail: "DevSweep looks in Downloads, Desktop, Documents and your project folders for recovery codes, private keys, cloud keys, password exports and .env files.",
+                               detail: "DevSweep checks that macOS's own protections are on, and looks in Downloads, Desktop, Documents and your project folders for recovery codes, private keys, cloud keys, password exports and .env files.",
                                isWorking: model.isCheckingSecurity, status: "Looking for secrets") { model.checkSecurity() }
-            } else if items.isEmpty {
-                ContentUnavailableView("No secrets lying around", systemImage: "checkmark.shield",
-                                       description: Text("DevSweep looked for recovery codes, private keys, cloud keys, password exports and .env files, and found none."))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List {
                     let problems = items.filter { $0.level != .ok }
                     let fine = items.filter { $0.level == .ok }
                     if !problems.isEmpty {
                         Section("Needs action") { ForEach(problems) { row($0) } }
+                    }
+                    if !model.macSecurity.isEmpty {
+                        Section("This Mac") { ForEach(model.macSecurity) { macRow($0) } }
+                    }
+                    if items.isEmpty {
+                        Section("Secrets") {
+                            Label("No recovery codes, private keys, cloud keys, password exports or .env files lying around.", systemImage: "checkmark.shield")
+                                .foregroundStyle(.secondary).padding(.vertical, 4)
+                        }
                     }
                     if !fine.isEmpty {
                         Section("Looks fine") { ForEach(fine) { row($0) } }
@@ -97,6 +102,36 @@ struct SecurityView: View {
             }
         } panel: { id in
             if let f = model.security.first(where: { $0.id == id }) { SecurityDetail(finding: f) }
+            if let c = model.macSecurity.first(where: { $0.id == id }) { MacSecurityDetail(check: c) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.recheckMacSecurity()
+        }
+    }
+
+    private func macRow(_ c: MacSecurityCheck) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: macIcon(c.kind)).foregroundStyle(.secondary).frame(width: 18)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(c.title).fontWeight(.medium).lineLimit(1)
+                Text(c.summary).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer()
+            StatusTag(text: c.status, color: macColor(c))
+            Image(systemName: model.selectedSecurityID == c.id ? "info.circle.fill" : "info.circle")
+                .font(.title3).foregroundStyle(model.selectedSecurityID == c.id ? Color.accentColor : .secondary)
+        }
+        .modifier(SelectableRow(selected: model.selectedSecurityID == c.id) {
+            model.selectedSecurityID = model.selectedSecurityID == c.id ? nil : c.id
+        })
+    }
+
+    private func macIcon(_ k: MacSecurityCheck.Kind) -> String {
+        switch k {
+        case .fileVault: return "lock"
+        case .firewall: return "flame"
+        case .gatekeeper: return "app.badge.checkmark"
+        case .systemIntegrity: return "shield"
         }
     }
 
@@ -136,6 +171,59 @@ func color(_ level: SecurityFinding.Level) -> Color {
     }
 }
 
+func macColor(_ c: MacSecurityCheck) -> Color {
+    switch c.state {
+    case .on: return .green
+    case .off: return c.needsAttention ? .orange : .secondary
+    case .unknown: return .secondary
+    }
+}
+
+@MainActor
+struct MacSecurityDetail: View {
+    @Environment(AppModel.self) private var model
+    let check: MacSecurityCheck
+
+    var body: some View {
+        let setAside = model.ignoredIDs.contains(check.id)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    StatusTag(text: check.status, color: macColor(check))
+                    Spacer()
+                    CloseButton { model.selectedSecurityID = nil }
+                }
+                Text(check.title).font(.title3.weight(.semibold))
+                Text(check.summary).foregroundStyle(.secondary)
+                section("Why it matters", check.why)
+                section("What to do", check.whatToDo)
+                VStack(alignment: .leading, spacing: 4) {
+                    PanelHeading("Check it yourself")
+                    Text(check.command).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+                        .padding(8).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
+                }
+                FlowLayout(spacing: 8) {
+                    if check.state != .on, let s = check.settingsURL, let url = URL(string: s) {
+                        Button("Open System Settings") { NSWorkspace.shared.open(url) }
+                    }
+                    if check.needsAttention && !setAside { Button("Don't remind me") { model.markHandled(check) } }
+                    if setAside { Button("Remind me again") { model.unignore(check.id) } }
+                }
+                Text("DevSweep only reads this setting. It never changes it.").font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(20)
+        }
+    }
+
+    private func section(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            PanelHeading(title)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 @MainActor
 struct SecurityDetail: View {
     @Environment(AppModel.self) private var model
@@ -166,7 +254,7 @@ struct SecurityDetail: View {
                     Button("Show in Finder") { model.reveal(finding.path) }
                     if finding.level != .ok { Button("I've handled it") { model.markHandled(finding) } }
                 }
-                Text("Moving to the Trash is logged in History. Marking it handled hides it until you undo that in Settings, Ignored.")
+                Text("Moving to the Trash is logged in History. Marking it handled hides it until you undo that in Settings, Ignored items.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .padding(20)

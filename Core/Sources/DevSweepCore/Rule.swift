@@ -134,7 +134,7 @@ public enum RuleLoader {
     }
 
     public static var bundledRulesDirectory: URL? {
-        Bundle.module.url(forResource: "Rules", withExtension: nil)
+        Resources.url("Rules")
     }
 
     /// Loads the bundled packs plus any user packs. A pack that fails to

@@ -143,3 +143,31 @@ public final class IgnoreStore: @unchecked Sendable {
         try? JSONEncoder().encode(ids.sorted()).write(to: url, options: .atomic)
     }
 }
+
+/// An ignored id in words, for the list where it can be brought back.
+public struct IgnoredItem: Hashable, Sendable, Identifiable {
+    public var id: String
+    public var title: String
+    public var detail: String
+
+    /// Ids look like "chrome-cache:profiles": the rule, then which item it found.
+    public init(id: String, rules: [Rule], home: URL = FileManager.default.homeDirectoryForCurrentUser) {
+        self.id = id
+        let parts = id.split(separator: ":", maxSplits: 1).map(String.init)
+        let key = parts.count > 1 ? parts[1] : ""
+        let path = key.hasPrefix(home.path + "/") ? "~" + key.dropFirst(home.path.count) : key
+        if let kind = MacSecurityCheck.Kind(rawValue: key), id.hasPrefix(MacSecurityCheck.idPrefix) {
+            title = MacSecurityCheck.title(kind)
+            detail = "Mac protection"
+        } else if parts.first == "security" {
+            title = URL(fileURLWithPath: key).lastPathComponent
+            detail = path
+        } else if let rule = rules.first(where: { $0.id == parts.first }) {
+            title = rule.displayTitle
+            detail = key.contains("/") ? path : rule.category.title
+        } else {
+            title = id
+            detail = "From a rule DevSweep no longer has"
+        }
+    }
+}
