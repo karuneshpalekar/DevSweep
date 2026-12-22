@@ -315,6 +315,12 @@ internal static class ProjectListTab
             (string statusText, Tone tone, string tooltip) = ProjectsViewModel.Safety(project);
             Border tag = Ds.StatusTag(statusText, tone, tooltip);
             tag.HorizontalAlignment = HorizontalAlignment.Right;
+            tag.MaxWidth = 320;   // one short line; the full reason is in the panel (the i button)
+            if (tag.Child is TextBlock label)
+            {
+                label.TextWrapping = TextWrapping.NoWrap;
+                label.TextTrimming = TextTrimming.CharacterEllipsis;
+            }
             state = tag;
         }
 
