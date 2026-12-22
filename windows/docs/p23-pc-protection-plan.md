@@ -70,8 +70,10 @@ terminal), and "DevSweep only reads this setting. It never changes it." The butt
 
 ## Status
 
-- [ ] Core: models, evaluation, Windows reader, `HealthJson`
-- [ ] CLI: security text and JSON, ports JSON without command lines
-- [ ] App: rows, panel, counts, Home attention, sample data, tour shots
-- [ ] Tests, release notes, parity checklist
-- [ ] CI green, screenshots looked at
+Done; see [p23-pc-protection.md](p23-pc-protection.md).
+
+- [x] Core: models, evaluation, Windows reader, `HealthJson`
+- [x] CLI: security text and JSON, ports JSON without command lines
+- [x] App: rows, panel, counts, Home attention, sample data, tour shots
+- [x] Tests, release notes, parity checklist
+- [x] CI green, screenshots looked at
