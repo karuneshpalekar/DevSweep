@@ -58,4 +58,7 @@ public sealed record CleanerOptions
     /// tens of thousands of files); a refused move is then explained, with the check run on a sample to name the program.
     /// </summary>
     public long LockPrecheckMaxFiles { get; init; } = long.MaxValue;
+
+    /// <summary>The git used to check an agent's worktree again right before it is removed (null: the git on this PC).</summary>
+    public Projects.Git.IGit? Git { get; init; }
 }

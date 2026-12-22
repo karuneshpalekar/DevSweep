@@ -194,8 +194,10 @@ public sealed class RulePackParserTests
             "cursor-workspaces-missing", "cursor-workspaces-idle", "windsurf-workspaces-missing", "windsurf-workspaces-idle",
             "antigravity-workspaces-missing", "antigravity-workspaces-idle", "kiro-workspaces-missing", "kiro-workspaces-idle",
             "trae-workspaces-missing", "trae-workspaces-idle", "void-workspaces-missing", "void-workspaces-idle",
+            "antigravity-conversations-missing", "antigravity-conversations-idle", // P15
             "cursor-global-state", "antigravity-global-state",
             "old-installers", "old-disk-images", "large-old-files",
+            "claude-code-history-missing", "claude-code-history-idle", "agent-worktrees", "claude-desktop-vm", // P15
             "stale-project-artifacts",
             "orphaned-app-data",
             "orphaned-program-data", "orphaned-scheduled-tasks", "orphaned-startup-entries",

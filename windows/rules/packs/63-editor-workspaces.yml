@@ -282,6 +282,56 @@ rules:
     actions: *trash
     explain: *idleExplain
 
+  # Antigravity 2 is an agent app: each conversation is a set of files named after its ID in %USERPROFILE%\.gemini\antigravity,
+  # listed in conversation_summaries.db (read from a copy, never in place), and projects are JSON in
+  # %USERPROFILE%\.gemini\config\projects. One part per project, covering all its conversations' files (Mac 3f47a67).
+  - id: antigravity-conversations-missing
+    title: Antigravity conversations for deleted projects
+    category: ideVersions
+    risk: leftover
+    minSizeMB: 5
+    blockers: ["Antigravity"]
+    detector:
+      kind: agentConversations
+      app: Antigravity
+      requireApps: ["Antigravity", "Google Antigravity"]
+      requireAppExes: ["Antigravity.exe"]
+      requireAppPackageIds: ["Google.Antigravity", "antigravity"]
+      paths: ['{Profile}\.gemini\antigravity']
+      roots: ['{Profile}\.gemini\config\projects']
+    actions: *trash
+    explain:
+      what: "Antigravity's agent conversations for projects whose folder is no longer on this PC: each conversation's transcript, plans and notes, and the project's entry in Antigravity."
+      why: "{{size}} kept for projects that were deleted or moved."
+      ifDeleted: "These conversations and their projects disappear from Antigravity. Conversations about projects you still have aren't touched."
+      wontLose: "Settings, extensions, or conversations about projects that still exist."
+      before: "Quit Antigravity."
+      undo: "Restore it from History while it's still in the Recycle Bin."
+
+  - id: antigravity-conversations-idle
+    title: Antigravity conversations for projects not used lately
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 20
+    blockers: ["Antigravity"]
+    detector:
+      kind: agentConversations
+      app: Antigravity
+      staleDays: 90
+      requireApps: ["Antigravity", "Google Antigravity"]
+      requireAppExes: ["Antigravity.exe"]
+      requireAppPackageIds: ["Google.Antigravity", "antigravity"]
+      paths: ['{Profile}\.gemini\antigravity']
+      roots: ['{Profile}\.gemini\config\projects']
+    actions: *trash
+    explain:
+      what: "Antigravity's agent conversations for projects you haven't worked on in {{days}} days: each conversation's transcript, plans and notes."
+      why: "{{size}} kept for projects you still have. None is selected until you tick it in Review."
+      ifDeleted: "The project itself isn't touched, and it stays in Antigravity. Its earlier conversations are gone."
+      wontLose: "The project's files, your settings or extensions."
+      before: "Quit Antigravity."
+      undo: "Restore it from History while it's still in the Recycle Bin."
+
   # Size only: an editor's global database holds every chat and most settings. DevSweep never deletes it.
   - id: cursor-global-state
     title: Cursor's chat and settings database

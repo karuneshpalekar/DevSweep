@@ -33,11 +33,24 @@ public static class FindingParts
                 continue; // Claimed by an earlier rule, or gone before it was measured.
             }
 
+            // The piece's other files: those still among the finding's paths go with it, and count in its size.
+            var also = new List<string>();
+            long size = i < pathBytes.Count ? pathBytes[i] : part.Size;
+            foreach (string extra in part.Also ?? [])
+            {
+                if (index.TryGetValue(PathClaims.Normalize(extra), out int j) && j != i)
+                {
+                    also.Add(paths[j]);
+                    size += j < pathBytes.Count ? pathBytes[j] : 0;
+                }
+            }
+
             measured.Add(part with
             {
                 Path = paths[i],
-                Size = i < pathBytes.Count ? pathBytes[i] : part.Size,
+                Size = pathBytes.Count > 0 ? size : part.Size,
                 Kind = kind ?? part.Kind,
+                Also = also.Count > 0 ? also : null,
             });
         }
 
