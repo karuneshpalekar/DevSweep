@@ -1,7 +1,8 @@
 name: windows-release
 
 # Manual only: never runs on push. Builds the Windows installer, portable zip, CLI zip and
-# SHA256SUMS.txt and uploads them as workflow artifacts. A GitHub release is created only when
+# SHA256SUMS.txt, writes the winget and Scoop manifests from them (P18), validates those, and uploads
+# everything as workflow artifacts. Nothing is pushed to winget-pkgs, a Scoop bucket or any repository. A GitHub release is created only when
 # "publish" is ticked, and it is a DRAFT unless "draft" is unticked too.
 on:
   workflow_dispatch:
@@ -86,6 +87,39 @@ jobs:
           path: windows/artifacts/installer-test
           if-no-files-found: warn
 
+      # P18: winget and Scoop manifests from the files just built (see docs/distribution.md).
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: winget and Scoop manifests (generate)
+        id: manifests
+        run: |
+          $v = "${{ steps.package.outputs.version }}"
+          ./distribution/New-DistributionManifests.ps1 -Version $v -Sha256Sums "${{ steps.package.outputs.outdir }}/SHA256SUMS.txt" -OutputDir "artifacts/distribution/$v"
+          Get-ChildItem "artifacts/distribution/$v" -Recurse -File | ForEach-Object { "--- $($_.FullName)"; Get-Content -Raw $_.FullName }
+
+      - name: winget and Scoop manifests (validate against the official schemas)
+        run: |
+          python -m pip install --disable-pip-version-check --quiet pyyaml jsonschema
+          python -I distribution/validate-manifests.py --manifests "${{ steps.manifests.outputs.manifests }}" --version "${{ steps.package.outputs.version }}" --sums "${{ steps.package.outputs.outdir }}/SHA256SUMS.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'manifest validation failed' }
+
+      - name: winget validate (when winget is on the runner)
+        run: |
+          $winget = Get-Command winget -ErrorAction SilentlyContinue
+          if (-not $winget) { 'winget is not installed on this runner; the schema check above is the gate.'; exit 0 }
+          winget --version
+          winget validate --disable-interactivity --manifest "${{ steps.manifests.outputs.winget }}"
+          if ($LASTEXITCODE -ne 0) { throw "winget validate failed ($LASTEXITCODE)" }
+
+      - name: Upload winget and Scoop manifests
+        uses: actions/upload-artifact@v5
+        with:
+          name: devsweep-windows-${{ steps.package.outputs.version }}-manifests
+          path: windows/artifacts/distribution/${{ steps.package.outputs.version }}
+          if-no-files-found: error
+
   release:
     name: Create the GitHub release
     needs: build
@@ -100,6 +134,20 @@ jobs:
         with:
           name: devsweep-windows-${{ needs.build.outputs.version }}
           path: files
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: devsweep-windows-${{ needs.build.outputs.version }}-manifests
+          path: manifests
+
+      - name: Package the manifests as release assets
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          cp manifests/scoop/devsweep.json files/devsweep.json
+          (cd manifests/winget && zip -r "../../files/winget-manifests-$VERSION.zip" manifests)
+          unzip -l "files/winget-manifests-$VERSION.zip"
 
       - name: Create the release
         env:
@@ -117,4 +165,4 @@ jobs:
           # --target makes the tag at this commit when the release is published; no tag is pushed here.
           gh release create "windows-v$VERSION" --target "$GITHUB_SHA" --title "DevSweep for Windows $VERSION" \
             --notes-file "$notes" "${flags[@]}" \
-            $(find files -type f \( -name '*.exe' -o -name '*.zip' -o -name SHA256SUMS.txt \))
+            $(find files -type f \( -name '*.exe' -o -name '*.zip' -o -name SHA256SUMS.txt -o -name devsweep.json \))

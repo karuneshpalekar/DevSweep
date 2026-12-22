@@ -771,3 +771,44 @@ jobs:
           path: windows/artifacts/m7
           if-no-files-found: warn
   # ---- end M7 ----
+
+  # ---- P18 ----
+  # winget and Scoop manifests: a cheap dry run on every push (no build). Fills the templates with
+  # placeholder hashes and checks the result against the official schemas. Nothing is published.
+  distribution-manifests:
+    name: winget and Scoop manifests (dry run, placeholder hashes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validator dependencies
+        run: python -m pip install --disable-pip-version-check --quiet pyyaml jsonschema
+
+      - name: Generate and validate (version.props version and a pre-release)
+        run: |
+          $props = [xml] (Get-Content -Raw version.props)
+          $current = $props.SelectSingleNode('//DevSweepVersion').InnerText
+          foreach ($v in $current, '0.3.0-rc.1') {
+            $out = Join-Path $env:RUNNER_TEMP "manifests-$v"
+            ./distribution/New-DistributionManifests.ps1 -Version $v -Placeholder -OutputDir $out
+            python -I distribution/validate-manifests.py --manifests $out --version $v
+            if ($LASTEXITCODE -ne 0) { throw "manifest validation failed for $v" }
+          }
+
+      - name: The generator refuses to put placeholder hashes in the Scoop bucket file
+        run: |
+          $failed = $false
+          try { ./distribution/New-DistributionManifests.ps1 -Version 0.3.0 -Placeholder -UpdateScoopBucket -OutputDir (Join-Path $env:RUNNER_TEMP 'refuse') } catch { $failed = $true; "refused: $_" }
+          if (-not $failed) { throw 'expected -Placeholder -UpdateScoopBucket to fail' }
+          if (Test-Path scoop/devsweep.json) { git diff --exit-code -- scoop/devsweep.json }
+  # ---- end P18 ----

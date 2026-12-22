@@ -27,7 +27,18 @@ you choose to delete them. Silent install/uninstall switches are in [M6](docs/m6
 
 **No installer:** `DevSweep-<version>-win-x64-portable.zip`. Right-click the zip, Properties, tick
 **Unblock** (or `Unblock-File` in PowerShell), extract, run `DevSweep.exe`. The command line is
-`devsweep-cli-<version>-win-x64.zip`. winget is planned for later.
+`devsweep-cli-<version>-win-x64.zip`.
+
+**winget and Scoop (after 0.3.0 is published):**
+
+```powershell
+winget install KaruneshPalekar.DevSweep
+scoop install https://raw.githubusercontent.com/karuneshpalekar/DevSweep/main/windows/scoop/devsweep.json
+```
+
+winget uses the installer above; Scoop uses the portable zip and adds the `devsweep` command and a Start
+Menu shortcut. Until 0.3.0 is out and the winget pull request is merged, these commands do not work yet.
+How the manifests are made and submitted: [distribution](docs/distribution.md).
 
 ### Build from source
 
