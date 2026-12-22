@@ -90,7 +90,7 @@ release asset, so copying that asset to `windows/scoop/devsweep.json` works too.
 
 ```powershell
 scoop install https://raw.githubusercontent.com/karuneshpalekar/DevSweep/main/windows/scoop/devsweep.json
-devsweep --version
+devsweep rules validate     # the command line works
 scoop update devsweep        # picks up the newer manifest from the same URL
 scoop uninstall devsweep     # %LOCALAPPDATA%\DevSweep (settings, History, quarantine) is kept
 ```
