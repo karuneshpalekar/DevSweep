@@ -200,7 +200,9 @@ From the command line: `swift run devsweep runtimes` (or `--json`).
 
 ## Health: Security and Ports
 
-- **Security** looks in Downloads, Desktop, Documents and your project folders
+- **Security** shows whether FileVault, the firewall, Gatekeeper and System
+  Integrity Protection are on, and how to turn on one that isn't. DevSweep only
+  reads these settings. It also looks in Downloads, Desktop, Documents and your project folders
   for recovery codes, private keys outside `~/.ssh`, cloud service-account
   keys (even base64-encoded), AWS access-key CSVs, password-manager exports,
   and `.env` files. For `.env` files it asks git whether the file is
@@ -211,7 +213,15 @@ From the command line: `swift run devsweep runtimes` (or `--json`).
   Docker. It names the project folder, flags anything reachable from your
   network, and can stop a process (like Ctrl-C in its terminal).
 
-From the command line: `swift run devsweep security` and `swift run devsweep ports`.
+From the command line: `devsweep security` and `devsweep ports` (or `--json`).
+
+## Ask your coding agent
+
+In Settings, AI coding agents, add DevSweep's skill to Claude Code or Codex
+(or run `devsweep skill install`). Then ask "what's filling up my disk?" or
+"is anything insecure on this Mac?". The skill covers DevSweep's read-only
+checks and tells the agent not to delete what they find: cleaning stays in the
+app, where you review it.
 
 ## Install
 
@@ -253,7 +263,11 @@ rebuilds), copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig`.
 
 ### Command line
 
-The engine is a Swift package with a CLI, handy for testing rules:
+From 0.12, the app includes the `devsweep` command, and Homebrew puts it on your
+PATH. Without Homebrew, it's at
+`/Applications/DevSweep.app/Contents/Helpers/devsweep-cli`.
+
+The engine is a Swift package, handy for testing rules:
 
 ```bash
 cd Core

@@ -22,6 +22,12 @@ git config user.name "karuneshpalekar"
 git config user.email "karuneshpalekar.kp66@gmail.com"
 
 sed -i '' -E "s/^  version \".*\"/  version \"$VERSION\"/; s/^  sha256 \".*\"/  sha256 \"$SHA\"/" Casks/devsweep.rb
+# 0.12 and later ship the command line inside the app; link it as `devsweep`.
+if ! grep -q devsweep-cli Casks/devsweep.rb && [ "$(printf '%s\n' 0.12.0 "$VERSION" | sort -V | head -1)" = 0.12.0 ]; then
+  sed -i '' -e '/^  app "DevSweep.app"$/a\
+  binary "#{appdir}/DevSweep.app/Contents/Helpers/devsweep-cli", target: "devsweep"
+' Casks/devsweep.rb
+fi
 if git diff --quiet; then echo "Tap already at $VERSION"; exit 0; fi
 git commit -qam "devsweep $VERSION"
 git push -q

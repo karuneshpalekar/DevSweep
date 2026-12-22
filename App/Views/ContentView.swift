@@ -178,7 +178,7 @@ struct SidebarView: View {
 
     private func healthCount(_ t: HealthTab) -> String {
         switch t {
-        case .security: return model.hasCheckedSecurity ? count(model.visibleSecurity.filter { $0.level != .ok }.count) : ""
+        case .security: return model.hasCheckedSecurity ? count(model.securityAttentionCount) : ""
         case .tools: return model.hasCheckedHealth ? count(model.versions?.attentionCount ?? 0) : ""
         case .ports: return model.hasLoadedPorts ? count(model.ports.filter(\.isDevelopment).count) : ""
         }

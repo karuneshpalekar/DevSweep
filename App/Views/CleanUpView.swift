@@ -46,6 +46,7 @@ struct CleanUpView: View {
     @Environment(AppModel.self) private var model
 
     @State private var search = ""
+    @State private var showIgnored = false
 
     private var visible: [Finding] {
         model.findings.filter { f in
@@ -140,7 +141,13 @@ struct CleanUpView: View {
                 .listStyle(.inset)
             }
         }
-        .safeAreaInset(edge: .bottom) { if model.hasScanned && !model.findings.isEmpty { selectionBar } }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                if let f = model.justIgnored { ignoredBar(f) }
+                if model.hasScanned && !model.findings.isEmpty { selectionBar }
+            }
+        }
+        .onDisappear { model.justIgnored = nil }
     }
 
     private var subtitle: String {
@@ -153,6 +160,12 @@ struct CleanUpView: View {
 
     private var filterBar: some View {
         HStack(spacing: 12) {
+            if !model.ignoredIDs.isEmpty {
+                Button("\(model.ignoredIDs.count) ignored") { showIgnored = true }
+                    .buttonStyle(.link)
+                    .help("See what's left out of scans, and bring it back")
+                    .popover(isPresented: $showIgnored, arrowEdge: .bottom) { IgnoredPopover() }
+            }
             Spacer()
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -171,6 +184,23 @@ struct CleanUpView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
+    }
+
+    /// Right after ignoring something: what happened, and how to take it back.
+    private func ignoredBar(_ f: Finding) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "eye.slash").foregroundStyle(.secondary)
+            Text("\(f.title) will be left out of every scan.").lineLimit(1).truncationMode(.middle)
+            Spacer()
+            Button("Undo") { model.unignore(f.id) }
+            Button { model.justIgnored = nil } label: { Image(systemName: "xmark") }
+                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .accessibilityLabel("Dismiss")
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
     }
 
     private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
@@ -227,6 +257,45 @@ struct CleanUpView: View {
         .padding(.vertical, 10)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
+    }
+}
+
+/// Everything left out of scans, with a way back, right where it went missing.
+@MainActor
+struct IgnoredPopover: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Left out of every scan").font(.headline)
+            if model.ignoredIDs.isEmpty {
+                Text("Nothing is ignored now.").foregroundStyle(.secondary)
+            } else {
+                ScrollView {
+                    VStack(spacing: 10) { ForEach(model.ignoredItems) { IgnoredRow(item: $0) } }
+                }
+                .frame(height: min(CGFloat(model.ignoredIDs.count) * 44, 260))
+            }
+        }
+        .padding(16)
+        .frame(width: 380)
+    }
+}
+
+@MainActor
+struct IgnoredRow: View {
+    @Environment(AppModel.self) private var model
+    let item: IgnoredItem
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.title).lineLimit(1).truncationMode(.middle)
+                Text(item.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            }
+            Spacer()
+            Button("Stop ignoring") { model.unignore(item.id) }.controlSize(.small)
+        }
     }
 }
 

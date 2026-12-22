@@ -76,6 +76,7 @@ struct SettingsView: View {
             FolderSettings()
             ExcludedFolderSettings()
             IgnoredSettings()
+            AgentSkillSettings()
             PermissionSettings()
             TroubleshootingSettings()
         }
@@ -440,19 +441,69 @@ struct IgnoredSettings: View {
                 Text("Nothing ignored. Items you choose to always ignore show up here, so you can bring them back.")
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(model.ignoredIDs.sorted(), id: \.self) { id in
-                    HStack {
-                        Text(id).font(.callout.monospaced()).lineLimit(1).truncationMode(.middle)
-                        Spacer()
-                        Button("Stop ignoring") { model.unignore(id) }.controlSize(.small)
-                    }
-                }
+                ForEach(model.ignoredItems) { IgnoredRow(item: $0) }
             }
         } header: {
             Text("Ignored items")
         } footer: {
-            if !model.ignoredIDs.isEmpty { Text("These are left out of every scan.") }
+            if !model.ignoredIDs.isEmpty { Text("These are left out of every scan.").frame(maxWidth: .infinity, alignment: .leading) }
         }
+    }
+}
+
+/// Lets Claude Code and Codex run DevSweep's read-only checks.
+@MainActor
+struct AgentSkillSettings: View {
+    @State private var states: [AgentSkill.Agent: AgentSkill.State] = [:]
+    @State private var problem: String?
+
+    var body: some View {
+        Section {
+            ForEach(AgentSkill.Agent.allCases) { agent in
+                let state = states[agent] ?? .notInstalled
+                LabeledContent {
+                    switch state {
+                    case .notInstalled: Button("Add") { change { try AgentSkill.install(agent) } }
+                    case .installed: Button("Remove") { change { try AgentSkill.remove(agent) } }
+                    case .outdated:
+                        HStack {
+                            Button("Update") { change { try AgentSkill.install(agent) } }
+                            Button("Remove") { change { try AgentSkill.remove(agent) } }
+                        }
+                    case .notOurs: EmptyView()
+                    }
+                } label: {
+                    Text(agent.title)
+                    Text(detail(agent, state))
+                }
+            }
+            if let problem { Text(problem).foregroundStyle(.red) }
+        } header: {
+            Text("AI coding agents")
+        } footer: {
+            Text("Adds a skill so you can ask “what's filling up my disk?” and get DevSweep's answer. It covers DevSweep's read-only checks and tells agents to leave cleaning to you, here.")
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onAppear(perform: refresh)
+    }
+
+    private func detail(_ agent: AgentSkill.Agent, _ state: AgentSkill.State) -> String {
+        let path = FS_abbreviate(AgentSkill.file(agent).path)
+        switch state {
+        case .notInstalled: return "Not added"
+        case .installed: return "Added at \(path)"
+        case .outdated: return "Different from this version's, at \(path)"
+        case .notOurs: return "You already have another skill at \(path)"
+        }
+    }
+
+    private func change(_ body: () throws -> Void) {
+        do { try body(); problem = nil } catch { problem = error.localizedDescription }
+        refresh()
+    }
+
+    private func refresh() {
+        for a in AgentSkill.Agent.allCases { states[a] = AgentSkill.state(a) }
     }
 }
 

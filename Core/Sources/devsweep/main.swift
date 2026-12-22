@@ -10,8 +10,9 @@ USAGE
                                        --report adds every check's timing and result;
                                        --json-full adds disk space and the scan report
   devsweep runtimes [--json]           Tool versions, support status, project requirements
-  devsweep security                    Secrets stored where they shouldn't be
-  devsweep ports                       What's listening on which port (macOS)
+  devsweep security [--json]           Secrets stored where they shouldn't be, and whether
+                                       FileVault, the firewall, Gatekeeper and SIP are on
+  devsweep ports [--json]              What's listening on which port (macOS)
   devsweep projects [--local]          Your projects here and on GitHub, and what's safe to remove
   devsweep rules                       List loaded rules
   devsweep history [--json]            Show what DevSweep has changed
@@ -24,6 +25,8 @@ USAGE
   devsweep include <folder>            Scan it again
   devsweep project-folders [--json] [--set <folder>... | --reset]
                                        Folders searched for idle projects
+  devsweep skill [install | remove]    The skill that lets Claude Code and Codex run these
+                                       read-only checks; no argument prints it
   devsweep apply-plan --confirm        Carry out a plan the user reviewed, read as JSON
                                        from standard input (used by the DevSweep app)
 
@@ -152,7 +155,18 @@ case "runtimes":
     }
     if result.eolOffline { print("\n(Support dates may be out of date: couldn't reach endoflife.date.)") }
 case "security":
-    let found = SecurityScanner.scan()
+    let found = SecurityScanner.scan(projectRoots: projectFolders())
+    let mac = MacSecurity.scan()
+    if args.contains("--json") {
+        struct Report: Encodable { var mac: [MacSecurityCheck]; var secrets: [SecurityFinding] }
+        printJSON(Report(mac: mac, secrets: found))
+        break
+    }
+    for c in mac {
+        print("\(c.state == .on ? "✓" : (c.state == .off ? "!" : "?")) \(c.title)  [\(c.status)]")
+        if c.state != .on { print("    \(c.whatToDo)") }
+    }
+    if !mac.isEmpty { print("") }
     if found.isEmpty { print("No secrets found in loose folders or project .env files.") }
     for f in found {
         let mark = f.level == .ok ? "✓" : (f.level == .critical ? "✗" : "!")
@@ -161,6 +175,11 @@ case "security":
     }
 case "ports":
     let ports = PortScanner.scan()
+    if args.contains("--json") {
+        // Full command lines can hold passwords and tokens, so they're left out.
+        printJSON(ports.map { p in var p = p; p.arguments = ""; return p })
+        break
+    }
     for p in ports {
         let net = p.reachableFromNetwork ? "network" : "local"
         print("\(String(p.port).padding(toLength: 6, withPad: " ", startingAt: 0)) \(p.label.padding(toLength: 44, withPad: " ", startingAt: 0)) pid \(p.pid)  \(net)\(p.isDevelopment ? "  [dev]" : "")")
@@ -247,6 +266,22 @@ case "apply-plan":
     }
     let outcomes = Cleaner(history: HistoryStore()).run(plan) { FileHandle.standardError.write(Data("cleaning: \($0)\n".utf8)) }
     printJSON(outcomes.map { Outcome(id: $0.finding.id, succeeded: $0.succeeded, message: $0.message, freed: $0.freed) })
+case "skill":
+    switch args.dropFirst().first {
+    case nil:
+        print(AgentSkill.text ?? "The skill is missing from this copy of DevSweep.")
+    case "install", "remove":
+        var failed = false
+        for agent in AgentSkill.Agent.allCases {
+            do {
+                if args[1] == "install" { print("\(agent.title): \(try AgentSkill.install(agent).path)") }
+                else { try AgentSkill.remove(agent); print("\(agent.title): removed") }
+            } catch { print("\(agent.title): \(error.localizedDescription)"); failed = true }
+        }
+        if failed { exit(1) }
+    default:
+        print(usage); exit(1)
+    }
 case "version", "--version":
     print("devsweep (\(Platform.current.rawValue))")
 default:

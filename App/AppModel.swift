@@ -197,6 +197,8 @@ final class AppModel {
     /// nil until the first check finishes.
     var githubStatus: GitHubClient.Status?
     var hasCheckedSecurity = false
+    /// FileVault, the firewall, Gatekeeper and SIP.
+    var macSecurity: [MacSecurityCheck] = []
     var hasLoadedPorts = false
     var isLoadingProjects = false
     var hasLoadedProjects = false
@@ -231,6 +233,13 @@ final class AppModel {
 
     var historyEntries: [HistoryEntry] = []
     var ignoredIDs: Set<String> = []
+    /// The item ignored a moment ago, offered back with Undo in Clean up.
+    var justIgnored: Finding?
+    /// Items ignored since the last scan, and where they were in the list, so
+    /// bringing one back doesn't need a new scan.
+    @ObservationIgnored private var hiddenFindings: [String: (finding: Finding, index: Int)] = [:]
+    @ObservationIgnored private var rescanQueued = false
+    @ObservationIgnored private lazy var rulesForNames = RuleLoader.loadAll().rules
     var errorMessage: String?
     var hasFullDiskAccess = FullDiskAccess.isGranted
 
@@ -346,7 +355,10 @@ final class AppModel {
             lastScanReport = result.report
             if let r = result.report { ScanReportStore.save(r) }
             scanProgress = nil
-            findings = result.findings
+            // Anything ignored while the scan ran stays out.
+            hiddenFindings = [:]
+            for (i, f) in result.findings.enumerated() where ignoredIDs.contains(f.id) { hiddenFindings[f.id] = (f, i) }
+            findings = result.findings.filter { !ignoredIDs.contains($0.id) }
             disk = result.disk ?? DiskInfo.current()
             ruleErrors = errors
             lastScan = result.date
@@ -369,6 +381,7 @@ final class AppModel {
             seenParts = Set(findings.flatMap { $0.parts?.map(\.path) ?? [] })
             if let i = inspectedID, !ids.contains(i) { inspectedID = nil }
             isScanning = false
+            if rescanQueued { rescanQueued = false; scan() }
             #if DEBUG
             if let dir = ProcessInfo.processInfo.environment["DEVSWEEP_SHOTS"] {
                 await ScreenshotTour.run(model: self, to: URL(fileURLWithPath: dir))
@@ -453,8 +466,12 @@ final class AppModel {
         isCheckingSecurity = true
         let roots = AppSettings.projectFolders
         Task {
-            security = await Task.detached { SecurityScanner.scan(projectRoots: roots) }.value
-            if let id = selectedSecurityID, !security.contains(where: { $0.id == id }) { selectedSecurityID = nil }
+            let (found, mac) = await Task.detached { (SecurityScanner.scan(projectRoots: roots), MacSecurity.scan()) }.value
+            security = found
+            macSecurity = mac
+            if let id = selectedSecurityID, !security.contains(where: { $0.id == id }), !macSecurity.contains(where: { $0.id == id }) {
+                selectedSecurityID = nil
+            }
             hasCheckedSecurity = true
             isCheckingSecurity = false
         }
@@ -462,6 +479,23 @@ final class AppModel {
 
     /// Security findings minus the ones you've marked as handled.
     var visibleSecurity: [SecurityFinding] { security.filter { !ignoredIDs.contains($0.id) } }
+
+    /// Mac protections that are off and haven't been set aside.
+    var macSecurityProblems: [MacSecurityCheck] { macSecurity.filter { $0.needsAttention && !ignoredIDs.contains($0.id) } }
+
+    /// Everything the Security tab counts as needing action.
+    var securityAttentionCount: Int { visibleSecurity.filter { $0.level != .ok }.count + macSecurityProblems.count }
+
+    func markHandled(_ c: MacSecurityCheck) {
+        ignores.ignore(c.id)
+        ignoredIDs = ignores.ids
+    }
+
+    /// Reads the protections again, after a visit to System Settings.
+    func recheckMacSecurity() {
+        guard hasCheckedSecurity, !useSampleData else { return }
+        Task { macSecurity = await Task.detached { MacSecurity.scan() }.value }
+    }
 
     func refreshPorts() {
         guard !isLoadingPorts, !useSampleData else { return }
@@ -525,6 +559,9 @@ final class AppModel {
             else { text = "\(f.title) in \(folder), stored as plain text" }
             out.append(HealthAlert(tab: .security, target: f.id, critical: f.level == .critical, text: text))
         }
+        for c in macSecurityProblems {
+            out.append(HealthAlert(tab: .security, target: c.id, critical: false, text: "\(c.title) is off"))
+        }
         for a in versionAlerts {
             out.append(HealthAlert(tab: .tools, target: a.id, critical: a.issue.level == .critical, text: a.issue.text))
         }
@@ -540,7 +577,7 @@ final class AppModel {
     }
 
     var healthAttentionCount: Int {
-        (versions?.attentionCount ?? 0) + visibleSecurity.filter { $0.level != .ok }.count
+        (versions?.attentionCount ?? 0) + securityAttentionCount
     }
 
     /// Settings opens inside the main window, on the given tab.
@@ -1228,7 +1265,11 @@ final class AppModel {
     func ignore(_ f: Finding) {
         ignores.ignore(f.id)
         ignoredIDs = ignores.ids
-        findings.removeAll { $0.id == f.id }
+        if let i = findings.firstIndex(where: { $0.id == f.id }) {
+            hiddenFindings[f.id] = (f, i)
+            findings.remove(at: i)
+        }
+        justIgnored = f
         checked.remove(f.id)
         if inspectedID == f.id { inspectedID = nil }
     }
@@ -1236,6 +1277,18 @@ final class AppModel {
     func unignore(_ id: String) {
         ignores.unignore(id)
         ignoredIDs = ignores.ids
+        if justIgnored?.id == id { justIgnored = nil }
+        if let hidden = hiddenFindings.removeValue(forKey: id) {
+            findings.insert(hidden.finding, at: min(hidden.index, findings.count))
+        } else if hasScanned, !id.hasPrefix("security:"), !id.hasPrefix(MacSecurityCheck.idPrefix), !useSampleData {
+            // Ignored before this scan, so its size isn't known: look again.
+            if isScanning { rescanQueued = true } else { scan() }
+        }
+    }
+
+    var ignoredItems: [IgnoredItem] {
+        ignoredIDs.map { IgnoredItem(id: $0, rules: rulesForNames) }
+            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
     // MARK: - Apps that block cleaning
