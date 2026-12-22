@@ -12,19 +12,19 @@ namespace DevSweep.Core.Health;
 /// </summary>
 public static class HealthJson
 {
-    public static string Versions(VersionsResult result) => JsonSerializer.Serialize(result, HealthJsonContext.Default.VersionsResult);
+    public static string Versions(VersionsResult result) => JsonSerializer.Serialize(result, HealthCommandJsonContext.Default.VersionsResult);
 
     /// <summary>The secrets (<c>findings</c>) and Windows' protections (<c>protections</c>).</summary>
-    public static string Security(SecurityResult result) => JsonSerializer.Serialize(result, HealthJsonContext.Default.SecurityResult);
+    public static string Security(SecurityResult result) => JsonSerializer.Serialize(result, HealthCommandJsonContext.Default.SecurityResult);
 
     /// <summary>Listeners without their full command lines, which can hold passwords and tokens (as the Mac's <c>ports --json</c>).</summary>
     public static string Ports(PortsResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
-        return JsonSerializer.Serialize(result with { Ports = [.. result.Ports.Select(p => p with { CommandLine = null })] }, HealthJsonContext.Default.PortsResult);
+        return JsonSerializer.Serialize(result with { Ports = [.. result.Ports.Select(p => p with { CommandLine = null })] }, HealthCommandJsonContext.Default.PortsResult);
     }
 
-    public static string Stop(StopResult result) => JsonSerializer.Serialize(result, HealthJsonContext.Default.StopResult);
+    public static string Stop(StopResult result) => JsonSerializer.Serialize(result, HealthCommandJsonContext.Default.StopResult);
 }
 
 /// <summary>Source-generated JSON for the Health commands (AOT and trim safe).</summary>
@@ -37,4 +37,4 @@ public static class HealthJson
 [JsonSerializable(typeof(SecurityResult))]
 [JsonSerializable(typeof(PortsResult))]
 [JsonSerializable(typeof(StopResult))]
-public sealed partial class HealthJsonContext : JsonSerializerContext;
+public sealed partial class HealthCommandJsonContext : JsonSerializerContext;
