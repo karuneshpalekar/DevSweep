@@ -29,6 +29,7 @@ public sealed partial class MainViewModel : ObservableObject
         Settings = settings;
         Scan = new ScanViewModel(backend);
         Health = new HealthViewModel(backend.Health, settings, backend.SetModuleEnabled, () => backend.Now);
+        settings.Changed += (_, _) => Health.IgnoredMayHaveChanged();
         Projects = new ProjectsViewModel(backend.Projects, backend.SetModuleEnabled);
         Home = new HomeViewModel(backend, Scan, Health, settings);
         CleanUp = new CleanUpViewModel(Scan, settings, backend.ProfilePath);
@@ -94,6 +95,15 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string Current { get; set; } = "home";
+
+    /// <summary>Leaving Clean up drops its undo notice, as on the Mac.</summary>
+    partial void OnCurrentChanged(string value)
+    {
+        if (value != "cleanup")
+        {
+            CleanUp.DismissUndo();
+        }
+    }
 
     [ObservableProperty]
     public partial bool ShowWelcome { get; set; }
@@ -168,6 +178,7 @@ public sealed partial class MainViewModel : ObservableObject
         switch (target)
         {
             case ToastTarget.CleanUp when Places.Any(p => p.Id == "cleanup"):
+                CleanUp.ShowingIgnored = false;
                 Go("cleanup");
                 break;
             case ToastTarget.HealthTools when Places.Any(p => p.Id == "health"):

@@ -359,6 +359,26 @@ public sealed partial class HealthViewModel(IHealthSource? source, AppSettingsSt
         }
     }
 
+    private string _ignoredSeen = string.Empty;
+
+    /// <summary>
+    /// Settings changed: when the ignored list did (an item brought back from Clean up, Ignored or Settings), the Security lists
+    /// and the "N ignored" line follow at once.
+    /// </summary>
+    public void IgnoredMayHaveChanged()
+    {
+        string now = string.Join('\n', IgnoredIds);
+        if (now == _ignoredSeen)
+        {
+            return;
+        }
+
+        _ignoredSeen = now;
+        OnPropertyChanged(nameof(NeedsAction));
+        OnPropertyChanged(nameof(LooksFine));
+        OnPropertyChanged(nameof(IgnoredFindings));
+    }
+
     /// <summary>Leaves the finding out from now on (Settings, Ignored items brings it back).</summary>
     public void Ignore(SecurityFinding finding)
     {

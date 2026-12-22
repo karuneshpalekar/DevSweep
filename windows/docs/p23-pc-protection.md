@@ -14,8 +14,10 @@ The Windows counterpart of the Mac's "Is this Mac protected?" (0.12.0).
   `UserAccountControlSettings.exe`). DevSweep never changes a setting and never asks for administrator rights.
 - When there are no secrets but protections are shown, "No secrets lying around" becomes a line in a Secrets section,
   as on the Mac.
-- Protections that are off and not optional count on the Security tab and are Home "needs your attention" rows that
-  open their panel.
+- Protections that are off and not optional count on the Security tab and in the sidebar's Health number, and are Home
+  "needs your attention" rows that open their panel.
+- After P25 merged: Health's Security lists and its "N ignored" line refresh as soon as an item is brought back
+  elsewhere (Clean up, Ignored, or Settings), not only after the next check.
 - `devsweep security` prints the protections first (`+` on, `!` off, `?` couldn't tell; what to do when not on).
   `--json` has `protections` next to `findings`. `devsweep ports --json` (already there) now leaves out `commandLine`,
   as the Mac does. The Health commands' JSON moved to Core (`HealthJson`, `HealthCommandJsonContext`) so tests check it.
@@ -54,9 +56,7 @@ it yourself.
 
 ## Not done / follow-ups
 
-- The sidebar's Health number still counts tools and secrets only (P25 is changing the sidebar on another branch);
-  add `ProtectionsNeedingAttention.Count` to `SidebarViewModel.HealthAttentionCount` after P25 merges.
-- No "Don't remind me" for a protection (the Mac has one): it is ignore code, which P25 changes. Optional checks never
+- No "Don't remind me" for a protection (the Mac has one): it is ignore code (P25's area). Optional checks never
   count, so nothing nags meanwhile.
 - The CI workflow's smoke test of `devsweep security --json` doesn't print the protections (the workflow is outside
   `windows/`); the accuracy test prints the runner's readings instead. Readings on PCs with BitLocker, a third-party

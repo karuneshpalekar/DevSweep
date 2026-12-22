@@ -147,6 +147,28 @@ public sealed class HealthViewModelTests
     }
 
     [Fact]
+    public async Task Bringing_a_finding_back_elsewhere_refreshes_the_Security_lists_and_the_ignored_line()
+    {
+        var model = new MainViewModel(new SampleBackend(), new AppSettingsStore(null));
+        HealthViewModel vm = model.Health;
+        await vm.LoadAsync();
+        SecurityFinding aws = vm.NeedsAction.Single(f => f.Title == "AWS access keys");
+        vm.Ignore(aws);
+        Assert.Equal(1, vm.IgnoredFindings);
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        model.Settings.Update(s => s with { Ignored = [.. s.Ignored.Where(i => i.Id != aws.Id)] });
+        Assert.Contains(nameof(HealthViewModel.NeedsAction), changed);
+        Assert.Contains(nameof(HealthViewModel.IgnoredFindings), changed);
+        Assert.Equal(0, vm.IgnoredFindings);
+
+        changed.Clear();
+        model.Settings.Update(s => s);
+        Assert.DoesNotContain(nameof(HealthViewModel.NeedsAction), changed);
+    }
+
+    [Fact]
     public async Task Move_to_the_Recycle_Bin_goes_through_the_source_and_is_blocked_with_a_reason_for_cloud_files_and_env_files()
     {
         (HealthViewModel vm, FakeHealth source, _, _) = await Ready();

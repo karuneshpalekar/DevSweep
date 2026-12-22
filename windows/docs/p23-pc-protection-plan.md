@@ -44,9 +44,8 @@ terminal), and "DevSweep only reads this setting. It never changes it." The butt
   an icon, title, summary, status tag (green On, amber Off, neutral "Off, optional" and "Couldn't tell") and an info
   button; the side panel as above. The empty "No secrets lying around" card becomes a line in a Secrets section when
   protections are shown, like the Mac.
-- **Counts**: the Security tab number and Home's "needs your attention" include protections that need attention
-  (off and required). The sidebar's Health number is left to P25's sidebar work (another branch edits the sidebar);
-  noted as a follow-up.
+- **Counts**: the Security tab number, the sidebar's Health number (added after P25 merged) and Home's "needs your
+  attention" include protections that need attention (off and required).
 - **Speed**: the protection reading runs in parallel with the file scan inside Health's Security check; the
   PowerShell call has a 15-second limit and anything it doesn't answer is "couldn't tell".
 - **CLI**: `devsweep security` prints the protections first (`✓`/`!`/`?`, title, status, what to do when not on).

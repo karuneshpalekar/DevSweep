@@ -10,7 +10,10 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace DevSweep.App.Views;
 
-/// <summary>Clean up: filter by kind, grouped by risk, size with its confidence, selection, ⓘ inspector, Review.</summary>
+/// <summary>
+/// Clean up: filter by kind, grouped by risk, size with its confidence, selection, ⓘ inspector, Review. Also Clean up, Ignored (the
+/// sidebar's Ignored row or the "N ignored" link): what's left out of every scan, with Stop ignoring; and the Undo notice after Always ignore.
+/// </summary>
 internal static class CleanUpView
 {
     public static UIElement Build(MainViewModel model, Subscriptions subs, MainWindow window)
@@ -28,24 +31,38 @@ internal static class CleanUpView
         // keeps them and shows a small ring after the subtitle ("· scanning again"). No list of checks, as on the Mac.
         LoadingState firstScan = ScanStatusView.FirstScan(model.Scan, subs);
         StackPanel subtitleLine = Ds.BusySubtitle(subtitle, out ProgressRing scanningAgain);
-        UIElement commands = Ds.CommandBar(filters, search);
+        HyperlinkButton ignoredLink = Ui.Link(vm.IgnoredLinkText, vm.ShowIgnored, "See what's left out of scans, and bring it back");
+        Ui.Tip(ignoredLink, "See what's left out of scans, and bring it back");
+        UIElement commands = Ds.CommandBar(filters, search, ignoredLink);
         StackPanel page = Ui.V(Tokens.Space4,
             Ds.PageHeader("Clean up", subtitleLine, ScanButtons.Build(model.Scan, subs)),
             commands,
             list);
-        subs.On(model.Scan, null, () =>
+        void ShowCommands()
         {
             Ui.Show(scanningAgain, model.Scan.IsScanning && model.Scan.HasScanned);
-            Ui.Show(commands, model.Scan.HasScanned);
-        });
+            Ui.Show(commands, model.Scan.HasScanned && !vm.ShowingIgnored);
+            Ui.Show(ignoredLink, vm.IgnoredCount > 0);
+            ignoredLink.Content = vm.IgnoredLinkText;
+            AutomationProperties.SetName(ignoredLink, vm.IgnoredLinkText + ": see what's left out of scans, and bring it back");
+        }
+
+        subs.On(model.Scan, null, ShowCommands);
+        subs.On(vm, nameof(CleanUpViewModel.ShowingIgnored), ShowCommands);
+        subs.On(vm, nameof(CleanUpViewModel.IgnoredCount), ShowCommands);
 
         var column = new Grid();
         column.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         column.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        column.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         column.Children.Add(Ds.PageScroll(page));
+        var undo = new Border { Padding = new Thickness(Tokens.PageGutter, Tokens.Space2, Tokens.PageGutter, Tokens.Space2) };
+        Grid.SetRow(undo, 1);
+        column.Children.Add(undo);
         UIElement bar = SelectionBar(vm);
-        Grid.SetRow((FrameworkElement)bar, 1);
+        Grid.SetRow((FrameworkElement)bar, 2);
         column.Children.Add(bar);
+        subs.On(vm, nameof(CleanUpViewModel.JustIgnored), () => RenderUndo(vm, undo));
 
         var panel = new SidePanel(
             column,
@@ -68,6 +85,9 @@ internal static class CleanUpView
         subs.OnCollection(vm.Filters, () => RenderFilters(vm, filters));
         subs.On(vm, nameof(CleanUpViewModel.SelectedKind), () => RenderFilters(vm, filters));
         subs.OnCollection(vm.Groups, () => RenderList(model, vm, list, subs, groupLinks, firstScan));
+        subs.On(vm, nameof(CleanUpViewModel.ShowingIgnored), () => RenderList(model, vm, list, subs, groupLinks, firstScan));
+        subs.On(vm, nameof(CleanUpViewModel.IgnoredItems), () => RenderList(model, vm, list, subs, groupLinks, firstScan));
+        subs.On(vm, nameof(CleanUpViewModel.IgnoredNote), () => RenderList(model, vm, list, subs, groupLinks, firstScan));
         // The scan report is not shown on this page; Settings, Troubleshooting has "Copy scan report".
         subs.On(model.Scan, nameof(ScanViewModel.Report), () => RenderList(model, vm, list, subs, groupLinks, firstScan));
         subs.On(model.Scan, nameof(ScanViewModel.IsScanning), () => RenderList(model, vm, list, subs, groupLinks, firstScan));
@@ -79,9 +99,81 @@ internal static class CleanUpView
             }
         });
         subs.On(vm, nameof(CleanUpViewModel.Inspected), () => panel.Select(vm.Inspected?.Id));
-        subs.On(vm, nameof(CleanUpViewModel.SelectedCount), () => Ui.Show(bar, model.Scan.HasScanned && vm.All.Count > 0));
-        subs.On(model.Scan, null, () => Ui.Show(bar, model.Scan.HasScanned && vm.All.Count > 0));
+        void ShowBar() => Ui.Show(bar, model.Scan.HasScanned && vm.All.Count > 0 && !vm.ShowingIgnored);
+        subs.On(vm, nameof(CleanUpViewModel.SelectedCount), ShowBar);
+        subs.On(vm, nameof(CleanUpViewModel.ShowingIgnored), ShowBar);
+        subs.On(model.Scan, null, ShowBar);
         return panel.Root;
+    }
+
+    /// <summary>Right after Always ignore: what happened, and Undo (the Mac's bar above the selection bar).</summary>
+    private static void RenderUndo(CleanUpViewModel vm, Border host)
+    {
+        if (vm.JustIgnored is not { } row)
+        {
+            host.Child = null;
+            host.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        InfoBar notice = Ds.Banner(BannerKind.Info, $"{row.Title} will be left out of every scan.", actionLabel: "Undo", action: vm.UndoIgnore);
+        notice.IsClosable = true;
+        notice.CloseButtonClick += (_, _) => vm.DismissUndo();
+        if (notice.ActionButton is ButtonBase undo)
+        {
+            AutomationProperties.SetName(undo, $"Undo: show {row.Title} in Clean up again");
+        }
+
+        host.Child = notice;
+        host.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Clean up, Ignored: everything left out of scans by name, with Stop ignoring (works before any scan).</summary>
+    private static void RenderIgnored(CleanUpViewModel vm, StackPanel list)
+    {
+        if (vm.IgnoredNote is { } note)
+        {
+            list.Children.Add(Ds.Banner(BannerKind.Info, note));
+        }
+
+        IReadOnlyList<IgnoredRow> items = vm.IgnoredItems;
+        if (items.Count == 0)
+        {
+            list.Children.Add(Ds.Card(Ds.EmptyState(Icons.Hidden, "Nothing ignored", "To leave something out of every scan, right-click it in Clean up and choose Always ignore. It moves here, so you can bring it back.")));
+            return;
+        }
+
+        var rows = new List<UIElement>();
+        foreach (IgnoredRow item in items)
+        {
+            FontIcon icon = Ui.Icon(Icons.Hidden, 16);
+            Ui.Tint(icon, "TextFillColorSecondaryBrush");
+            icon.VerticalAlignment = VerticalAlignment.Center;
+            TextBlock detail = Ui.Caption(item.Detail);
+            detail.MaxLines = 1;
+            detail.TextTrimming = TextTrimming.CharacterEllipsis;
+            StackPanel text = Ui.V(0, Ui.Text(item.Title, "DsStrong", maxLines: 1), detail);
+            text.VerticalAlignment = VerticalAlignment.Center;
+            Ui.Tip(text, item.InLastScan ? item.Detail : item.Detail + ". Not in the last scan, so it shows again after the next one.");
+            Button stop = Ui.Button("Stop ignoring", () => vm.StopIgnoring(item), $"Stop ignoring {item.Title}");
+            stop.VerticalAlignment = VerticalAlignment.Center;
+            var line = new Grid { ColumnSpacing = Tokens.Space3, Padding = new Thickness(Tokens.Space3, Tokens.Space2, Tokens.Space3, Tokens.Space2) };
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(text, 1);
+            Grid.SetColumn(stop, 2);
+            line.Children.Add(icon);
+            line.Children.Add(text);
+            line.Children.Add(stop);
+            AutomationProperties.SetName(line, $"{item.Title}, {item.Detail}");
+            rows.Add(line);
+        }
+
+        Grid header = Ui.Row(Ui.H(Tokens.Space3, Ui.Text("Left out of every scan", "DsStrong"), Ui.Secondary(Words.Items(items.Count))));
+        header.Margin = new Thickness(Tokens.Space1, 0, Tokens.Space1, 0);
+        list.Children.Add(Ui.V(Tokens.Space2, header, Ds.RowsCard(rows)));
+        list.Children.Add(Ui.Caption("DevSweep doesn't list or measure these. Stop ignoring shows an item in Clean up again right away when the last scan found it; otherwise it shows after the next scan."));
     }
 
     private static string GroupLinkText(RiskGroup group)
@@ -108,6 +200,12 @@ internal static class CleanUpView
     {
         list.Children.Clear();
         groupLinks.Clear();
+        if (vm.ShowingIgnored)
+        {
+            RenderIgnored(vm, list);
+            return;
+        }
+
         if (!model.Scan.HasScanned)
         {
             list.Children.Add(model.Scan.IsScanning

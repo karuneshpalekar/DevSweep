@@ -71,9 +71,10 @@ public sealed partial class SidebarViewModel : ObservableObject
     /// <summary>Projects on this PC with commits that are not on a remote (the Mac's "needing push").</summary>
     public int ProjectsNeedingPush => _main.Projects.All.Count(p => p.OnDisk && p.Safety is { HasRemote: true, UnpushedCommits: > 0 });
 
-    /// <summary>Tools that need attention plus security findings that need action (what Home's attention list draws from).</summary>
+    /// <summary>Tools that need attention plus security findings that need action and protections that are off (what Home's attention list draws from).</summary>
     public int HealthAttentionCount => _main.Health.Report is null ? 0
-        : (_main.Health.Report.Versions is null ? 0 : _main.Health.FilterCount(ToolsFilter.NeedsAttention)) + _main.Health.NeedsAction.Count;
+        : (_main.Health.Report.Versions is null ? 0 : _main.Health.FilterCount(ToolsFilter.NeedsAttention)) + _main.Health.NeedsAction.Count
+          + _main.Health.ProtectionsNeedingAttention.Count;
 
     /// <summary>Up to two of the most important things, as the cards under "Needs your attention".</summary>
     public IReadOnlyList<AttentionRow> Cards => [.. _main.Home.Attention.Where(a => a.Place == "health").Take(MaxCards)];

@@ -462,6 +462,8 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
         {
             await SidebarSubRowsAsync(suffix);
         }
+
+        await IgnoredAsync(suffix, full);
         model.CleanUp.Inspect(model.CleanUp.All.First(f => f.Id == "pnpm-store"));
         await ShotAsync("inspector", suffix);
         RequireOnScreen("Select pnpm store for cleaning", "the pinned footer of the inspector");
@@ -793,6 +795,7 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
             model.CleanUp.Inspect(model.CleanUp.All.First(f => f.Id == "pnpm-store"));
             await ShotAsync("cleanup", "highcontrast");
             model.CleanUp.Inspected = null;
+            await IgnoredAsync("highcontrast", full: false);
             await model.Review.OpenAsync(model.CleanUp.All.Where(f => f.CanSelect).Take(5).Select(f => new PlannedAction(f.Finding, f.ChosenAction)).ToList());
             await ShotAsync("review", "highcontrast");
             model.Review.Close();
