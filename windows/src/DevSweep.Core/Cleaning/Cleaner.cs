@@ -416,7 +416,7 @@ public sealed class Cleaner(
     {
         ArgumentNullException.ThrowIfNull(argv);
         ArgumentNullException.ThrowIfNull(profile);
-        if (argv.Count == 0 || argv[0].Contains('\', StringComparison.Ordinal) || argv[0].Contains('/', StringComparison.Ordinal))
+        if (argv.Count == 0 || argv[0].Contains('\\', StringComparison.Ordinal) || argv[0].Contains('/', StringComparison.Ordinal))
         {
             return argv;
         }
