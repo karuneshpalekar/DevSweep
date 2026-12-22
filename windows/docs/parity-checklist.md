@@ -48,6 +48,9 @@ P4 (2026-11-17) opened the `windows-p4-polish` shots (details in `p4-polish.md`)
 | Quit-first blocking app with a Quit button | Inspector, Review rows | built (P4); the button is on screen in `inspector-blocked` and `review`, the real quit is not verified against a real app | P4 |
 | Selection bar, Review N items (Review 0 items, disabled) | Clean up bottom bar | verified-by-screenshot (light) | P4 |
 | Scan progress, per-check list, scan report | Clean up | built | P4 |
+| Undo right after "Always ignore" (Mac 0.12.0) | Clean up, an Undo notice (InfoBar) above the selection bar, for the row menu and the inspector | built (P25); see p25-ignored.md for the shots | P25 |
+| "N ignored" link; Ignored under Clean up in the sidebar with a count, there before a scan; list by name with Stop ignoring (Mac 0.12.0, 0.12.1) | Clean up command bar link; sidebar sub-row Ignored; Clean up, Ignored page | built (P25); see p25-ignored.md | P25 |
+| Bringing an item back shows it without a new scan | Clean up (from the last scan's findings; one the last scan lacked says it shows after the next scan, where the Mac scans again) | built (P25), view-model tests | P25 |
 
 ## Review and History
 

@@ -264,7 +264,6 @@ internal static class SettingsParts
         return SettingsView.Section("Default editor", [SettingsView.Setting("Open in editor uses", "Detected: VS Code, VS Code Insiders, Visual Studio, Rider, Cursor, Windsurf. With none, File Explorer opens.", editor)]);
     }
 
-    /// <summary>Ignored items, each with Stop ignoring.</summary>
     /// <summary>Folders DevSweep never scans (P14, Mac Settings): Add folder, Remove; the CLI uses the same list.</summary>
     public static StackPanel Excluded(SettingsViewModel vm, Subscriptions subs, MainWindow window)
     {
@@ -313,6 +312,7 @@ internal static class SettingsParts
             "Nothing inside these folders is listed, measured or cleaned, and Projects doesn't look in them. The devsweep command line uses the same list. DevSweep scans again after each change.");
     }
 
+    /// <summary>Ignored items, each with Stop ignoring (the same saved list as Clean up, Ignored in the sidebar).</summary>
     public static StackPanel Ignored(SettingsViewModel vm, Subscriptions subs)
     {
         var host = new Border();
@@ -331,7 +331,7 @@ internal static class SettingsParts
 
             host.Child = Ds.RowsCard(rows);
         });
-        return SettingsView.Section("Ignored items", host, "These are left out of every scan.");
+        return SettingsView.Section("Ignored items", host, "These are left out of every scan. Clean up, Ignored in the sidebar has the same list, and an item you bring back shows in Clean up again at once.");
     }
 
     /// <summary>Permissions and privacy, in Windows words: what is read, what leaves the PC, Controlled folder access.</summary>
