@@ -57,6 +57,20 @@ public sealed class PackPathRuleTests(ITestOutputHelper output) : IDisposable
     [InlineData("android-platforms", @"{Local}\Android\Sdk\platforms\android-30\android.jar|60;{Local}\Android\Sdk\platforms\android-33\a|1;{Local}\Android\Sdk\platforms\android-34\a|1;{Local}\Android\Sdk\platforms\android-35\a|1", @"{Local}\Android\Sdk\platforms\android-30")]
     [InlineData("android-ndk", @"{Local}\Android\Sdk\ndk\25.1.8937393\a|110;{Local}\Android\Sdk\ndk\26.1.10909125\a|1", @"{Local}\Android\Sdk\ndk\25.1.8937393")]
     [InlineData("windows-sdks", @"{ProgramFilesX86}\Windows Kits\10\Include\10.0.19041.0\um\a.h|60;{ProgramFilesX86}\Windows Kits\10\Lib\10.0.19041.0\um\a.lib|60;{ProgramFilesX86}\Windows Kits\10\Include\10.0.22621.0\a|1;{ProgramFilesX86}\Windows Kits\10\Include\10.0.26100.0\a|1", @"{ProgramFilesX86}\Windows Kits\10\Include\10.0.19041.0;{ProgramFilesX86}\Windows Kits\10\Lib\10.0.19041.0")]
+    // P14 (Mac 12-more-caches, 64-ai-tools, 40-android).
+    [InlineData("bun-cache", @"{Profile}\.bun\install\cache\react@18\index.js|60", @"{Profile}\.bun\install\cache")]
+    [InlineData("corepack-cache", @"{Local}\node\corepack\v1\pnpm\9.0.0\dist\pnpm.cjs|60", @"{Local}\node\corepack")]
+    [InlineData("deno-cache", @"{Local}\deno\remote\https\deno.land\a|60", @"{Local}\deno")]
+    [InlineData("prisma-engines", @"{Profile}\.cache\prisma\master\abc\windows\query_engine.dll.node|60", @"{Profile}\.cache\prisma")]
+    [InlineData("poetry-cache", @"{Local}\pypoetry\Cache\cache\repositories\pypi\a|30;{Local}\pypoetry\Cache\artifacts\b\c.whl|30;{Local}\pypoetry\Cache\virtualenvs\app-py3.12\pyvenv.cfg|30", @"{Local}\pypoetry\Cache\cache;{Local}\pypoetry\Cache\artifacts")]
+    [InlineData("dart-pub-cache", @"{Local}\Pub\Cache\hosted\pub.dev\http-1.2.0\lib\http.dart|110;{Local}\Pub\Cache\bin\tool.bat|1", @"{Local}\Pub\Cache\hosted")]
+    [InlineData("zig-cache", @"{Local}\zig\o\abc\main.exe|110", @"{Local}\zig")]
+    [InlineData("terraform-plugin-cache", @"{Roaming}\terraform.d\plugin-cache\registry.terraform.io\hashicorp\aws\5.0.0\windows_amd64\provider.exe|110", @"{Roaming}\terraform.d\plugin-cache")]
+    [InlineData("kube-cache", @"{Profile}\.kube\cache\discovery\localhost\v1.json|60;{Profile}\.kube\config|1", @"{Profile}\.kube\cache")]
+    [InlineData("codex-runtimes", @"{Profile}\.cache\codex-runtimes\node-22\node.exe|110", @"{Profile}\.cache\codex-runtimes")]
+    [InlineData("playwright-mcp-caches", @"{Local}\ms-playwright-mcp\mcp-chrome-1a2b\Default\Cache\Cache_Data\a|60;{Local}\ms-playwright-mcp\mcp-chrome-1a2b\Default\Cookies|1", @"{Local}\ms-playwright-mcp\mcp-chrome-1a2b\Default\Cache")]
+    [InlineData("puppeteer-browsers", @"{Profile}\.cache\puppeteer\chrome\win64-131\chrome.exe|110", @"{Profile}\.cache\puppeteer")]
+    [InlineData("android-cache", @"{Profile}\.android\cache\sdkbin-1_a.zip|60;{Profile}\.android\debug.keystore|1", @"{Profile}\.android\cache")]
     public async Task Rule_finds_exactly_its_folders(string ruleId, string files, string expected)
     {
         long bytes = 0;

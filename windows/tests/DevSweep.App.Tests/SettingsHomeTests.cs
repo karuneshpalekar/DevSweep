@@ -196,6 +196,23 @@ public sealed class SettingsPageTests
     }
 
     [Fact]
+    public void Excluded_folders_are_added_and_removed_and_each_change_asks_for_a_rescan()
+    {
+        var vm = new SettingsViewModel(new AppSettingsStore(null), new SampleBackend());
+        int changes = 0;
+        vm.ExcludedFoldersChanged += (_, _) => changes++;
+        Assert.Equal([@"D:\client-work"], vm.ExcludedFolders);
+
+        vm.AddExcludedFolder(@"E:\vendor\");
+        vm.AddExcludedFolder(@"d:\CLIENT-WORK");
+
+        Assert.Equal([@"D:\client-work", @"E:\vendor"], vm.ExcludedFolders);
+        vm.RemoveExcludedFolder(@"D:\client-work");
+        Assert.Equal([@"E:\vendor"], vm.ExcludedFolders);
+        Assert.Equal(3, changes);
+    }
+
+    [Fact]
     public void Troubleshooting_says_to_run_a_scan_first_and_then_copies_a_report_without_names()
     {
         var model = new MainViewModel(new SampleBackend(), new AppSettingsStore(null));

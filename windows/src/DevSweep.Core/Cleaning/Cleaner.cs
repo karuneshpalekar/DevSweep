@@ -164,10 +164,10 @@ public sealed class Cleaner(
             }
 
             // Checked again right before removal, in case something changed since the scan (Mac P14).
-            if (Safety.ExcludedFolders.Contains(item.Path, _options.ExcludedFolders))
+            if (Safety.ExcludedFolders.Touches(item.Path, _options.ExcludedFolders))
             {
                 item.Dispose();
-                return $"{item.Path} is in a folder you told DevSweep never to scan. Nothing was changed.";
+                return $"{item.Path} is in, or holds, a folder you told DevSweep never to scan. Nothing was changed.";
             }
 
             if (GitTracked.Refusal(item.Path) is { } tracked)

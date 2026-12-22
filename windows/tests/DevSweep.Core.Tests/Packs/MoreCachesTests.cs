@@ -69,6 +69,9 @@ public sealed class MoreCachesTests
         Assert.False(ExcludedFolders.Contains(@"C:\Users\Dev", folders));
         Assert.True(ExcludedFolders.Contains(@"E:\anything", ExcludedFolders.Normalize([@"E:\"])));
         Assert.False(ExcludedFolders.Contains(@"C:\x", []));
+        Assert.True(ExcludedFolders.Touches(@"C:\Users\Dev", folders));
+        Assert.True(ExcludedFolders.Touches(@"D:\client-work\app", folders));
+        Assert.False(ExcludedFolders.Touches(@"C:\Users\Dev\Secrets", folders));
     }
 
     [Fact]

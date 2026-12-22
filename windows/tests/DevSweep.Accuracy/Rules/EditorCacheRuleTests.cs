@@ -31,6 +31,12 @@ public sealed class EditorCacheRuleTests(ITestOutputHelper output) : IDisposable
         { "trae-caches", @"Trae\Cache", "Trae" },
         { "void-caches", @"Void\CachedExtensionVSIXs", "Void" },
         { "claude-desktop-caches", @"Claude\Code Cache", "Claude" },
+
+        // P14 (Mac 66-dev-app-caches.yml).
+        { "postman-caches", @"Postman\Cache", "Postman" },
+        { "insomnia-caches", @"Insomnia\Code Cache", "Insomnia" },
+        { "mongodb-compass-caches", @"MongoDB Compass\GPUCache", "MongoDB Compass" },
+        { "github-desktop-caches", @"GitHub Desktop\Cache", "GitHub Desktop" },
     };
 
     [Theory]

@@ -295,6 +295,79 @@ public sealed class CleanerTests : IDisposable
         Parts = [.. folders.Select((f, i) => new FindingPart(f, PartNames[i], string.Empty, Mb, "projects"))],
     };
 
+    [Fact]
+    public async Task A_folder_that_grew_a_lot_since_the_scan_is_refused()
+    {
+        string folder = _fixture.PathOf(@"grew\cache");
+        Allocate(Path.Combine(folder, "a.bin"), 200 * Mb);
+
+        ActionOutcome outcome = await Run(Finding(folder, Risk.Rebuilds, 2 * Mb), CleanActionKind.Delete);
+
+        _output.WriteLine(outcome.Message);
+        Assert.False(outcome.Succeeded);
+        Assert.True(outcome.NothingChanged);
+        Assert.Contains("much bigger than when DevSweep scanned it", outcome.Message, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(folder, "a.bin")));
+
+        // Small growth is never refused.
+        ActionOutcome small = await Run(Finding(folder, Risk.Rebuilds, 190 * Mb), CleanActionKind.Delete);
+        Assert.True(small.Succeeded, small.Message);
+    }
+
+    [Fact]
+    public async Task A_build_folder_with_files_tracked_by_git_is_refused()
+    {
+        if (Projects.GitFixture.SkipReason is { } reason)
+        {
+            Assert.Skip(reason);
+        }
+
+        string repo = _fixture.CreateDirectory("tracked-repo");
+        Projects.GitFixture.Git(repo, "init");
+        _fixture.CreateFile(@"tracked-repo\build\generate.ps1", 4096);
+        _fixture.CreateFile(@"tracked-repo\dist\bundle.js", 4096);
+        Projects.GitFixture.Git(repo, "add", "build/generate.ps1");
+        Projects.GitFixture.Git(repo, "commit", "-m", "build script");
+
+        ActionOutcome tracked = await Run(Finding(Path.Combine(repo, "build"), Risk.Rebuilds, 4096), CleanActionKind.Delete);
+        ActionOutcome untracked = await Run(Finding(Path.Combine(repo, "dist"), Risk.Rebuilds, 4096), CleanActionKind.Delete);
+
+        _output.WriteLine($"tracked: {tracked.Message}; untracked: {untracked.Message}");
+        Assert.False(tracked.Succeeded);
+        Assert.Contains("tracked by git", tracked.Message, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(repo, "build", "generate.ps1")));
+        Assert.True(untracked.Succeeded, untracked.Message);
+        Assert.False(Directory.Exists(Path.Combine(repo, "dist")));
+    }
+
+    [Fact]
+    public async Task Excluded_folders_are_refused_when_they_hold_or_contain_the_item()
+    {
+        string inside = _fixture.CreateFile(@"client\cache\a.bin", 4096);
+        string holder = _fixture.PathOf("tool");
+        string kept = _fixture.CreateFile(@"tool\client-copy\b.bin", 4096);
+        Cleaner cleaner = NewCleaner(new CleanerOptions { ExcludedFolders = [_fixture.PathOf("client"), _fixture.PathOf(@"tool\client-copy")] });
+
+        ActionOutcome first = await Perform(cleaner, Finding(Path.GetDirectoryName(inside)!, Risk.Rebuilds, 4096), new CleanAction(CleanActionKind.Delete));
+        ActionOutcome second = await Perform(cleaner, Finding(holder, Risk.Rebuilds, 4096), new CleanAction(CleanActionKind.Delete));
+
+        _output.WriteLine($"{first.Message} / {second.Message}");
+        Assert.False(first.Succeeded);
+        Assert.Contains("never to scan", first.Message, StringComparison.Ordinal);
+        Assert.False(second.Succeeded);
+        Assert.Contains("never to scan", second.Message, StringComparison.Ordinal);
+        Assert.True(File.Exists(inside));
+        Assert.True(File.Exists(kept));
+    }
+
+    private static void Allocate(string path, long bytes)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var stream = new FileStream(path, FileMode.Create, FileAccess.Write);
+        stream.SetLength(bytes);
+        stream.Write([1, 2, 3, 4]);
+    }
+
     private static Finding Finding(string path, Risk risk, long size)
         => new() { Id = Path.GetFileName(path), Title = Path.GetFileName(path), Risk = risk, Paths = [path], Size = size };
 

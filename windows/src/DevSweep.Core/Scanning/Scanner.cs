@@ -25,7 +25,7 @@ public sealed class Scanner(IReadOnlyList<Rule> rules, DetectorRegistry detector
         List<Rule> active = rules.Where(r => options.Categories is null || options.Categories.Contains(r.Category)).ToList();
 
         CheckResult[] checks = await new CheckRunner(detectors, context, options).RunAsync(active, cancellationToken).ConfigureAwait(false);
-        List<ClaimedCandidate> work = PathClaims.Resolve(checks, context.ExcludedFolders.Count == 0 ? null : context.IsExcluded);
+        List<ClaimedCandidate> work = PathClaims.Resolve(checks, context.ExcludedFolders.Count == 0 ? null : context.TouchesExcluded);
         var openFilesClock = Stopwatch.StartNew();
         OpenFilesSummary? openFiles = context.OpenFiles is { } probe
             ? await Task.Run(() => OpenFilesCheck.Apply(work, probe, options.OpenFilesTimeout, cancellationToken), cancellationToken).ConfigureAwait(false)

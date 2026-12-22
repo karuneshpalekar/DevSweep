@@ -62,7 +62,13 @@ public static class GitTracked
 
         GitCall call = GitCall.ReadOnly with { Timeout = timeout ?? TimeSpan.FromSeconds(15), MaxOutputChars = 4 * 1024 * 1024 };
         GitResult result = runner.RunAsync(parent, ["ls-files", "-z", "--", Path.GetFileName(trimmed)], call).GetAwaiter().GetResult();
-        return result.Ok ? result.NulSeparated().Count : null;
+        if (result.Ok)
+        {
+            return result.NulSeparated().Count;
+        }
+
+        // A ".git" that git doesn't take for a repository (a stray or broken folder) holds no tracked files.
+        return result.Command.StartError is null && result.Error.Contains("not a git repository", StringComparison.OrdinalIgnoreCase) ? 0 : null;
     }
 
     /// <summary>The reason <paramref name="folder"/> may not go, or null: tracked files, or git couldn't say.</summary>

@@ -101,6 +101,23 @@ public sealed class ExcludedFolders(string? file)
         return false;
     }
 
+    /// <summary>
+    /// True when removing <paramref name="path"/> would reach into an excluded folder: the path is in one,
+    /// or an excluded folder is inside it (a cache folder that holds a folder you excluded).
+    /// </summary>
+    public static bool Touches(string path, IReadOnlyList<string> folders)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(folders);
+        if (Contains(path, folders))
+        {
+            return true;
+        }
+
+        string trimmed = Trim(path);
+        return folders.Any(folder => Contains(folder, [trimmed]));
+    }
+
     /// <summary>Full paths, without a trailing separator (a drive root keeps its <c>\</c>), each once.</summary>
     public static List<string> Normalize(IEnumerable<string> folders)
     {

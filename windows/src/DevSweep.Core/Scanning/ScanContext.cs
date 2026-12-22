@@ -49,6 +49,9 @@ public sealed class ScanContext
     /// <summary>True when <paramref name="path"/> is in a folder DevSweep never scans.</summary>
     public bool IsExcluded(string path) => Safety.ExcludedFolders.Contains(path, ExcludedFolders);
 
+    /// <summary>True when cleaning <paramref name="path"/> would reach into an excluded folder (in one, or holding one).</summary>
+    public bool TouchesExcluded(string path) => Safety.ExcludedFolders.Touches(path, ExcludedFolders);
+
     /// <summary>The registry the engine reads (read only; a fake one in tests).</summary>
     public IRegistryReader Registry { get; init; } = WindowsRegistryReader.Instance;
 
