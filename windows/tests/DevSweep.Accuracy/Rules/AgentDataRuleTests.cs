@@ -6,7 +6,6 @@ using DevSweep.Core.Packs.Detectors;
 using DevSweep.Core.Platform;
 using DevSweep.Core.Platform.Quarantine;
 using DevSweep.Core.Platform.Recycling;
-using DevSweep.Core.Projects.Git;
 using DevSweep.Core.Rules;
 using DevSweep.Core.Safety;
 using DevSweep.Core.Scanning;
@@ -201,7 +200,7 @@ public sealed class AgentDataRuleTests(ITestOutputHelper output) : IDisposable
         Assert.SkipWhen(GitFixture.SkipReason is not null, GitFixture.SkipReason ?? string.Empty);
         string app = Repo("app");
         string brave = Worktree(app, "brave");
-        MachineFixture.Allocate(Path.Join(brave, "node_modules", "dep", "big.bin"), 2 * Mb); // Ignored: a warning, not a reason.
+        MachineFixture.Allocate(Path.Join(brave, "node_modules", "dep", "big.bin"), 25 * Mb); // Ignored: a warning, not a reason (and over the rule's 20 MB).
         string fresh = Worktree(app, "fresh");
         string untracked = Worktree(app, "untracked");
         File.WriteAllText(Path.Join(untracked, "notes.txt"), "work");
@@ -216,21 +215,15 @@ public sealed class AgentDataRuleTests(ITestOutputHelper output) : IDisposable
             MachineFixture.Age(wt, DateTime.UtcNow.AddDays(-60));
         }
 
-        ScanResult result = await _machine.ScanAsync([Category.Projects], projectRoots: [Src], userPack: WorktreePack);
+        ScanResult result = await _machine.ScanAsync([Category.Projects], projectRoots: [Src]);
         Log(result);
-        foreach (CheckReport check in result.Report.Checks.Where(c => c.Kind == "agentWorktrees"))
-        {
-            output.WriteLine($"{check.Id}: {check.Outcome}, found {check.Found}, notes [{string.Join(" | ", check.Notes)}], denied [{string.Join(" | ", check.AccessDenied)}]");
-        }
 
-        output.WriteLine($"brave: {await AgentWorktree.ProblemAsync(GitCli.Default, brave, Ct) ?? "no problem"}, changed {Directory.GetLastWriteTimeUtc(brave):O}");
-
-        Finding finding = Assert.Single(result.Findings, f => f.RuleId == "test-worktrees");
+        Finding finding = Assert.Single(result.Findings, f => f.RuleId == "agent-worktrees");
         Assert.Equal("Agent worktree brave", finding.Title);
         Assert.Equal([brave], finding.Paths);
         Assert.StartsWith("app · last changed", finding.Subtitle, StringComparison.Ordinal);
         Assert.Contains(finding.Checks, c => c.Status == CheckStatus.Warning && c.Text.Contains("files git ignores", StringComparison.Ordinal));
-        string notes = string.Join(" | ", result.Report.Checks.Single(c => c.Id == "test-worktrees").Notes);
+        string notes = string.Join(" | ", result.Report.Checks.Single(c => c.Id == "agent-worktrees").Notes);
         output.WriteLine(notes);
         Assert.Contains("has uncommitted or untracked files", notes, StringComparison.Ordinal);
         Assert.Contains("has commits that aren't on a remote", notes, StringComparison.Ordinal);
@@ -273,24 +266,6 @@ public sealed class AgentDataRuleTests(ITestOutputHelper output) : IDisposable
         Assert.DoesNotContain(result.Findings, f => f.RuleId != "claude-desktop-vm" && f.Paths.Any(p => p.Contains("vm_bundles", StringComparison.OrdinalIgnoreCase)));
         Assert.False(SafetyGuard.ForCurrentUser().CheckLexically(vm).Allowed);
     }
-
-    private const string WorktreePack = """
-        rules:
-          - id: test-worktrees
-            title: Agent worktree
-            category: projects
-            risk: leftover
-            detector:
-              kind: agentWorktrees
-              unusedDays: 14
-              roots: ['{Profile}\src']
-            actions:
-              - kind: trash
-            explain:
-              what: "A copy of {{project}} called {{name}}."
-              why: "{{size}}, last changed {{ago}}."
-              ifDeleted: "{{project}} isn't touched."
-        """;
 
     /// <summary>A Claude Code session for <paramref name="cwd"/> in the folder Claude Code would use (or <paramref name="folder"/>).</summary>
     private string Session(string cwd, int daysAgo, long bytes, string? folder = null, bool withFolder = false)
