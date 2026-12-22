@@ -24,13 +24,24 @@ Windows 11 (22H2, build 22621) or later, x64.
    Click **More info**, then **Run anyway**. Check the download against `SHA256SUMS.txt` if you like
    (`Get-FileHash .\DevSweep-<version>-win-x64-setup.exe`).
 
+The installer also puts the `devsweep` command on your PATH (for you only: it adds
+`%LOCALAPPDATA%\Programs\DevSweep\scripts` to your user PATH, and uninstalling takes it off again). Open a new
+terminal and try `devsweep scan`, `devsweep security` or `devsweep ports` (`--json` for each).
+
 To upgrade, run a newer setup over the old one (it closes DevSweep and keeps your data). To uninstall,
 use Settings, Apps; History, settings and the quarantine in `%LOCALAPPDATA%\DevSweep` are kept unless
 you choose to delete them. Silent install/uninstall switches are in [M6](docs/m6-packaging.md).
 
 **No installer:** `DevSweep-<version>-win-x64-portable.zip`. Right-click the zip, Properties, tick
-**Unblock** (or `Unblock-File` in PowerShell), extract, run `DevSweep.exe`. The command line is
+**Unblock** (or `Unblock-File` in PowerShell), extract, run `DevSweep.exe`. The portable copy leaves your PATH
+alone; the command is `scripts\devsweep.exe` inside it. The command line on its own is
 `devsweep-cli-<version>-win-x64.zip`.
+
+**Ask your coding agent:** in Settings, AI coding agents, add DevSweep's skill to Claude Code
+(`%USERPROFILE%\.claude\skills\devsweep`) or Codex (`%USERPROFILE%\.agents\skills\devsweep`), or run
+`devsweep skill install`. Then ask "what's filling up my disk?" or "is anything insecure on this PC?". The skill
+covers DevSweep's read-only commands and tells the agent not to delete what they find: cleaning stays in the app,
+where you review it. Remove takes away only the file DevSweep added.
 
 **winget and Scoop (after 0.3.0 is published):**
 

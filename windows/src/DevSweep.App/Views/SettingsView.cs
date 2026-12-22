@@ -12,7 +12,7 @@ namespace DevSweep.App.Views;
 
 /// <summary>
 /// Settings as the Mac has it, one scrolling page of sections (Appearance, Updates, Open at login, Scheduled scans, Alerts, GitHub accounts,
-/// Downloads, Project folders, Default editor, Ignored items, Scanning, Permissions and privacy, Troubleshooting, Modules, About), with a row
+/// Downloads, Project folders, Default editor, Ignored items, Scanning, Permissions and privacy, AI coding agents, Troubleshooting, Modules, About), with a row
 /// of chips that jump to a group in one click and a "Search settings" box that shows only the sections that match.
 /// </summary>
 internal static class SettingsView
@@ -52,6 +52,7 @@ internal static class SettingsView
         Add("ignored", SettingsParts.Ignored(vm, subs));
         Add("scanning", Scanning(vm));
         Add("permissions", SettingsParts.Permissions(vm, subs));
+        Add("agents", SettingsParts.Agents(vm, subs));
         Add("troubleshooting", SettingsParts.Troubleshooting(vm, subs));
         Add("modules", Modules(vm, subs));
         Add("about", About(vm));

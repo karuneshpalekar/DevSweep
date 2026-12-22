@@ -28,3 +28,18 @@ Draft notes for the next Windows release. Each milestone adds its own section; r
 - **Bringing an item back shows it at once.** If the last scan found it, it's back in Clean up right away, without scanning
   again. If the last scan didn't have it, DevSweep says it will show after the next scan.
 - Settings, Ignored items still lists the same items, and stopping there brings them back at once too.
+
+## Ask your coding agent, and devsweep on PATH (P24)
+
+- **Settings, AI coding agents** adds a DevSweep skill to Claude Code or Codex. Ask "what's filling up my disk?" and
+  the agent runs DevSweep's read-only checks (scan, security, ports, tools, projects) and explains the answer. The
+  skill tells agents never to clean or delete anything: cleaning stays in the app, where you review it. Each agent's
+  row says whether it's on this PC and whether the skill is added, with Add, Update (when an older version is there)
+  and Remove. Remove deletes only the file DevSweep added, and a different skill called devsweep is left alone.
+- **The `devsweep` command is on your PATH.** The installer adds DevSweep's `scripts` folder to your user PATH (no
+  administrator rights) and the uninstaller takes it off; upgrading never adds it twice. Open a new terminal and try
+  `devsweep scan`, `devsweep security` or `devsweep ports`. Settings shows whether it's on PATH. The portable zip
+  leaves PATH alone, and Scoop already adds the command. The skill also names devsweep's full path, so agents can run
+  it either way.
+- `devsweep skill` prints the skill; `devsweep skill install`, `remove` and `status` do the same as Settings from the
+  command line.

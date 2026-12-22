@@ -94,6 +94,7 @@ def check_winget(root, version, sums):
                 check(sha.lower() == sums.get(setup), f"InstallerSha256 matches SHA256SUMS.txt ({setup})")
         check(inst.get("InstallerType") == "inno" and inst.get("Scope") == "user", "InstallerType inno, Scope user")
         check(inst.get("ProductCode") == PRODUCT_CODE, f"ProductCode {PRODUCT_CODE}")
+        check(inst.get("Commands") == ["devsweep"], "Commands: devsweep (Setup puts it on the user PATH)")
         entries = inst.get("AppsAndFeaturesEntries") or [{}]
         check(entries[0].get("DisplayVersion") == version and entries[0].get("ProductCode") == PRODUCT_CODE, "AppsAndFeaturesEntries: version and product code")
     loc = docs.get("defaultLocale")

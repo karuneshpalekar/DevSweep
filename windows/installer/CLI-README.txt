@@ -11,6 +11,9 @@ Try:
     devsweep.exe scan --exact --explain
     devsweep.exe history
     devsweep.exe --help
+    devsweep.exe skill install         adds DevSweep's read-only skill to Claude Code and Codex
+
+The DevSweep installer already puts devsweep on your PATH; this zip is for using it without the app.
 
 No administrator rights are needed. The CLI and the DevSweep app share History, settings and the
 quarantine in %LOCALAPPDATA%\DevSweep.

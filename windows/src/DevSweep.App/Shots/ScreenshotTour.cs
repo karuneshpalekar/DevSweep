@@ -790,6 +790,9 @@ internal sealed partial class ScreenshotTour(MainWindow window, MainViewModel mo
             model.OpenSettings("permissions");
             await window.WaitForRenderAsync();
             await ShotAsync("settings-privacy", "highcontrast");
+            model.OpenSettings("agents");
+            await window.WaitForRenderAsync();
+            await ShotAsync("settings-agents", "highcontrast");
             await GoAsync("home");
             await GoAsync("cleanup");
             model.CleanUp.Inspect(model.CleanUp.All.First(f => f.Id == "pnpm-store"));

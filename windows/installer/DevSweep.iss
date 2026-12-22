@@ -9,6 +9,8 @@
 ; Silent uninstall: "%LOCALAPPDATA%\Programs\DevSweep\unins000.exe" /VERYSILENT [/REMOVEUSERDATA]
 ; /REMOVEUSERDATA (uninstall only) also deletes %LOCALAPPDATA%\DevSweep: History, settings and the
 ; quarantine. Without it, user data is never touched.
+; P24: the devsweep command (scripts\devsweep.exe) goes on the user's PATH (HKCU\Environment\Path, never the
+; machine's): added once on install and upgrade, removed on uninstall, other entries left as they were.
 
 #ifndef AppVersion
   #error AppVersion is required, for example /DAppVersion=0.1.0
@@ -64,6 +66,8 @@ UninstallDisplayIcon={app}\{#AppExe},0
 CloseApplications=no
 RestartApplications=no
 SetupLogging=yes
+; Tell Windows (WM_SETTINGCHANGE "Environment") that PATH changed, after Setup and after the uninstaller.
+ChangesEnvironment=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -87,6 +91,105 @@ Type: dirifempty; Name: "{app}"
 [Code]
 const
   UserDataFolderName = 'DevSweep';
+  EnvironmentKey = 'Environment';
+  CliFolderName = 'scripts';
+
+// ---- P24: devsweep on the user's PATH -------------------------------------------------------------------------------
+// The entry is {app}\scripts. Entries are compared without case and without a trailing backslash, so an upgrade (or a
+// PATH someone edited by hand) never gets a second copy. Only HKCU is touched: no administrator rights are needed.
+
+// The uninstaller tells running programs that PATH changed itself (Setup does it through ChangesEnvironment).
+function SendMessageTimeout(hWnd: Longint; Msg: Cardinal; wParam: Longint; lParam: String; fuFlags, uTimeout: Cardinal; var lpdwResult: Cardinal): Longint;
+  external 'SendMessageTimeoutW@user32.dll stdcall';
+
+procedure BroadcastEnvironmentChange;
+var
+  Answer: Cardinal;
+begin
+  // HWND_BROADCAST, WM_SETTINGCHANGE, "Environment", SMTO_ABORTIFHUNG, 5 s.
+  SendMessageTimeout($FFFF, $001A, 0, 'Environment', 2, 5000, Answer);
+end;
+
+function CliFolder: String;
+begin
+  Result := ExpandConstant('{app}') + '\' + CliFolderName;
+end;
+
+function SamePathEntry(A, B: String): Boolean;
+begin
+  A := Trim(RemoveQuotes(Trim(A)));
+  B := Trim(RemoveQuotes(Trim(B)));
+  while (Length(A) > 3) and (A[Length(A)] = '\') do A := Copy(A, 1, Length(A) - 1);
+  while (Length(B) > 3) and (B[Length(B)] = '\') do B := Copy(B, 1, Length(B) - 1);
+  Result := (A <> '') and (CompareText(A, B) = 0);
+end;
+
+// Keeps the entries of Path (a ;-separated list) that are not Entry, in order, without empty ones.
+function WithoutEntry(Path, Entry: String; var Found: Boolean): String;
+var
+  Rest, Part: String;
+  I: Integer;
+begin
+  Result := '';
+  Found := False;
+  Rest := Path;
+  while Rest <> '' do
+  begin
+    I := Pos(';', Rest);
+    if I = 0 then
+    begin
+      Part := Rest;
+      Rest := '';
+    end
+    else
+    begin
+      Part := Copy(Rest, 1, I - 1);
+      Rest := Copy(Rest, I + 1, Length(Rest));
+    end;
+    if Trim(Part) = '' then Continue;
+    if SamePathEntry(Part, Entry) then
+      Found := True
+    else if Result = '' then
+      Result := Part
+    else
+      Result := Result + ';' + Part;
+  end;
+end;
+
+procedure AddCliToPath;
+var
+  Path, Kept: String;
+  Found: Boolean;
+begin
+  if not RegQueryStringValue(HKEY_CURRENT_USER, EnvironmentKey, 'Path', Path) then Path := '';
+  Kept := WithoutEntry(Path, CliFolder, Found);
+  if Found then
+  begin
+    Log('PATH: ' + CliFolder + ' is already on the user PATH');
+    Exit;
+  end;
+  if Kept = '' then Path := CliFolder else Path := Kept + ';' + CliFolder;
+  if RegWriteExpandStringValue(HKEY_CURRENT_USER, EnvironmentKey, 'Path', Path) then
+    Log('PATH: added ' + CliFolder + ' to the user PATH')
+  else
+    Log('PATH: could not add ' + CliFolder + ' to the user PATH');
+end;
+
+procedure RemoveCliFromPath;
+var
+  Path, Kept: String;
+  Found: Boolean;
+begin
+  if not RegQueryStringValue(HKEY_CURRENT_USER, EnvironmentKey, 'Path', Path) then Exit;
+  Kept := WithoutEntry(Path, CliFolder, Found);
+  if not Found then Exit;
+  if Kept = '' then
+    RegDeleteValue(HKEY_CURRENT_USER, EnvironmentKey, 'Path')
+  else
+    RegWriteExpandStringValue(HKEY_CURRENT_USER, EnvironmentKey, 'Path', Kept);
+  Log('PATH: removed ' + CliFolder + ' from the user PATH');
+  BroadcastEnvironmentChange;
+end;
 
 function IsDevSweepRunning: Boolean;
 var
@@ -173,6 +276,7 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then RemoveOldProgramFiles;
+  if CurStep = ssPostInstall then AddCliToPath;
 end;
 
 function InitializeUninstall: Boolean;
@@ -189,6 +293,8 @@ var
   DataDir: String;
   RemoveData: Boolean;
 begin
+  // Before the files go, while {app} still names the install folder.
+  if CurUninstallStep = usUninstall then RemoveCliFromPath;
   if CurUninstallStep <> usPostUninstall then Exit;
   DataDir := ExpandConstant('{localappdata}') + '\' + UserDataFolderName;
   if not DirExists(DataDir) then Exit;

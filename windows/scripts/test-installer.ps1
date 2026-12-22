@@ -13,7 +13,10 @@
     - DevSweep.exe has the DevSweep logo embedded (every size of the .ico), Assets\DevSweep.ico and .png are
       installed beside it, and the shortcuts and the Apps & features entry use that icon;
     - a silent uninstall removes the program files, shortcuts and uninstall entry but keeps
-      %LOCALAPPDATA%\DevSweep, and /REMOVEUSERDATA removes it without following a junction out of it.
+      %LOCALAPPDATA%\DevSweep, and /REMOVEUSERDATA removes it without following a junction out of it;
+    - P24: the install puts <app>\scripts (devsweep.exe) on the USER PATH exactly once (HKCU\Environment, the
+      machine PATH untouched), `devsweep` then runs from a fresh PATH, the upgrade adds no second copy, the
+      uninstall takes it off again, and an entry that was already on the PATH survives all of it.
 #>
 param(
     [Parameter(Mandatory)] [string] $Setup,
@@ -40,6 +43,9 @@ $desktop = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'DevSwee
 $outside = Join-Path $env:TEMP 'devsweep-installer-outside'
 $step = 0
 New-Item -ItemType Directory -Force $LogDirectory | Out-Null
+
+$cliFolder = Join-Path $app 'scripts'
+$pathSentinel = 'C:\DevSweepInstallerTest\path-entry-that-must-survive'
 
 function Say([string] $Text) { $script:step++; Write-Host ("`n== {0}. {1}" -f $script:step, $Text) }
 function Assert([bool] $Condition, [string] $Message) { if (-not $Condition) { throw "ASSERT FAILED: $Message" } else { Write-Host "  ok: $Message" } }
@@ -100,6 +106,46 @@ function Assert-Installed([string] $Why) {
     Assert (-not (Get-ChildItem $app -Recurse -Filter *.pdb)) 'no .pdb files were installed'
 }
 
+# ---- P24: the user PATH, read raw from the registry (as Setup writes it, %VARIABLES% unexpanded) ----
+function Get-UserPath { (Get-Item 'HKCU:\Environment').GetValue('Path', $null, 'DoNotExpandEnvironmentNames') }
+function Get-MachinePath { (Get-Item 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment').GetValue('Path', $null, 'DoNotExpandEnvironmentNames') }
+function Test-SameEntry([string] $A, [string] $B) { $A.Trim().Trim('"').TrimEnd('\') -ieq $B.Trim().Trim('"').TrimEnd('\') }
+function Get-CliEntryCount { @((Get-UserPath) -split ';' | Where-Object { $_ -and (Test-SameEntry $_ $cliFolder) }).Count }
+
+function Assert-CliOnPath([string] $Why) {
+    $user = Get-UserPath
+    Write-Host "  user PATH: $user"
+    Assert ((Get-CliEntryCount) -eq 1) "$cliFolder is on the user PATH exactly once ($Why)"
+    Assert ((Get-Item 'HKCU:\Environment').GetValueKind('Path') -eq 'ExpandString') 'the user PATH is still REG_EXPAND_SZ'
+    Assert (@($user -split ';' | Where-Object { Test-SameEntry $_ $pathSentinel }).Count -eq 1) 'the entry that was already on the user PATH is still there'
+    Assert (-not (@((Get-MachinePath) -split ';') | Where-Object { $_ -and (Test-SameEntry $_ $cliFolder) })) 'the machine PATH was not touched'
+    Assert (Test-Path (Join-Path $cliFolder 'devsweep.exe')) 'devsweep.exe is in the folder on PATH'
+    # A terminal opened from now on gets PATH from the registry: build that PATH and run `devsweep` by name.
+    $saved = $env:Path
+    try {
+        $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine')
+        $found = (Get-Command devsweep -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+        Assert ($found -ieq (Join-Path $cliFolder 'devsweep.exe')) "devsweep resolves to the installed devsweep.exe from a fresh PATH ($found)"
+        $status = & devsweep skill status 2>&1 | Out-String
+        Write-Host ($status.TrimEnd() -replace '(?m)^', '  devsweep skill status: ')
+        Assert ($LASTEXITCODE -eq 0) 'devsweep skill status runs from PATH (exit 0, reads only)'
+        Assert ($status -match [regex]::Escape("devsweep is on PATH: $cliFolder")) 'devsweep says it is on PATH, from the installed folder'
+    }
+    finally { $env:Path = $saved }
+}
+
+function Assert-CliOffPath([string] $Why) {
+    $user = Get-UserPath
+    Write-Host "  user PATH: $user"
+    Assert ((Get-CliEntryCount) -eq 0) "$cliFolder is no longer on the user PATH ($Why)"
+    Assert (@($user -split ';' | Where-Object { Test-SameEntry $_ $pathSentinel }).Count -eq 1) 'the entry that was already on the user PATH is still there'
+}
+
+function Assert-SetupLog([string] $Name, [string] $Pattern, [string] $Message) {
+    $log = Join-Path $LogDirectory "$Name.log"
+    Assert ((Test-Path $log) -and (Select-String -Path $log -Pattern $Pattern -SimpleMatch -Quiet)) $Message
+}
+
 function Run-Smoke {
     $log = Join-Path $env:TEMP 'devsweep-app-smoke.txt'
     Remove-Item $log -ErrorAction SilentlyContinue
@@ -121,12 +167,21 @@ function Run-Smoke {
 Say 'Clean slate'
 Remove-Item -Recurse -Force $app, $data, $outside, $startMenu, $desktop -ErrorAction SilentlyContinue
 Assert (-not (Test-Path $uninstallKey)) 'no earlier DevSweep install is registered'
+# P24: remember the user PATH, take any earlier DevSweep entry off it, and add an entry that must survive.
+$originalUserPath = Get-UserPath
+$kept = @(($originalUserPath ?? '') -split ';' | Where-Object { $_ -and -not (Test-SameEntry $_ $cliFolder) -and -not (Test-SameEntry $_ $pathSentinel) })
+Set-ItemProperty 'HKCU:\Environment' -Name Path -Value (($kept + $pathSentinel) -join ';') -Type ExpandString
+Assert-CliOffPath 'before the first install'
 
 # ---------------------------------------------------------------- install
 Say 'Silent install (default tasks: Start Menu only)'
 Install -Name 'install-1'
 Assert-Installed 'first install'
 Assert (-not (Test-Path $desktop)) 'no desktop shortcut unless asked for'
+
+Say 'devsweep is on the user PATH (P24)'
+Assert-CliOnPath 'first install'
+Assert-SetupLog 'install-1' 'PATH: added' 'Setup logged that it added the folder to the user PATH'
 
 Say 'Run --smoke from the installed location'
 Run-Smoke
@@ -169,6 +224,8 @@ Assert (-not (Test-Path "$app\old-folder")) 'the stale folder from the old versi
 Assert (Test-Path $desktop) 'the desktop shortcut was created by the optional task'
 Assert-ShortcutIcon $desktop "$app\DevSweep.exe"
 Assert ((Test-Path "$data\installer-test-sentinel.txt") -and (Test-Path "$data\Quarantine\keep\restorable.bin")) 'the upgrade kept the data'
+Assert-CliOnPath 'after the upgrade: no second copy'
+Assert-SetupLog 'install-2-upgrade' 'is already on the user PATH' 'the upgrade found the PATH entry and added nothing'
 Run-Smoke
 
 # ---------------------------------------------------------------- uninstall, data kept
@@ -181,17 +238,24 @@ Assert (-not (Test-Path $desktop)) 'the desktop shortcut is gone'
 Assert (-not (Test-Path $uninstallKey)) 'the Apps & features entry is gone'
 Assert (Test-Path "$data\installer-test-sentinel.txt") 'the data folder was kept'
 Assert (Test-Path "$data\Quarantine\keep\restorable.bin") 'the quarantine was kept'
+Assert-CliOffPath 'after the uninstall'
 
 # ---------------------------------------------------------------- opt-in removal
 Say 'Install again, then uninstall with /REMOVEUSERDATA'
 Install -Name 'install-3'
 Assert-Installed 'reinstall after uninstall'
+Assert-CliOnPath 'reinstall after uninstall'
 Assert (Test-Path "$data\installer-test-sentinel.txt") 'the data from before is still there for the new install'
 Assert (Uninstall -Extra @('/REMOVEUSERDATA')) 'the uninstall finished'
 Assert (-not (Test-Path $app)) 'the program folder is gone'
 Assert (-not (Test-Path $uninstallKey)) 'the Apps & features entry is gone'
 Assert (-not (Test-Path $data)) '%LOCALAPPDATA%\DevSweep was removed because the user opted in'
 Assert (Test-Path "$outside\must-survive.txt") 'a junction inside the data folder was not followed: its target survived'
+Assert-CliOffPath 'after the uninstall with /REMOVEUSERDATA'
+
+# Put the user PATH back as it was before the test.
+if ($null -eq $originalUserPath) { Remove-ItemProperty 'HKCU:\Environment' -Name Path -ErrorAction SilentlyContinue }
+else { Set-ItemProperty 'HKCU:\Environment' -Name Path -Value $originalUserPath -Type ExpandString }
 
 Remove-Item -Recurse -Force $outside -ErrorAction SilentlyContinue
 Write-Host "`nInstaller test passed for $($identity.Name)." -ForegroundColor Green

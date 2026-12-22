@@ -1,5 +1,6 @@
 using DevSweep.App.ViewModels;
 using DevSweep.App.ViewModels.Settings;
+using DevSweep.Core.Agents;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -88,7 +89,34 @@ internal sealed partial class ScreenshotTour
         Require(window.Find<Button>("Stop excluding " + vm.ExcludedFolders[0]) is not null, "settings: no remove button for an excluded folder");
         await ShotAsync("settings-excluded", suffix);
 
+        await AgentsAsync(suffix);
+
         model.OpenSettings("appearance");
         await window.WaitForRenderAsync();
+    }
+
+    /// <summary>
+    /// AI coding agents (P24) on the sample profile, which only exists in memory: Claude Code is on the PC with the skill added (Remove),
+    /// Codex wasn't found (Add), devsweep is on PATH. Add then Remove for Codex changes the row and leaves it as it was.
+    /// </summary>
+    private async Task AgentsAsync(string suffix)
+    {
+        SettingsViewModel vm = model.SettingsPage;
+        model.OpenSettings("agents");
+        await window.WaitForRenderAsync();
+        Require(window.Find<StackPanel>("Settings section: AI coding agents") is not null, "settings: no AI coding agents section");
+        Require(window.Find<Button>("Remove the DevSweep skill from Claude Code") is not null, "settings: Claude Code's skill has no Remove button");
+        Require(window.Find<Button>("Add the DevSweep skill to Codex") is not null, "settings: Codex has no Add button");
+        Require(vm.Agents.OnPath, "settings: the sample profile should have devsweep on PATH");
+        vm.Agents.Add(CodingAgent.Codex);
+        await window.WaitForRenderAsync();
+        Require(vm.Agents.Rows.Single(r => r.Agent == CodingAgent.Codex).State == SkillState.Installed, "settings: Add didn't add Codex's skill");
+        Require(window.Find<Button>("Remove the DevSweep skill from Codex") is not null, "settings: Codex has no Remove button after Add");
+        vm.Agents.Remove(CodingAgent.Codex);
+        await window.WaitForRenderAsync();
+        Require(vm.Agents.Rows.Single(r => r.Agent == CodingAgent.Codex).State == SkillState.NotInstalled, "settings: Remove didn't remove Codex's skill");
+        Require(vm.Agents.Problem is null, "settings: Add or Remove reported a problem: " + vm.Agents.Problem);
+        await ShotAsync("settings-agents", suffix);
+        Log.Write("settings: agents ok (Claude Code added, Codex add and remove, devsweep on PATH)");
     }
 }

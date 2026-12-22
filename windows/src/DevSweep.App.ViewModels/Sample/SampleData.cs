@@ -1,4 +1,5 @@
 using DevSweep.App.ViewModels.Places;
+using DevSweep.Core.Agents;
 using DevSweep.Core.Cleaning;
 using DevSweep.Core.Health.Packages;
 using DevSweep.Core.Health.Ports;
@@ -30,6 +31,21 @@ public static class SampleData
     public const long MB = 1L << 20;
 
     public static DateTimeOffset Now { get; } = new(2026, 11, 2, 10, 30, 0, TimeSpan.Zero);
+
+    /// <summary>
+    /// Settings, AI coding agents (P24) on a profile that only exists in memory: DevSweep installed per user with devsweep on PATH,
+    /// Claude Code on this PC with the skill added, Codex not found. Nothing on disk is read or written.
+    /// </summary>
+    public static AgentSkills AgentSkillsOnSampleProfile()
+    {
+        string scripts = Profile + @"\AppData\Local\Programs\DevSweep\scripts";
+        var files = new MemorySkillFiles();
+        files.AddFile(scripts + @"\devsweep.exe");
+        files.AddFolder(Profile + @"\.claude");
+        var skills = new AgentSkills(new AgentSkillEnvironment(Profile, null, scripts + @";C:\Windows\system32", scripts + @"\devsweep.exe"), files);
+        skills.Install(CodingAgent.ClaudeCode);
+        return skills;
+    }
 
     public static IReadOnlyList<Finding> Findings { get; } =
     [
