@@ -203,20 +203,15 @@ internal static class HomeView
 
     private static UIElement Volume(VolumeRow volume)
     {
+        // Used and free only: what can be cleaned is said once, in the headline above.
         var track = new Grid { Height = 12 };
         track.Children.Add(new Border { Style = Ui.Style("DsBarTrack") });
         var bars = new Grid();
-        bars.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0, volume.UsedFraction - volume.CleanableFraction), GridUnitType.Star) });
-        bars.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(volume.CleanableFraction, GridUnitType.Star) });
+        bars.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0, volume.UsedFraction), GridUnitType.Star) });
         bars.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0, 1 - volume.UsedFraction), GridUnitType.Star) });
-        var used = new Border { Style = Ui.Style("DsBarUsed"), CornerRadius = new CornerRadius(6, 0, 0, 6) };
-        var clean = new Border { Style = Ui.Style("DsBarCleanable") };
-        Grid.SetColumn(clean, 1);
-        bars.Children.Add(used);
-        bars.Children.Add(clean);
+        bars.Children.Add(new Border { Style = Ui.Style("DsBarUsed"), CornerRadius = new CornerRadius(6, 0, 0, 6) });
         track.Children.Add(bars);
         AutomationProperties.SetName(track, $"{volume.Name}: {volume.Detail}");
-        string detail = volume.Name + " · " + volume.Detail + (volume.Cleanable > 0 ? " · the blue part can be cleaned" : string.Empty);
-        return Ui.V(Tokens.Space2, track, Ui.Caption(detail));
+        return Ui.V(Tokens.Space2, track, Ui.Caption(volume.Name + " · " + volume.Detail));
     }
 }
