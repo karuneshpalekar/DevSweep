@@ -6,6 +6,7 @@ using DevSweep.Core.Packs.Detectors;
 using DevSweep.Core.Platform;
 using DevSweep.Core.Platform.Quarantine;
 using DevSweep.Core.Platform.Recycling;
+using DevSweep.Core.Projects.Git;
 using DevSweep.Core.Rules;
 using DevSweep.Core.Safety;
 using DevSweep.Core.Scanning;
@@ -217,6 +218,12 @@ public sealed class AgentDataRuleTests(ITestOutputHelper output) : IDisposable
 
         ScanResult result = await _machine.ScanAsync([Category.Projects], projectRoots: [Src], userPack: WorktreePack);
         Log(result);
+        foreach (CheckReport check in result.Report.Checks.Where(c => c.Kind == "agentWorktrees"))
+        {
+            output.WriteLine($"{check.Id}: {check.Outcome}, found {check.Found}, notes [{string.Join(" | ", check.Notes)}], denied [{string.Join(" | ", check.AccessDenied)}]");
+        }
+
+        output.WriteLine($"brave: {await AgentWorktree.ProblemAsync(GitCli.Default, brave, Ct) ?? "no problem"}, changed {Directory.GetLastWriteTimeUtc(brave):O}");
 
         Finding finding = Assert.Single(result.Findings, f => f.RuleId == "test-worktrees");
         Assert.Equal("Agent worktree brave", finding.Title);
