@@ -1,4 +1,5 @@
 using DevSweep.Core.Platform;
+using Xunit;
 
 namespace DevSweep.Core.Tests.Platform;
 
