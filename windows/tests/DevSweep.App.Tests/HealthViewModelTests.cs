@@ -105,6 +105,20 @@ public sealed class HealthViewModelTests
     }
 
     [Fact]
+    public async Task The_guided_postgres_upgrade_is_shown_with_its_stages_and_never_opened()
+    {
+        (HealthViewModel vm, FakeHealth source, _, _) = await Ready();
+        RuntimeStep guided = vm.AllToolRows.Single(r => r.Id == "postgresql").Report!.Steps.Single(s => s.Kind == StepKind.Guided);
+
+        Assert.Equal("Upgrade PostgreSQL 14 to 18", guided.Title);
+        Assert.Equal(6, guided.Stages.Count);
+        Assert.False(guided.CanRun);
+        vm.OpenFix(guided);
+        Assert.Empty(vm.RunRequests);
+        Assert.DoesNotContain(source.Calls, c => c.StartsWith("run:", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task The_package_report_arrives_after_the_rest_and_shows_as_a_row()
     {
         var source = new FakeHealth();

@@ -275,6 +275,12 @@ public sealed partial class HealthViewModel(IHealthSource? source, AppSettingsSt
     public void OpenFix(RuntimeStep step)
     {
         ArgumentNullException.ThrowIfNull(step);
+        if (!step.CanRun)
+        {
+            // Guided steps (the PostgreSQL upgrade) are copied and run by the person, stage by stage; never opened by DevSweep.
+            return;
+        }
+
         RunRequests.Add(step.Id);
         try
         {

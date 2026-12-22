@@ -128,6 +128,15 @@ public sealed record Installation
     /// <summary>Data that belongs to this install (a PostgreSQL data folder).</summary>
     public string? DataPath { get; init; }
 
+    /// <summary>The Windows service that runs this server (<c>postgresql-x64-16</c>), when it has one.</summary>
+    public string? ServiceName { get; init; }
+
+    /// <summary>The TCP port the server listens on, when it could be read.</summary>
+    public int? Port { get; init; }
+
+    /// <summary>The database superuser the installer created (<c>postgres</c>), when it is recorded.</summary>
+    public string? SuperUser { get; init; }
+
     /// <summary>endoflife.date product this install is checked against (vendor-specific for Java).</summary>
     public string? Product { get; init; }
 
@@ -195,6 +204,30 @@ public sealed record RuntimeStep
 
     /// <summary>The commands need an administrator (machine-wide installs, Chocolatey); the window explains and offers "Run as administrator".</summary>
     public bool NeedsAdmin { get; init; }
+
+    /// <summary>
+    /// For a <see cref="StepKind.Guided"/> step: the stages the person copies and runs one at a time in their own
+    /// PowerShell window, reading the output in between. DevSweep never runs a guided step itself.
+    /// </summary>
+    public IReadOnlyList<GuidedStage> Stages { get; init; } = [];
+
+    /// <summary>Guided steps are only shown and copied; they are never opened or run by DevSweep.</summary>
+    public bool CanRun => Kind != StepKind.Guided;
+}
+
+/// <summary>One stage of a guided step: what it does, its commands, and what to check before going on.</summary>
+public sealed record GuidedStage
+{
+    /// <summary>"Back up PostgreSQL 14".</summary>
+    public required string Title { get; init; }
+
+    public required string Detail { get; init; }
+
+    /// <summary>PowerShell commands, in order, each on one line.</summary>
+    public required IReadOnlyList<string> Commands { get; init; }
+
+    /// <summary>What could go wrong or what to check before the next stage; null when nothing special.</summary>
+    public string? Warning { get; init; }
 }
 
 /// <summary>What PATH says about one command: every match in order, the first one runs.</summary>

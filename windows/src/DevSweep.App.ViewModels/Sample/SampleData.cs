@@ -278,18 +278,18 @@ public static class SampleData
                 {
                     Id = "postgresql",
                     Name = "PostgreSQL",
-                    Installs =
-                    [
-                        Install("16.4", "16", @"C:\Program Files\PostgreSQL\16", InstallSource.PostgresInstaller, true, SupportStatus.Supported, "16.10") with { IsRunning = true, DataPath = @"C:\Program Files\PostgreSQL\16\data", ReleaseDate = new DateOnly(2024, 9, 26), SupportEnds = new DateOnly(2028, 11, 9) },
-                        Install("14.13", "14", @"C:\Program Files\PostgreSQL\14", InstallSource.PostgresInstaller, false, SupportStatus.EndingSoon, "14.19") with { IsRunning = false, SupportEnds = new DateOnly(2026, 11, 12) },
-                    ],
+                    Installs = [PostgresSample()],
                     Recommended = "PostgreSQL 18, supported until 14 November 2030",
                     Issues =
                     [
-                        new RuntimeIssue(IssueLevel.Warning, "PostgreSQL 14.13 (PostgreSQL installer): support ends 12 November 2026 (in 10 days)."),
-                        new RuntimeIssue(IssueLevel.Info, "Newer patch releases (security and bug fixes, same release line): 14.13 to 14.19, 16.4 to 16.10."),
+                        new RuntimeIssue(IssueLevel.Warning, "PostgreSQL 14.13 (PostgreSQL installer): support ends 12 November 2026 (in 10 days). It's the one a new terminal runs."),
+                        new RuntimeIssue(IssueLevel.Info, "Newer patch releases (security and bug fixes, same release line): 14.13 to 14.19 (PostgreSQL installer)."),
                     ],
-                    Steps = [new RuntimeStep { Id = "postgresql:upgrade:1", Kind = StepKind.Upgrade, Title = "Update 16.4 to 16.10", Detail = "A newer patch of the same line. Stop the server first; your data stays where it is.", Commands = ["winget upgrade --id PostgreSQL.PostgreSQL.16 --exact"], NeedsAdmin = true }],
+                    Steps =
+                    [
+                        PostgresUpgrade.Plan("postgresql:guided:1", PostgresSample(), "18", null, [PostgresSample()]),
+                        new RuntimeStep { Id = "postgresql:upgrade:2", Kind = StepKind.Upgrade, Title = "Update 14.13 to 14.19", Detail = "A newer patch of the same line. Stop the server first; your data stays where it is.", Commands = ["winget upgrade --id PostgreSQL.PostgreSQL.14 --exact"], NeedsAdmin = true },
+                    ],
                 },
                 new RuntimeReport
                 {
@@ -362,7 +362,7 @@ public static class SampleData
                 Port(3000, 5532, "node", "Next.js dev server in storefront", @"D:\src\storefront", Exposure.Loopback, true, "Only this PC")
                     with { CommandLine = @"node D:\src\storefront\node_modules\next\dist\bin\next dev", Started = Now.AddHours(-3) },
                 Port(5432, 3184, "postgres", "PostgreSQL", null, Exposure.Loopback, true, "Only this PC")
-                    with { CommandLine = @"""C:\Program Files\PostgreSQL\16\bin\postgres.exe"" -D ""C:\Program Files\PostgreSQL\16\data""", Started = Now.AddDays(-2), FolderSource = FolderSource.Unknown },
+                    with { CommandLine = @"""C:\Program Files\PostgreSQL\14\bin\postgres.exe"" -D ""C:\Program Files\PostgreSQL\14\data""", Started = Now.AddDays(-2), FolderSource = FolderSource.Unknown },
                 Port(8080, 9932, "java", "Spring Boot in inventory-api", @"D:\src\inventory-api", Exposure.Loopback, true, "Only this PC")
                     with { CommandLine = "java -jar build\\libs\\inventory-api.jar", Started = Now.AddMinutes(-12) },
                 Port(6379, 6120, "redis-server", "Redis", null, Exposure.Loopback, true, "Only this PC"),
@@ -595,6 +595,18 @@ public static class SampleData
             Parts = list,
         };
     }
+
+    /// <summary>PostgreSQL 14 from the EDB installer, running as its service on 5432, support ending soon: the guided upgrade's sample.</summary>
+    private static Installation PostgresSample() => Install("14.13", "14", @"C:\Program Files\PostgreSQL\14", InstallSource.PostgresInstaller, true, SupportStatus.EndingSoon, "14.19") with
+    {
+        IsRunning = true,
+        DataPath = @"C:\Program Files\PostgreSQL\14\data",
+        ServiceName = "postgresql-x64-14",
+        Port = 5432,
+        SuperUser = "postgres",
+        ReleaseDate = new DateOnly(2021, 9, 30),
+        SupportEnds = new DateOnly(2026, 11, 12),
+    };
 
     private static Installation Install(string version, string cycle, string path, InstallSource source, bool isDefault, SupportStatus support, string latest, bool lts = false) => new()
     {
