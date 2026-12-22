@@ -147,9 +147,32 @@ public sealed class PostgresUpgradeTests
 
         Installation choco = Pg("14.13", InstallSource.Chocolatey, detail: "postgresql14");
         string chocoAll = All(PostgresUpgrade.Plan("id", choco, "18", null, [choco]));
-        Assert.Contains("choco install 'postgresql18' -y --params \"/Port:$NewPort /Password:$env:PGPASSWORD\"", chocoAll, StringComparison.Ordinal);
+        Assert.Contains("choco install 'postgresql18' -y --params \"/Port:$NewPort /Password:$TempPassword\"", chocoAll, StringComparison.Ordinal);
         Assert.Contains("choco uninstall 'postgresql14' -y", chocoAll, StringComparison.Ordinal);
         Assert.DoesNotContain("winget", chocoAll, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_chocolatey_install_never_puts_the_password_on_a_command_line()
+    {
+        Installation choco = Pg("14.13", InstallSource.Chocolatey, detail: "postgresql14");
+        GuidedStage install = PostgresUpgrade.Plan("id", choco, "18", null, [choco]).Stages.Single(s => s.Title == "Install PostgreSQL 18 next to it");
+        Assert.Equal(PostgresUpgrade.ChocolateyTemporaryPassword, install.Commands[0]);
+        Assert.StartsWith("choco install", install.Commands[1], StringComparison.Ordinal);
+        Assert.Equal(PostgresUpgrade.ChocolateySetPassword, install.Commands[2]);
+        Assert.StartsWith("Get-Service $NewService", install.Commands[3], StringComparison.Ordinal);
+
+        // The real password is only ever read from $env:PGPASSWORD into a pipeline: no argument holds it.
+        string choco1 = install.Commands[1];
+        Assert.DoesNotContain("PGPASSWORD", choco1, StringComparison.Ordinal);
+        Assert.Contains("$($Password.Replace(\"'\", \"''\"))", PostgresUpgrade.ChocolateySetPassword, StringComparison.Ordinal);
+        Assert.Contains("| & \"$New\\bin\\psql.exe\" -h localhost -p $NewPort -d postgres -q -f -;", PostgresUpgrade.ChocolateySetPassword, StringComparison.Ordinal);
+        Assert.Contains("$env:PGPASSWORD = $Password;", PostgresUpgrade.ChocolateySetPassword, StringComparison.Ordinal);
+        Assert.Contains("UTF8Encoding", PostgresUpgrade.ChocolateySetPassword, StringComparison.Ordinal);
+        Assert.Contains("temporary password", install.Detail, StringComparison.Ordinal);
+
+        // The temporary password is only letters and digits, the characters Chocolatey's parameters always accept.
+        Assert.Contains("(48..57) + (65..90) + (97..122)", PostgresUpgrade.ChocolateyTemporaryPassword, StringComparison.Ordinal);
     }
 
     [Fact]

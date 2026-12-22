@@ -50,11 +50,19 @@ public static class SampleData
             "Projects keep working (their hard links keep the files); pnpm downloads again for new installs.",
             [Core.Cleaning.Check.Passed("Hard links counted once."), Core.Cleaning.Check.Warning("1.9 GB is shared with node_modules folders, so removing the store frees only 310 MB.")],
             [new CleanAction(CleanActionKind.Trash)], confidence: SizeConfidence.SharedLinks, freeable: 310 * MB),
-        Make("chrome-cache", "Chrome cache · Default profile", Category.Browsers, Risk.Rebuilds, @"C:\Users\alex\AppData\Local\Google\Chrome\User Data\Default\Cache", 870 * MB,
-            "Pages and images Chrome saved to load sites faster.", "870 MB in the Default profile's cache.",
-            "Sites load a little slower the first time. You stay signed in.",
-            [Core.Cleaning.Check.Passed("Only the Cache and Code Cache folders; never cookies, history or passwords.")],
-            [new CleanAction(CleanActionKind.Delete)], blockers: ["chrome"]),
+        BrowserProfiles("chrome-cache", "Chrome", @"C:\Users\alex\AppData\Local\Google\Chrome\User Data",
+            [
+                ("Default", "Alex", "the profile Chrome opens with", 412 * MB, 100 * MB),
+                ("Profile 1", "Work", "alex@contoso.example · used 2 days ago", 236 * MB, 50 * MB),
+                ("Profile 4", "Old test", "used 7 months ago", 72 * MB, 0),
+            ],
+            "Quit Chrome.", ["chrome"]),
+        BrowserProfiles("edge-cache", "Microsoft Edge", @"C:\Users\alex\AppData\Local\Microsoft\Edge\User Data",
+            [
+                ("Default", "Personal", "the profile Microsoft Edge opens with", 284 * MB, 56 * MB),
+                ("Profile 1", "Contoso", "alex@contoso.example · used yesterday", 190 * MB, 0),
+            ],
+            "Quit Microsoft Edge (and turn off Startup boost if Edge keeps running in the background).", []),
         Make("jetbrains-old:IntelliJIdea2024.1", "IntelliJ IDEA 2024.1 settings and caches", Category.IdeVersions, Risk.OldVersion, @"C:\Users\alex\AppData\Local\JetBrains\IntelliJIdea2024.1", 1_310 * MB,
             "Settings, caches and logs of IntelliJ IDEA 2024.1.", "IntelliJ IDEA 2025.2 is installed and has its own folders.",
             "Nothing you use: 2025.2 imported these settings when it first started.",
@@ -72,6 +80,10 @@ public static class SampleData
             [new CleanAction(CleanActionKind.Trash)], wontLose: "Your settings, sessions, memory or logins in your .claude folder.", undo: "Restore them from the Recycle Bin (History).") with
         {
             Subtitle = "Versions 2.0.14, 2.0.19 and 2.0.22",
+
+            // One folder per old version, as the versionedSiblings rule finds them (P16: the inspector said "1 location").
+            Paths = [@"C:\Users\alex\.local\share\claude\versions\2.0.14", @"C:\Users\alex\.local\share\claude\versions\2.0.19", @"C:\Users\alex\.local\share\claude\versions\2.0.22"],
+            PathSizes = [352 * MB, 354 * MB, 356 * MB],
         },
         Make("android-emulators:Pixel_6_API_31", "Android emulator Pixel 6 API 31", Category.Android, Risk.HoldsData, @"C:\Users\alex\.android\avd\Pixel_6_API_31.avd", 7_340 * MB,
             "The Android emulator Pixel 6 API 31: its disk, installed apps, settings and saved snapshots.",
@@ -637,6 +649,40 @@ public static class SampleData
             Blockers = blockers ?? [],
             BlockingApps = blockers ?? [],
         };
+
+    /// <summary>
+    /// A Chromium browser's caches (P16): one item, one part per profile named as the browser names it; each part is the
+    /// profile's Cache folder plus its Code Cache when it has one. Every profile is ticked, as on the Mac.
+    /// </summary>
+    private static Finding BrowserProfiles(
+        string id, string browser, string userData, IReadOnlyList<(string Folder, string Name, string Subtitle, long Cache, long CodeCache)> profiles,
+        string before, IReadOnlyList<string> blockers)
+    {
+        List<FindingPart> parts = [.. profiles.Select(p => new FindingPart(
+            Path.Join(userData, p.Folder, "Cache"), p.Name, p.Subtitle, p.Cache + p.CodeCache, "profiles", true,
+            p.CodeCache > 0 ? [Path.Join(userData, p.Folder, "Code Cache")] : null))];
+        List<(string Path, long Size)> paths = [.. profiles.SelectMany(p => p.CodeCache > 0
+            ? new[] { (Path.Join(userData, p.Folder, "Cache"), p.Cache), (Path.Join(userData, p.Folder, "Code Cache"), p.CodeCache) }
+            : new[] { (Path.Join(userData, p.Folder, "Cache"), p.Cache) })];
+        long size = parts.Sum(p => p.Size);
+        string names = string.Join(", ", parts.Select(p => p.Title).SkipLast(1)) + " and " + parts[^1].Title;
+        string count = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{parts.Count} profiles");
+        Finding finding = Make(id, $"{browser} cache", Category.Browsers, Risk.Rebuilds, paths[0].Path, size,
+            $"Saved copies of images, scripts and fonts from sites you've visited, so pages open faster. Each {browser} profile has its own.",
+            $"{SizeText.Format(size)} across {count} ({names}). In Review you can untick any profile to keep its cache.",
+            "Sites load a little slower the first time you revisit them in the profiles you clean.",
+            [Core.Cleaning.Check.Passed("Only cache folders (Cache and Code Cache). Every profile's logins, bookmarks and history stay."), Core.Cleaning.Check.Passed("Each profile can be left out in Review")],
+            [new CleanAction(CleanActionKind.Delete), new CleanAction(CleanActionKind.Trash)],
+            wontLose: "Logins, passwords, bookmarks, history or extensions. Those live elsewhere in the profile, not in its cache.", blockers: blockers);
+        return finding with
+        {
+            Paths = [.. paths.Select(p => p.Path)],
+            PathSizes = [.. paths.Select(p => p.Size)],
+            Subtitle = $"{count} · choose which in Review",
+            Explanation = finding.Explanation! with { Before = before },
+            Parts = parts,
+        };
+    }
 
     /// <summary>An editor's per-project data (the workspaceStorage rules): one part per project folder.</summary>
     private static Finding WithParts(

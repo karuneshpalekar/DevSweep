@@ -44,7 +44,7 @@ off `main` (P14, P15, P17 and P18 merged). Only `windows/` changes.
      Without `--confirm` it prints what would happen (Review's planner: outcome, commands, blockers) and changes
      nothing, like the Mac's `apply-plan`. With `--confirm` the real `Cleaner` removes only the chosen parts, and History
      records it as in the app.
-   - The choosing logic (`PartPicker`) and the part lines are in Core, so Core tests cover them.
+   - The choosing logic (`PartSelection`) and the part lines are in Core, so Core tests cover them.
 5. **Chocolatey password.** The P17 install line put `$env:PGPASSWORD` into `--params`, so spaces and `"` broke it.
    Chocolatey now gets a random letters-and-digits password. The next line sets the real password with
    `ALTER ROLE CURRENT_USER PASSWORD '…'`. psql reads that statement from standard input (UTF-8, `'` doubled), so the
@@ -58,7 +58,7 @@ off `main` (P14, P15, P17 and P18 merged). Only `windows/` changes.
 
 ## Tests
 
-- Core: `PartPicker` (defaults, names, paths, ambiguous, unknown, all-parts, finding without parts, rule-id lookup), part
+- Core: `PartSelection` (defaults, names, paths, ambiguous, unknown, all-parts, finding without parts, rule-id lookup), part
   text lines, JSON shape of parts, the rules load (ids), the Chocolatey lines.
 - Accuracy (real NTFS): browser caches → one finding with named profile parts and exact sizes, and cleaning one part
   removes only that profile's cache folders. Gradle daemons keep the newest version. Kotlin/Native keeps the newest

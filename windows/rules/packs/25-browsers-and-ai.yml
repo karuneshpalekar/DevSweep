@@ -14,11 +14,12 @@ rules:
       - kind: delete
       - kind: trash
     explain:
-      what: "Saved copies of images, scripts and fonts from sites you've visited in the Chrome profile {{profile}}, so pages open faster."
-      why: "{{size}} of cache in that profile. Each profile is its own item, so you can keep any of them."
-      ifDeleted: "Sites load a little slower the first time you revisit them. Chrome grows the cache back over time."
-      wontLose: "Logins, passwords, bookmarks, history or extensions. Those live elsewhere in the profile."
+      what: "Saved copies of images, scripts and fonts from sites you've visited, so pages open faster. Each Chrome profile has its own."
+      why: "{{size}} across {{profiles}} ({{profileNames}}). In Review you can untick any profile to keep its cache."
+      ifDeleted: "Sites load a little slower the first time you revisit them in the profiles you clean. Chrome grows the cache back over time."
+      wontLose: "Logins, passwords, bookmarks, history or extensions. Those live elsewhere in the profile, not in its cache."
       before: "Quit Chrome."
+      better: "Delete Chrome profiles you no longer use (profile menu, Manage profiles). That removes their cache and data for good."
 
   - id: edge-cache
     title: Microsoft Edge cache
@@ -34,9 +35,9 @@ rules:
       - kind: delete
       - kind: trash
     explain:
-      what: "Saved copies of pages you've visited in the Edge profile {{profile}}, so they open faster."
-      why: "{{size}} of cache in that profile."
-      ifDeleted: "Sites load a little slower the first time you revisit them."
+      what: "Saved copies of pages you've visited in Edge, so they open faster. Each profile has its own."
+      why: "{{size}} across {{profiles}} ({{profileNames}}). In Review you can untick any profile to keep its cache."
+      ifDeleted: "Sites load a little slower the first time you revisit them in the profiles you clean."
       wontLose: "Logins, passwords, favorites or history."
       before: "Quit Microsoft Edge (and turn off Startup boost if Edge keeps running in the background)."
 
@@ -54,9 +55,9 @@ rules:
       - kind: delete
       - kind: trash
     explain:
-      what: "Saved copies of pages you've visited in the Brave profile {{profile}}, so they open faster."
-      why: "{{size}} of cache in that profile."
-      ifDeleted: "Sites load a little slower the first time you revisit them."
+      what: "Saved copies of pages you've visited in Brave, so they open faster. Each profile has its own."
+      why: "{{size}} across {{profiles}} ({{profileNames}}). In Review you can untick any profile to keep its cache."
+      ifDeleted: "Sites load a little slower the first time you revisit them in the profiles you clean."
       wontLose: "Logins, passwords, bookmarks or history."
       before: "Quit Brave."
 

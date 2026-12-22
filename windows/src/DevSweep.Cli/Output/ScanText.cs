@@ -25,6 +25,14 @@ internal static class ScanText
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,
                 $"{SizeText.Format(finding.Size),10}  {finding.Title}  [{finding.Category.Title()} · {finding.Risk} · {finding.Confidence}{(finding.Measurement == SizeMeasurement.Overview ? " · overview" : string.Empty)}]"));
             output.WriteLine($"{string.Empty,10}  {finding.Subtitle}");
+            output.WriteLine($"{string.Empty,10}  id: {finding.Id}");
+
+            // P16: the parts (one per profile or project); [x] are cleaned by `devsweep clean` unless --part says otherwise.
+            foreach (string line in PartSelection.Lines(finding))
+            {
+                output.WriteLine($"{string.Empty,12}{line}");
+            }
+
             if (explain)
             {
                 WriteExplanation(output, finding);

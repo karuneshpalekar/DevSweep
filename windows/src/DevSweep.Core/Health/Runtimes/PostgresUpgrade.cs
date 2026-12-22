@@ -17,6 +17,26 @@ public static class PostgresUpgrade
     /// <summary>The usual PostgreSQL port, assumed when the old server's port could not be read.</summary>
     public const int DefaultPort = 5432;
 
+    /// <summary>
+    /// A random password of ASCII letters and digits for Chocolatey's <c>--params</c>: Chocolatey's parameter parser and the
+    /// command line both break on spaces, quotes and most punctuation, so the real password never goes there.
+    /// </summary>
+    public const string ChocolateyTemporaryPassword
+        = "$TempPassword = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 24 | ForEach-Object { [char]$_ })";
+
+    /// <summary>
+    /// Sets the real password (typed into the window as <c>$env:PGPASSWORD</c>) on the new server, logged in with the temporary
+    /// one. The statement reaches psql on standard input as UTF-8 (never on a command line), with every <c>'</c> doubled, so any
+    /// password works: spaces, quotes, backslashes and non-ASCII letters included.
+    /// </summary>
+    public const string ChocolateySetPassword
+        = "$Password = $env:PGPASSWORD; $env:PGPASSWORD = $TempPassword; $OutputEncoding = [System.Text.UTF8Encoding]::new($false); $env:PGCLIENTENCODING = 'UTF8'; "
+        + "\"ALTER ROLE CURRENT_USER PASSWORD '$($Password.Replace(\"'\", \"''\"))';\" | & \"$New\\bin\\psql.exe\" -h localhost -p $NewPort -d postgres -q -f -; "
+        + "$env:PGPASSWORD = $Password; Remove-Variable Password, TempPassword";
+
+    /// <summary>The check after installing: the new service and whether it accepts connections.</summary>
+    private const string Ready = "Get-Service $NewService; & \"$New\\bin\\pg_isready.exe\" -h localhost -p $NewPort";
+
     /// <summary>Installs in the EDB layout with a known service: the guided upgrade applies to them.</summary>
     public static bool Applies(Installation install)
     {
@@ -104,15 +124,11 @@ public static class PostgresUpgrade
             {
                 Title = $"Install PostgreSQL {to} next to it",
                 Detail = choco
-                    ? $"Chocolatey installs PostgreSQL {to} as its own service on port {I(newPort)}, with the same password. PostgreSQL {from} keeps running."
+                    ? $"Chocolatey installs PostgreSQL {to} as its own service on port {I(newPort)} with a temporary password of letters and digits; the next line sets the same password as now. Your password is never put on a command line. PostgreSQL {from} keeps running."
                     : $"winget opens the PostgreSQL {to} installer. Keep its folders, set the port to {I(newPort)} and use the same password as now. PostgreSQL {from} keeps running. (Without winget, download the installer from enterprisedb.com.)",
-                Commands =
-                [
-                    choco
-                        ? $"choco install {Q("postgresql" + to)} -y --params \"/Port:$NewPort /Password:$env:PGPASSWORD\""
-                        : $"winget install --id {Q("PostgreSQL.PostgreSQL." + to)} --exact --interactive",
-                    "Get-Service $NewService; & \"$New\\bin\\pg_isready.exe\" -h localhost -p $NewPort",
-                ],
+                Commands = choco
+                    ? new[] { ChocolateyTemporaryPassword, $"choco install {Q("postgresql" + to)} -y --params \"/Port:$NewPort /Password:$TempPassword\"", ChocolateySetPassword, Ready }
+                    : new[] { $"winget install --id {Q("PostgreSQL.PostgreSQL." + to)} --exact --interactive", Ready },
                 Warning = $"The last line should show {newService} as Running and \"accepting connections\". If the installer used another folder or port, change $New or $NewPort before going on.",
             });
         }
