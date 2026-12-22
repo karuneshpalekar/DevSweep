@@ -72,7 +72,7 @@ internal static class SidebarView
                 cards.Children.Add(Card(model, row));
             }
 
-            status.Text = side.StatusLine;
+            status.Text = "Beta · " + side.StatusLine;   // the beta note lives here, quietly, on every screen
         });
         return Ui.V(0, updateCard, Ui.V(0, heading, cards), status);
     }
