@@ -50,6 +50,194 @@
   if (!fromHash()) select(windows ? 'windows' : 'mac');
   addEventListener('hashchange', fromHash);
 
+  // The demo. Its items are read from the plain list in the page, so the words live in one place.
+  const stage = document.querySelector('.stage');
+  const make = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text) el.textContent = text;
+    return el;
+  };
+  const gb = n => `${+n.toFixed(1)} GB`;
+  const sum = list => list.reduce((n, it) => n + it.size, 0);
+  const FREE = 4;
+  const STEPS = ['scan', 'understand', 'review', 'restore'];
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const narrow = matchMedia('(max-width: 800px)');
+  let step = 0, opened = null, restored = null;
+
+  const explain = make('div', 'explain');
+  explain.id = 'explain';
+  const items = [...document.querySelectorAll('.plain .item')].map(el => {
+    const it = { ...el.dataset, size: +el.dataset.size, words: el.querySelector('dl'), ticked: el.dataset.id !== 'slack', back: false };
+    it.row = make('li', 'row');
+    it.row.style.setProperty('--vt', 'row-' + it.id);
+    const line = make('div', 'line');
+    const label = make('label', 'tick');
+    it.box = make('input');
+    it.box.type = 'checkbox';
+    it.box.id = 'tick-' + it.id;
+    it.box.checked = it.ticked;
+    it.box.setAttribute('aria-label', 'Clean ' + it.name);
+    label.append(it.box);
+    it.tick = label;
+    it.open = make('button', 'open');
+    it.open.type = 'button';
+    it.open.setAttribute('aria-controls', 'explain');
+    const name = make('span', 'name', it.name);
+    name.append(make('small', '', it.risk));
+    it.open.append(make('span', 'swatch ' + it.id), name);
+    it.undo = make('button', 'restore', 'Restore');
+    it.undo.type = 'button';
+    it.undo.setAttribute('aria-label', 'Restore ' + it.name);
+    line.append(label, it.open, make('span', 'size', gb(it.size)), it.undo);
+    it.row.append(line);
+    it.seg = make('div', 'seg ' + it.id);
+
+    it.box.addEventListener('change', () => { it.ticked = it.box.checked; draw(); });
+    it.open.addEventListener('click', () => {
+      if (step === 0) return go(1, it);
+      opened = opened === it && step !== 1 ? null : it;
+      draw();
+    });
+    it.undo.addEventListener('click', () => {
+      it.back = true;
+      restored = it;
+      move(() => { draw(); stage.querySelector('.say h3').focus({ preventScroll: true }); });
+    });
+    return it;
+  });
+
+  const desk = stage.querySelector('.desk');
+  const group = (cls, title, note) => {
+    const el = make('section', 'group ' + cls);
+    const list = make('ul');
+    const total = make('span');
+    if (title) {
+      const h = make('h4', '', title);
+      h.append(total);
+      el.append(h, make('p', '', note));
+    }
+    el.append(list);
+    desk.append(el);
+    return { el, list, total };
+  };
+  const groups = {
+    all: group('all'),
+    delete: group('', 'Deleted right away', 'These rebuild on their own, so there’s nothing to restore.'),
+    trash: group('', 'Goes to the Trash', 'Restore these from History until you empty the Trash.'),
+    kept: group('', 'Still on your disk', 'Exactly where it was.'),
+  };
+  const rest = make('div', 'seg rest'), free = make('div', 'seg free');
+  rest.style.setProperty('--g', 14);
+  stage.querySelector('.meter .disk').append(rest, ...items.map(it => it.seg), free);
+  const buttons = [...stage.querySelectorAll('.steps button')];
+  const next = stage.querySelector('.next');
+
+  const place = it => step < 2 ? 'all' : step === 2 ? it.to : !it.ticked || it.back ? 'kept' : it.to;
+
+  function draw() {
+    const chosen = items.filter(it => it.ticked);
+    const cleaned = step === 3;
+    const deleted = cleaned ? chosen.filter(it => it.to === 'delete') : [];
+    const trashed = cleaned ? chosen.filter(it => it.to === 'trash' && !it.back) : [];
+    desk.className = 'desk at-' + STEPS[step];
+
+    const said = [
+      ['See what’s taking the space.', 'A scan only reads. It changes nothing on your disk.'],
+      ['Every item explains itself.', 'Choose one to see what it is, why it’s here and what happens if it goes.'],
+      ['Nothing happens until you say so.', 'Tick what should go. DevSweep sorts it by what will really happen.'],
+      restored ? ['It’s back.', `${restored.name} is where it was before.`]
+        : trashed.length ? ['Changed your mind? Put it back.', 'Anything in the Trash can return. Caches can’t, but your tools rebuild them.']
+        : ['Done.', 'Your tools rebuild these caches when they need them, so there’s nothing to restore.'],
+    ][step];
+    const [title, text] = stage.querySelector('.say').children;
+    if (title.textContent !== said[0]) title.textContent = said[0];
+    if (text.textContent !== said[1]) text.textContent = said[1];
+
+    buttons.forEach((b, i) => {
+      b.parentElement.classList.toggle('done', i < step);
+      if (i === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+    buttons[3].disabled = !chosen.length;
+    next.textContent = ['Open an item', 'Review before cleaning', chosen.length ? `Clean ${chosen.length} item${chosen.length > 1 ? 's' : ''}` : 'Tick an item to clean', 'Start again'][step];
+    next.disabled = step === 2 && !chosen.length;
+    next.classList.toggle('quiet', step === 3);
+
+    for (const [key, g] of Object.entries(groups)) {
+      const mine = items.filter(it => place(it) === key);
+      g.el.hidden = !mine.length;
+      // Only move rows that changed group: moving a row would drop keyboard focus.
+      if (mine.some((it, i) => g.list.children[i] !== it.row) || g.list.children.length !== mine.length) g.list.append(...mine.map(it => it.row));
+      g.total.textContent = gb(sum(step === 2 ? mine.filter(it => it.ticked) : mine));
+    }
+    groups.trash.el.querySelector('h4').firstChild.data = cleaned ? 'In the Trash' : 'Goes to the Trash';
+
+    for (const it of items) {
+      const inTrash = trashed.includes(it);
+      it.tick.hidden = step !== 2;
+      it.undo.hidden = !inTrash;
+      it.row.classList.toggle('on', it === opened);
+      it.open.setAttribute('aria-expanded', it === opened);
+      it.seg.style.setProperty('--g', deleted.includes(it) ? 0 : it.size);
+      it.seg.classList.toggle('gone', deleted.includes(it));
+      it.seg.classList.toggle('trashed', inTrash);
+      it.seg.classList.toggle('dim', (step === 1 && opened && it !== opened) || (step === 2 && !it.ticked));
+    }
+    free.style.setProperty('--g', FREE + sum(deleted));
+    stage.querySelector('.free-now').textContent = gb(FREE + sum(deleted)) + ' free';
+    stage.querySelector('.trash-now').textContent = trashed.length ? `${gb(sum(trashed))} more when you empty the Trash` : '';
+
+    if (opened) {
+      explain.replaceChildren(make('h4', '', opened.name), opened.words.cloneNode(true));
+      (step === 1 && !narrow.matches ? desk : opened.row).append(explain);
+    } else explain.remove();
+  }
+
+  // Rows glide to their new group where the browser can do it.
+  const move = change => {
+    if (document.startViewTransition && !still.matches) document.startViewTransition(change); else change();
+  };
+  function go(to, item) {
+    if (to < 3 || step === 3) { restored = null; for (const it of items) it.back = false; }
+    move(() => {
+      step = to;
+      opened = to === 1 ? item || items[0] : null;
+      draw();
+      if (stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ behavior: 'instant' });
+    });
+  }
+  buttons.forEach((b, i) => b.addEventListener('click', () => { if (i !== step) go(i); }));
+  next.addEventListener('click', () => {
+    if (step === 3) for (const it of items) it.box.checked = it.ticked = it.id !== 'slack';
+    go((step + 1) % 4);
+  });
+  narrow.addEventListener('change', draw);
+  document.querySelector('.plain').hidden = true;
+  stage.hidden = false;
+  document.querySelector('#how .lead').textContent = 'Try it with five things from that disk.';
+  draw();
+
+  // Find a tool in the list.
+  const find = document.querySelector('.find');
+  const said = find.querySelector('p');
+  find.hidden = false;
+  find.querySelector('input').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    let hits = 0;
+    for (const area of document.querySelectorAll('.index > div')) {
+      const whole = q && area.querySelector('dt').textContent.toLowerCase().includes(q);
+      let any = whole;
+      for (const li of area.querySelectorAll('li')) {
+        const hit = Boolean(q && (whole || li.textContent.toLowerCase().includes(q)));
+        li.classList.toggle('hit', hit);
+        if (hit) { hits++; any = true; }
+      }
+      area.classList.toggle('miss', Boolean(q && !any));
+    }
+    said.textContent = !q ? '' : hits ? `Yes. ${hits} match${hits > 1 ? 'es' : ''} below.` : 'Not on this short list. The full rules on GitHub may have it.';
+  });
+
   // After a download starts, show how to open it, warnings included.
   const status = document.getElementById('status');
   for (const link of document.querySelectorAll('[data-dl]')) {

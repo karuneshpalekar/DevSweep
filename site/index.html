@@ -43,8 +43,8 @@
 
 <main id="main">
 
-<section class="hero wrap" id="top">
-  <img class="icon" src="img/icon-256.webp" width="112" height="112" alt="DevSweep app icon">
+<section class="hero" id="top">
+  <div class="wrap">
   <h1>Make room. Know&nbsp;what&nbsp;goes.</h1>
   <p class="lead">DevSweep finds the caches, old versions and leftovers that fill a developer’s disk. It explains each one, and removes nothing until you’ve reviewed it.</p>
   <div class="cta">
@@ -53,153 +53,161 @@
   </div>
   <p class="fine">Free and open source. macOS 14 or later, or Windows 11 (beta).</p>
   <p class="phone-note" hidden>DevSweep runs on a computer. <button class="link" type="button" data-copy-page>Copy this page’s link</button> and open it on your Mac or PC.</p>
-  <figure class="shot">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/home-dark-1000.webp 1000w, img/home-dark-2000.webp 2000w" sizes="(max-width: 1160px) 94vw, 1100px">
-      <img src="img/home-light-2000.webp" srcset="img/home-light-1000.webp 1000w, img/home-light-2000.webp 2000w" sizes="(max-width: 1160px) 94vw, 1100px" width="2000" height="1241" fetchpriority="high" alt="DevSweep’s Home screen on a Mac: free space, how much can be cleaned, what grew since last week, and a short list of things that need attention.">
-    </picture>
-    <figcaption>Sizes in the pictures on this page are examples. Yours will differ.</figcaption>
-  </figure>
-</section>
-
-<section class="band" id="why">
-  <div class="wrap">
-    <h2>Your tools don’t clean up after themselves.</h2>
-    <ul class="leftovers">
-      <li>A system image no emulator uses.</li>
-      <li>A compiler from a project you finished a year ago.</li>
-      <li>Settings from three Android Studio versions back.</li>
-      <li>Files from an app you removed long ago.</li>
+  </div>
+  <figure class="disk-hero">
+    <ul class="disk" aria-label="An example disk that is almost full">
+      <li class="seg rest"><b>Your work, your apps, your system</b></li>
+      <li class="seg xcode" style="--n:0"><b>Xcode build data</b><span>Rebuilds itself</span></li>
+      <li class="seg npm" style="--n:1"><b>npm cache</b><span>Rebuilds itself</span></li>
+      <li class="seg android" style="--n:2"><b>Android 11 system image</b><span>Old version</span></li>
+      <li class="seg kotlin" style="--n:3"><b>Old Kotlin/<wbr>Native toolchains</b><span>Old version</span></li>
+      <li class="seg slack" style="--n:4"><b>Slack</b><span>Leftover from a removed app</span></li>
+      <li class="seg free"><b>Free</b></li>
     </ul>
-    <p class="lead">General cleaners don’t know what these are. DevSweep does.</p>
-  </div>
-</section>
-
-<section class="wrap how" id="how">
-  <h2>Look first. Clean second.</h2>
-
-  <div class="step wide">
-    <div class="text">
-      <h3><span>Scan.</span> See what’s taking the space.</h3>
-      <p>A scan only reads. It changes nothing on your disk.</p>
-    </div>
-    <img class="crop" src="img/list-1400.webp" srcset="img/list-700.webp 700w, img/list-1400.webp 1400w" sizes="(max-width: 1160px) 90vw, 1000px" width="1400" height="565" loading="lazy" alt="A list of items that rebuild themselves, such as the Chrome, VS Code, npm and pip caches, each with its location, its size and what will happen to it.">
-  </div>
-
-  <div class="step split">
-    <div class="text">
-      <h3><span>Understand.</span> Every item explains itself.</h3>
-      <p>What it is. Why it’s flagged. What DevSweep checked. What happens if you clean it, and what you won’t lose.</p>
-      <p>When there’s a better option than deleting, it says so.</p>
-    </div>
-    <img class="crop tall" src="img/explain-640.webp" width="640" height="1211" loading="lazy" alt="The details panel for the Chrome cache. It says what the cache is, that Chrome has to quit first, that sites will load a little slower at first, and that logins, passwords, bookmarks and history are not affected.">
-  </div>
-
-  <div class="step split flip">
-    <div class="text">
-      <h3><span>Review.</span> Nothing happens until you say so.</h3>
-      <p>One sheet shows what will be deleted, what will move to the Trash, and the exact commands that will run.</p>
-      <p>Then clean. Or cancel, and nothing changes.</p>
-    </div>
-    <img class="crop" src="img/review-1270.webp" srcset="img/review-640.webp 640w, img/review-1270.webp 1270w" sizes="(max-width: 800px) 90vw, 600px" width="1270" height="1066" loading="lazy" alt="The review sheet, with items grouped under Deleted right away and Moved to the Trash, and the buttons Cancel and Clean.">
-  </div>
-
-  <div class="step">
-    <div class="text">
-      <h3><span>Restore.</span> Changed your mind? Put it back.</h3>
-      <p>Not everything can come back, so DevSweep tells you which is which before you clean.</p>
-    </div>
-    <div class="pair">
-      <div>
-        <h4>Goes to the Trash</h4>
-        <p>Anything that could matter, such as old versions, leftovers and projects. Restore it from History until you empty the Trash.</p>
-      </div>
-      <div>
-        <h4>Deleted right away</h4>
-        <p>Caches that rebuild themselves. There’s nothing to restore. The tool downloads or builds them again when it needs them.</p>
-      </div>
-    </div>
-    <p class="fine">On Windows, it’s the Recycle Bin. Items the bin can’t hold go to DevSweep’s own quarantine, and you can restore those too.</p>
-  </div>
-</section>
-
-<section class="band" id="finds">
-  <div class="wrap">
-    <h2>It knows what developers leave&nbsp;behind.</h2>
-    <dl class="finds">
-      <div><dt>Package caches</dt><dd>npm, pnpm, Yarn, pip, uv, Homebrew, Gradle, CocoaPods, Go, Cargo and more</dd></div>
-      <div><dt>Xcode</dt><dd>DerivedData, device support files, old simulator runtimes</dd></div>
-      <div><dt>Android</dt><dd>System images, emulators, build tools and NDKs you no longer use</dd></div>
-      <div><dt>Docker</dt><dd>Build cache, unused images, stopped containers, unused volumes</dd></div>
-      <div><dt>Old versions</dt><dd>Android Studio and JetBrains settings, editor extensions, Kotlin/Native compilers</dd></div>
-      <div><dt>Quiet projects</dt><dd><code>node_modules</code>, virtual environments and Pods in projects you haven’t touched for 30 days</dd></div>
-      <div><dt>AI tools</dt><dd>Old builds of coding agents, chat history for deleted projects, downloaded models</dd></div>
-      <div><dt>Leftovers</dt><dd>Files and background services from apps you’ve removed</dd></div>
-      <div><dt>Large files</dt><dd>Old installers, and big files nobody has opened in four months</dd></div>
-    </dl>
-    <p class="fine">This is the Mac list. Windows covers the same ground where it applies, with its own rules.</p>
-  </div>
-</section>
-
-<section class="wrap" id="safety">
-  <h2>Careful by design.</h2>
-  <p class="lead">A cleaner should be harder to misuse than <code>rm&nbsp;-rf</code>.</p>
-  <ul class="cards">
-    <li><h3>Off limits stays off limits.</h3><p>On a Mac, DevSweep refuses to remove protected folders such as <code>~/Library</code> and <code>~/.ssh</code>, or anything outside your home folder. If something there needs an administrator, you get the command to run yourself.</p></li>
-    <li><h3>In use? Left alone.</h3><p>If a running program has an item open, DevSweep leaves it out and tells you which program it is.</p></li>
-    <li><h3>Checked twice.</h3><p>Each item is checked again just before it goes. If it has grown well past what you reviewed, you’re asked to scan again.</p></li>
-    <li><h3>Never on its own.</h3><p>Scans can run on a schedule and alert you when space runs low. They never clean anything.</p></li>
-  </ul>
-  <div class="privacy">
-    <h3>Your disk is your business.</h3>
-    <p>No account. No telemetry. Scanning and cleaning don’t need the internet, or AI.</p>
-    <p>DevSweep goes online to look up public support dates and, once a day, to check for a new version. You can turn the version check off. Neither sends anything about your computer.</p>
-    <p><a href="https://github.com/karuneshpalekar/DevSweep">Read the source on GitHub</a></p>
-  </div>
-</section>
-
-<section class="band" id="more">
-  <div class="wrap">
-    <h2>Space is only the start.</h2>
-    <div class="tiles">
-      <article>
-        <h3><span>Projects.</span> Remove the copy, keep the work.</h3>
-        <p>Before a repo leaves your disk, DevSweep looks for unpushed commits, changed files and stashes. If anything isn’t on GitHub, it warns you first.</p>
-        <img class="crop" src="img/projects-700.webp" width="700" height="881" loading="lazy" alt="Details for a sample project. Three commits aren’t on GitHub and two files aren’t committed, so DevSweep warns before removing it and offers to push.">
-      </article>
-      <div class="stack">
-        <article>
-          <h3><span>Tools.</span> Know what’s out of date.</h3>
-          <p>Every install of 12 languages and databases, which one your shell runs, and whether it’s still supported.</p>
-          <img class="crop" src="img/health-1320.webp" srcset="img/health-660.webp 660w, img/health-1320.webp 1320w" sizes="(max-width: 800px) 86vw, 520px" width="1320" height="833" loading="lazy" alt="Installed versions of Node.js, Python, Java, PostgreSQL and Ruby, marked as supported, ending soon or end of life.">
-        </article>
-        <article>
-          <h3><span>Secrets.</span> Find them before someone else does.</h3>
-          <p>Recovery codes, private keys and <code>.env</code> files in plain sight. DevSweep never keeps, logs or shows the values.</p>
-          <img class="crop" src="img/security-1360.webp" srcset="img/security-680.webp 680w, img/security-1360.webp 1360w" sizes="(max-width: 800px) 86vw, 520px" width="1360" height="541" loading="lazy" alt="Sample findings: GitHub recovery codes and a cloud key in plain text, and an .env file committed to git.">
-        </article>
-      </div>
-    </div>
-    <p class="after">It also lists open ports, and flags the ones other devices on your network can reach. And Claude Code or Codex can ask DevSweep what’s filling your disk. They can look. Cleaning stays with you.</p>
-  </div>
-</section>
-
-<section class="wrap" id="platforms">
-  <h2>At home on Mac. And&nbsp;on&nbsp;Windows.</h2>
-  <p class="lead">Two native apps with the same idea: explain first, then clean.</p>
-  <figure class="shot winshot">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/windows-dark-1028.webp">
-      <img src="img/windows-light-1028.webp" width="1028" height="424" loading="lazy" alt="DevSweep on Windows 11, showing free space on two drives and how much can be cleaned.">
-    </picture>
+    <figcaption>An example disk. Not to scale.</figcaption>
   </figure>
-  <div class="pair">
-    <div><h3>Mac</h3><p>Version 0.12.1, for macOS 14 or later. Includes the <code>devsweep</code> command and a menu bar view.</p></div>
-    <div><h3>Windows</h3><p>Version 0.4.0, in beta, for Windows 11 22H2 or later on x64. Expect a few rough edges, and check the review sheet before you clean.</p></div>
+</section>
+
+<section class="why wrap" id="why">
+  <h2>Your tools don’t clean up after themselves.</h2>
+  <p>Every update, emulator and finished project leaves something on your disk. General cleaners don’t know what it is. DevSweep does.</p>
+</section>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>Look first. Clean second.</h2>
+    <p class="lead">Five things from that disk, and what DevSweep tells you about each one.</p>
+
+    <!-- Without JavaScript this list is the whole story. With it, site.js turns the same items into the demo. -->
+    <div class="plain">
+      <p>A scan only reads. Open an item to see what it is. When you review, items are sorted by what will really happen. Nothing is cleaned until you confirm.</p>
+      <h3>Deleted right away</h3>
+      <p>These rebuild on their own, so there’s nothing to restore.</p>
+        <details class="item" data-id="xcode" data-name="Xcode build data" data-risk="Rebuilds itself" data-to="delete" data-size="8.6">
+          <summary><span class="swatch xcode"></span><span class="name">Xcode build data<small>Rebuilds itself</small></span><span class="size">8.6 GB</span></summary>
+          <dl><div><dt>What it is</dt><dd>Intermediate build files and indexes Xcode makes for each project (DerivedData).</dd></div><div><dt>Why it’s flagged</dt><dd>8.6 GB across 6 projects.</dd></div><div><dt>If you clean it</dt><dd>The next build of each project starts from scratch and indexing runs again.</dd></div><div><dt>You won’t lose</dt><dd>Your source code, schemes or settings.</dd></div><div><dt>Before you do</dt><dd>Quit Xcode or stop any running builds.</dd></div></dl>
+        </details>
+        <details class="item" data-id="npm" data-name="npm cache" data-risk="Rebuilds itself" data-to="delete" data-size="2.4">
+          <summary><span class="swatch npm"></span><span class="name">npm cache<small>Rebuilds itself</small></span><span class="size">2.4 GB</span></summary>
+          <dl><div><dt>What it is</dt><dd>Every package npm has downloaded, kept so the next install can skip the download.</dd></div><div><dt>Why it’s flagged</dt><dd>2.4 GB of downloaded packages.</dd></div><div><dt>If you clean it</dt><dd>The next npm install in each project downloads its packages again, so it’s slower once.</dd></div><div><dt>You won’t lose</dt><dd>Your projects, their node_modules folders, or anything you’ve published.</dd></div><div><dt>How to undo it</dt><dd>Nothing to undo. npm refills the cache as you work.</dd></div></dl>
+        </details>
+      <h3>Goes to the Trash</h3>
+      <p>You can restore these from History until you empty the Trash.</p>
+        <details class="item" data-id="android" data-name="Android 11 system image" data-risk="Old version" data-to="trash" data-size="6.0">
+          <summary><span class="swatch android"></span><span class="name">Android 11 system image<small>Old version</small></span><span class="size">6 GB</span></summary>
+          <dl><div><dt>What it is</dt><dd>The Android OS image an emulator boots from.</dd></div><div><dt>Why it’s flagged</dt><dd>6 GB for an image none of your emulators use.</dd></div><div><dt>If you clean it</dt><dd>You can’t create an emulator on Android 11 until you download it again.</dd></div><div><dt>You won’t lose</dt><dd>Your emulators or their data.</dd></div><div><dt>How to undo it</dt><dd>Restore it from History, or download it again in Android Studio’s SDK Manager.</dd></div></dl>
+        </details>
+        <details class="item" data-id="kotlin" data-name="Old Kotlin/Native toolchains" data-risk="Old version" data-to="trash" data-size="3.2">
+          <summary><span class="swatch kotlin"></span><span class="name">Old Kotlin/Native toolchains<small>Old version</small></span><span class="size">3.2 GB</span></summary>
+          <dl><div><dt>What it is</dt><dd>Compilers Gradle downloaded for Kotlin Multiplatform iOS and macOS targets.</dd></div><div><dt>Why it’s flagged</dt><dd>3.2 GB for older versions. The newest stays.</dd></div><div><dt>If you clean it</dt><dd>A project on one of these Kotlin versions downloads its compiler again on the next build.</dd></div><div><dt>How to undo it</dt><dd>Restore them from History. Gradle also downloads the version a project needs automatically.</dd></div></dl>
+        </details>
+        <details class="item" data-id="slack" data-name="Slack" data-risk="Leftover from a removed app" data-to="trash" data-size="1.1">
+          <summary><span class="swatch slack"></span><span class="name">Slack<small>Leftover from a removed app</small></span><span class="size">1.1 GB</span></summary>
+          <dl><div><dt>What it is</dt><dd>Settings, caches and data Slack left in your Library folder.</dd></div><div><dt>Why it’s flagged</dt><dd>1.1 GB in 3 places, and Slack isn’t installed any more.</dd></div><div><dt>If you clean it</dt><dd>Nothing changes on your Mac. If you reinstall Slack, it starts fresh, like a new install.</dd></div><div><dt>How to undo it</dt><dd>Restore from History while it’s still in the Trash.</dd></div></dl>
+        </details>
+    </div>
+
+    <div class="stage" hidden>
+      <ol class="steps" aria-label="Steps in the demo">
+        <li><button type="button">Scan</button></li>
+        <li><button type="button">Understand</button></li>
+        <li><button type="button">Review</button></li>
+        <li><button type="button">Restore</button></li>
+      </ol>
+      <div class="say" aria-live="polite"><h3 tabindex="-1"></h3><p></p></div>
+      <div class="meter">
+        <div class="disk" aria-hidden="true"></div>
+        <p><strong class="free-now"></strong> <span class="trash-now"></span></p>
+      </div>
+      <div class="desk"></div>
+      <div class="act"><button type="button" class="btn next"></button></div>
+    </div>
+    <p class="fine">This is a demo with example sizes. It can’t see or change anything on your computer.</p>
   </div>
 </section>
 
-<section class="band" id="install">
+<section class="wrap" id="finds">
+  <h2>It knows what developers leave&nbsp;behind.</h2>
+  <div class="find" hidden>
+    <label for="find-tool">Is your tool on the list?</label>
+    <input id="find-tool" type="search" autocomplete="off" spellcheck="false" placeholder="Try Gradle or Cursor">
+    <p role="status"></p>
+  </div>
+  <dl class="index">
+      <div><dt>Package caches</dt><dd><ul><li>npm</li><li>pnpm</li><li>Yarn</li><li>Bun</li><li>Deno</li><li>pip</li><li>uv</li><li>Poetry</li><li>conda</li><li>Homebrew</li><li>CocoaPods</li><li>Swift Package Manager</li><li>Gradle</li><li>Go</li><li>Cargo</li><li>RubyGems</li><li>Composer</li><li>NuGet</li><li>Terraform</li><li>Bazel</li></ul></dd></div>
+      <div><dt>Xcode</dt><dd><ul><li>Build data</li><li>iPhone and Apple Watch debug symbols</li><li>Old simulator runtimes</li><li>Unavailable simulators</li><li>Archives</li></ul></dd></div>
+      <div><dt>Android</dt><dd><ul><li>System images</li><li>Emulators you no longer start</li><li>Old build tools</li><li>Old platforms</li><li>Old NDKs</li><li>Old Gradle versions</li></ul></dd></div>
+      <div><dt>Docker</dt><dd><ul><li>Build cache</li><li>Unused images</li><li>Stopped containers</li><li>Unused volumes</li></ul></dd></div>
+      <div><dt>Editors</dt><dd><ul><li>VS Code</li><li>Cursor</li><li>Windsurf</li><li>Antigravity</li><li>Kiro</li><li>Android Studio</li><li>JetBrains IDEs</li><li>Old extension versions</li><li>Data for deleted projects</li></ul></dd></div>
+      <div><dt>AI tools</dt><dd><ul><li>Old Claude Code versions</li><li>Old Copilot CLI versions</li><li>Codex runtimes</li><li>Chat history for deleted projects</li><li>Agent worktrees</li><li>Hugging Face models</li><li>Whisper models</li><li>PyTorch models</li></ul></dd></div>
+      <div><dt>Browsers</dt><dd><ul><li>Chrome</li><li>Edge</li><li>Brave</li><li>Playwright test browsers</li><li>Puppeteer browsers</li></ul></dd></div>
+      <div><dt>Idle projects</dt><dd><ul><li>node_modules</li><li>Python virtual environments</li><li>Pods</li><li>Rust and Swift build output</li></ul></dd></div>
+      <div><dt>Everything else</dt><dd><ul><li>Leftovers from removed apps</li><li>Old Java versions</li><li>Old Kotlin/Native toolchains</li><li>Old installers</li><li>Large files you haven’t opened</li><li>Old logs</li><li>iPhone and iPad backups</li></ul></dd></div>
+  </dl>
+  <p class="fine">Part of the Mac list. Windows has its own rules for the same kinds of things. <a href="https://github.com/karuneshpalekar/DevSweep/tree/main/Core/Sources/DevSweepCore/Rules">Read every Mac rule on GitHub</a>.</p>
+</section>
+
+<section class="deep" id="safety">
+  <div class="wrap">
+    <h2>Careful by&nbsp;design.</h2>
+    <ul class="rules">
+      <li><h3>It never cleans on its own.</h3><p>Scans can run on a schedule and alert you when space runs low. Cleaning always waits for you.</p></li>
+      <li><h3>It leaves things in use alone.</h3><p>If a running program has an item open, DevSweep skips it and tells you which program it is.</p></li>
+      <li><h3>It won’t touch protected folders.</h3><p>On a Mac, it refuses to remove <code>~/.ssh</code>, the <code>~/Library</code> folder itself, or anything outside your home folder.</p></li>
+      <li><h3>It checks again before anything goes.</h3><p>If an item has grown well past what you reviewed, you’re asked to scan again.</p></li>
+      <li><h3>It tells you when there’s no way back.</h3><p>Caches are deleted outright. So is data cleaned by a tool’s own command, such as unused Docker volumes. You’ll know before you confirm.</p></li>
+      <li><h3>It keeps your business to itself.</h3><p>No account. No telemetry. DevSweep goes online for public support dates and a daily version check, which you can turn off. Neither sends anything about your computer.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="wrap" id="more">
+  <h2>Space is only the&nbsp;start.</h2>
+  <p class="lead">DevSweep also answers the questions you keep putting off. For example:</p>
+  <div class="asks">
+    <div>
+      <h3>Can this repo go?</h3>
+      <ul><li class="warn">3 commits aren’t on GitHub yet</li><li class="warn">2 files have changes that aren’t committed</li><li class="ok">No stashes</li></ul>
+      <p>Projects checks before a copy leaves your disk, and warns you if any work would be lost.</p>
+    </div>
+    <div>
+      <h3>Is this version still supported?</h3>
+      <ul><li class="bad">Node.js 23 reached end of life</li><li class="warn">Your shell runs this one</li></ul>
+      <p>Health finds every install of 12 languages and databases, and suggests the fix.</p>
+    </div>
+    <div>
+      <h3>Did I leave a secret lying around?</h3>
+      <ul><li class="bad"><code>.env</code> is committed to git</li><li class="ok"><code>.env.local</code> is kept out of git</li></ul>
+      <p>It finds recovery codes, private keys and cloud keys too. It never keeps, logs or shows the values.</p>
+    </div>
+    <div>
+      <h3>Who can reach this port?</h3>
+      <ul><li class="warn">8000 is open to your network</li><li class="ok">3000 is only on this computer</li></ul>
+      <p>See which project each port belongs to, and stop the ones you don’t need.</p>
+    </div>
+  </div>
+  <p class="after">Prefer to ask your coding agent? Claude Code and Codex can use DevSweep to look. Cleaning stays with you.</p>
+</section>
+
+<section class="band" id="platforms">
+  <div class="wrap">
+    <h2>At home on Mac. And&nbsp;on&nbsp;Windows.</h2>
+    <table class="compare">
+      <thead><tr><td></td><th scope="col">Mac</th><th scope="col">Windows</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Latest version</th><td>0.12.1</td><td>0.4.0, in beta</td></tr>
+        <tr><th scope="row">Runs on</th><td>macOS 14 or later</td><td>Windows 11 22H2 or later, x64</td></tr>
+        <tr><th scope="row">Restorable items go to</th><td>The Trash</td><td>The Recycle Bin, or DevSweep’s own quarantine</td></tr>
+        <tr><th scope="row">Caches</th><td>Deleted, then rebuilt by your tools</td><td>Deleted, then rebuilt by your tools</td></tr>
+        <tr><th scope="row">Install with</th><td>Homebrew or a <code>.dmg</code></td><td>An installer, Scoop or a zip</td></tr>
+        <tr><th scope="row">First time you open it</th><td>With the <code>.dmg</code>, macOS asks you to allow it</td><td>SmartScreen may warn you</td></tr>
+      </tbody>
+    </table>
+    <p class="fine">Windows is newer, so expect a few rough edges and check the review before you clean.</p>
+  </div>
+</section>
+
+<section id="install">
   <div class="wrap narrow">
     <h2 id="install-title" tabindex="-1">Install it. Open it. Scan.</h2>
     <p class="status" id="status" role="status"></p>
@@ -280,7 +288,7 @@
 <section class="wrap narrow" id="faq">
   <h2>Questions, answered.</h2>
   <details><summary>Is it really free?</summary><p>Yes. DevSweep is open source under the MIT license. There’s no paid version and no account.</p></details>
-  <details><summary>Can I undo a clean?</summary><p>Anything that went to the Trash or Recycle Bin, yes: restore it from History until you empty the bin. Caches are deleted right away and can’t be restored, but they rebuild when a tool needs them. The review sheet shows which is which before you clean.</p></details>
+  <details><summary>Can I undo a clean?</summary><p>Anything that went to the Trash or Recycle Bin, yes: restore it from History until you empty the bin. Caches are deleted right away and can’t be restored, but they rebuild when a tool needs them. Some Docker data, such as unused volumes, is gone for good. The review sheet shows which is which before you clean.</p></details>
   <details><summary>Will it touch my code?</summary><p>Only if you choose to. Clean up can offer dependencies and build output, such as <code>node_modules</code>, in projects you haven’t touched for a while. Removing a whole project is a separate step, and DevSweep warns you if any work isn’t on GitHub. The folder goes to the Trash.</p></details>
   <details><summary>Does anything leave my computer?</summary><p>DevSweep sends no information about your computer. It looks up tool support dates on endoflife.date and checks GitHub once a day for a new version, which you can turn off. If you use Projects with GitHub, it connects to GitHub for that too.</p></details>
   <details><summary>Does it need Full Disk Access on a Mac?</summary><p>No, but it helps. Without it, macOS hides some app folders, so DevSweep can miss a few leftovers.</p></details>
@@ -289,7 +297,7 @@
 </section>
 
 <section class="final wrap">
-  <img class="icon" src="img/icon-256.webp" width="96" height="96" alt="" loading="lazy">
+  <img class="icon" src="img/icon-256.webp" width="88" height="88" alt="" loading="lazy">
   <h2>Make room for what’s next.</h2>
   <div class="cta">
     <a class="btn" data-dl="mac" href="https://github.com/karuneshpalekar/DevSweep/releases/download/v0.12.1/DevSweep-0.12.1.dmg">Download for Mac</a>
