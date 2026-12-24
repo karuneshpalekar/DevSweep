@@ -32,6 +32,35 @@ internal sealed partial class ScreenshotTour
 
     private static void RequireText(FrameworkElement? element, string what) => Require(element is not null, "home: " + what + " is not on screen");
 
+    /// <summary>
+    /// A click on a Home line lands on its page with the item's side panel open: a "Grew" line opens Clean up on that item,
+    /// a Security line opens Health on that finding. The page is built after the item is chosen, which is what this checks.
+    /// </summary>
+    private async Task HomeClicksAsync(string suffix)
+    {
+        ChangeRow grew = model.Home.Changes.First(c => c.FindingId is not null);
+        model.OpenChange(grew);
+        await window.WaitForRenderAsync();
+        await Task.Delay(400);
+        Require(model.Current == "cleanup" && model.CleanUp.Inspected?.Id == grew.FindingId, "home: a Grew line did not open its item in Clean up");
+        Require(window.ActivePanel is { IsOpen: true } p1 && p1.Selected == grew.FindingId, "home: Clean up's side panel did not open on the item from Home");
+        await ShotAsync("home-click-cleanup", suffix);
+
+        await GoAsync("home");
+        if (model.Home.Attention.FirstOrDefault(a => a.Item?.StartsWith("security:", StringComparison.Ordinal) == true) is { } security)
+        {
+            model.OpenAttention(security);
+            await window.WaitForRenderAsync();
+            await Task.Delay(400);
+            Require(model.Current == "health" && window.ActivePanel is { IsOpen: true }, "home: a Security line did not open Health with its side panel");
+            await ShotAsync("home-click-health", suffix);
+            model.Health.SelectedSecurity = null;
+        }
+
+        model.CleanUp.Inspected = null;
+        await GoAsync("home");
+    }
+
     /// <summary>Home in every state (not scanned, scanning, first scan, changes, blocked folders, rule errors), the wide two-column layout and the compact sidebar.</summary>
     private async Task HomeStatesAsync(string suffix)
     {
@@ -45,6 +74,7 @@ internal sealed partial class ScreenshotTour
         RequireText(window.Find<InfoBar>("Windows blocked some folders. " + blocked), "the blocked-folders banner");
         RequireText(window.Find<Button>("Rescan"), "the refresh button");
         await ShotAsync("home-blocked", suffix);
+        await HomeClicksAsync(suffix);
 
         // Wide layout (Since last week left, Needs attention right) with the sidebar hidden by the title bar's toggle.
         window.ClickSidebarButton();

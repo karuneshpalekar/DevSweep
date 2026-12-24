@@ -214,6 +214,12 @@ public sealed partial class MainViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(row);
         Go(row.Place);
+        if (row.Item is { } finding && finding.StartsWith("finding:", StringComparison.Ordinal))
+        {
+            OpenFinding(finding["finding:".Length..]);
+            return;
+        }
+
         if (row.Place != "health" || row.Item is not { } item || Current != "health")
         {
             return;
@@ -243,6 +249,30 @@ public sealed partial class MainViewModel : ObservableObject
             default:
                 Health.SelectedTool = id;
                 break;
+        }
+    }
+
+    /// <summary>A Home "Since …" line: Grew and New open the item in Clean up with its details; Cleaned opens History.</summary>
+    public void OpenChange(ChangeRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (row.FindingId is { } id)
+        {
+            OpenFinding(id);
+        }
+        else
+        {
+            Go("history");
+        }
+    }
+
+    /// <summary>Opens Clean up on one item with its details showing (just Clean up when the last scan no longer has it).</summary>
+    public void OpenFinding(string id)
+    {
+        Go("cleanup");
+        if (Current == "cleanup")
+        {
+            CleanUp.Reveal(id);
         }
     }
 
