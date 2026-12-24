@@ -17,6 +17,37 @@
   }
   if (phone) document.querySelector('.phone-note').hidden = false;
 
+  // The story. Scrolling through it is a year passing, so position picks the beat.
+  const story = document.querySelector('.story');
+  const beats = [...story.querySelectorAll('.beat')];
+  let beat = -1;
+  const tell = () => {
+    if (!story.classList.contains('live')) return;
+    const at = -(story.getBoundingClientRect().top - 61) / (innerHeight * .72);
+    const now = Math.max(0, Math.min(beats.length - 1, Math.round(at)));
+    if (now === beat) return;
+    beat = now;
+    beats.forEach((b, i) => {
+      b.classList.toggle('now', i === now);
+      b.querySelector('.layer')?.classList.toggle('down', i <= now);
+    });
+    beats[0].querySelector('.tale').inert = now > 0;
+    story.dataset.mode = beats[now].classList.contains('lost') ? 'lost' : beats[now].classList.contains('named') ? 'named' : 'memory';
+  };
+  // A very short window has no room for the scene, so it keeps the plain version.
+  const stageStory = () => {
+    const live = innerHeight >= 600;
+    if (live !== story.classList.contains('live')) {
+      story.classList.toggle('live', live);
+      beats[0].querySelector('.tale').inert = false;
+      beat = -1;
+    }
+    tell();
+  };
+  stageStory();
+  addEventListener('scroll', tell, { passive: true });
+  addEventListener('resize', stageStory);
+
   // Install tabs.
   const tabs = [...document.querySelectorAll('[role="tab"]')];
   const panel = tab => document.getElementById(tab.getAttribute('aria-controls'));
@@ -133,6 +164,7 @@
   stage.querySelector('.meter .disk').append(rest, ...items.map(it => it.seg), free);
   const buttons = [...stage.querySelectorAll('.steps button')];
   const next = stage.querySelector('.next');
+  const made = document.querySelector('.made'), remains = document.querySelector('.remains');
 
   const place = it => step < 2 ? 'all' : step === 2 ? it.to : !it.ticked || it.back ? 'kept' : it.to;
 
@@ -188,6 +220,17 @@
     stage.querySelector('.free-now').textContent = gb(FREE + sum(deleted)) + ' free';
     stage.querySelector('.trash-now').textContent = trashed.length ? `${gb(sum(trashed))} more when you empty the Trash` : '';
 
+    // The end of the page keeps what you decided here.
+    if (cleaned) {
+      made.textContent = `In the demo, you made ${gb(sum(deleted) + sum(trashed))} of room` + (trashed.length ? ', once the Trash is empty.' : '.');
+      made.hidden = !deleted.length && !trashed.length;
+      remains.replaceChildren(...items.filter(it => !deleted.includes(it) && !trashed.includes(it)).map(it => {
+        const el = make('div', 'layer ' + it.id);
+        el.append(make('strong', '', it.name));
+        return el;
+      }), remains.lastElementChild);
+    }
+
     if (opened) {
       explain.replaceChildren(make('h4', '', opened.name), opened.words.cloneNode(true));
       (step === 1 && !narrow.matches ? desk : opened.row).append(explain);
@@ -215,7 +258,7 @@
   narrow.addEventListener('change', draw);
   document.querySelector('.plain').hidden = true;
   stage.hidden = false;
-  document.querySelector('#how .lead').textContent = 'Try it with five things from that disk.';
+  document.querySelector('#how .lead').textContent = 'It’s the same disk, with the same five layers. Go ahead.';
   draw();
 
   // Find a tool in the list.

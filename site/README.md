@@ -15,10 +15,15 @@ Older links keep working until you do.
 Links between files are relative, so the site works under any path. Only the `canonical` and `og:` tags in
 `index.html` need a full address. They assume `https://karuneshpalekar.github.io/DevSweep/`.
 
-## The demo
+## The story and the demo
 
-The page has no screenshots. The disk and the demo are HTML and CSS. The five demo items live once, in the
-`.plain` list in `index.html`, and `site.js` builds the demo from it. Without JavaScript, visitors get that list.
+The page has no screenshots. It opens with a story: the screen is a disk, each beat adds a layer, and the words
+keep to the free space that's left. `site.js` moves the story along as you scroll. Without JavaScript, or in a very
+short window, the same beats read top to bottom.
+
+The demo after it uses the same five layers, and the disk at the end of the page keeps what the visitor left. The
+five items live once, in the `.plain` list in `index.html`, and `site.js` builds the demo from it. Without
+JavaScript, visitors get that list. The story is an example, not a real person's disk.
 
 Names, labels and explanations come from the rules in `Core/Sources/DevSweepCore/Rules/`
 (`xcode-derived-data`, `npm-cache`, `android-system-images`, `kotlin-native-old`, `orphaned-app-data`).

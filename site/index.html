@@ -43,40 +43,77 @@
 
 <main id="main">
 
-<section class="hero" id="top">
-  <div class="wrap">
-  <h1>Make room. Know&nbsp;what&nbsp;goes.</h1>
-  <p class="lead">DevSweep finds the caches, old versions and leftovers that fill a developer’s disk. It explains each one, and removes nothing until you’ve reviewed it.</p>
+<!-- The screen is the disk and the words live in its free space. Each beat adds a layer.
+     Without JavaScript the same beats read top to bottom. -->
+<section class="story" id="top">
+  <div class="scene">
+    <div class="beat opening now" style="--pile:12">
+      <div class="tale"><div>
+  <h1>The projects you finished are still on your disk.</h1>
+  <p class="lead">DevSweep finds what they left behind, tells you what each piece is, and removes nothing until you say so.</p>
   <div class="cta">
     <a class="btn" data-dl="mac" href="https://github.com/karuneshpalekar/DevSweep/releases/download/v0.12.1/DevSweep-0.12.1.dmg">Download for Mac</a>
     <a class="btn quiet" data-dl="windows" href="https://github.com/karuneshpalekar/DevSweep/releases/download/windows-v0.4.0/DevSweep-0.4.0-win-x64-setup.exe">Download for Windows</a>
   </div>
-  <p class="fine">Free and open source. macOS 14 or later, or Windows 11 (beta).</p>
+  <p class="fine terms">Free and open source. macOS 14 or later, or Windows 11 (beta).</p>
   <p class="phone-note" hidden>DevSweep runs on a computer. <button class="link" type="button" data-copy-page>Copy this page’s link</button> and open it on your Mac or PC.</p>
+</div></div>
+      <div class="layer rest" style="--at:0;--h:12">
+        <strong>macOS, your apps, your work</strong>
+        <span class="memory">A new disk, with room to spare.</span>
+      </div>
+    </div>
+    <div class="beat" style="--pile:22">
+      <div class="tale"><div><h2>Your first week. You install some packages.</h2></div></div>
+      <div class="layer npm" style="--at:12;--h:10">
+        <strong>npm cache</strong>
+        <span class="memory">npm keeps a copy of every one.</span><span class="path">~/.npm/_cacache</span><span class="risk" aria-hidden="true">Rebuilds itself</span>
+      </div>
+    </div>
+    <div class="beat" style="--pile:36">
+      <div class="tale"><div><h2>In spring, you build an Android app.</h2></div></div>
+      <div class="layer android" style="--at:22;--h:14">
+        <strong>Android 11 system image</strong>
+        <span class="memory">The emulator is gone. Its image isn’t.</span><span class="path">~/Library/Android/sdk/system-images</span><span class="risk" aria-hidden="true">Old version</span>
+      </div>
+    </div>
+    <div class="beat" style="--pile:48">
+      <div class="tale"><div><h2>In summer, you try Kotlin Multiplatform.</h2></div></div>
+      <div class="layer kotlin" style="--at:36;--h:12">
+        <strong>Old Kotlin/Native toolchains</strong>
+        <span class="memory">You moved on. They stayed.</span><span class="path">~/.konan</span><span class="risk" aria-hidden="true">Old version</span>
+      </div>
+    </div>
+    <div class="beat" style="--pile:65">
+      <div class="tale"><div><h2>In autumn, you ship it on iPhone.</h2></div></div>
+      <div class="layer xcode" style="--at:48;--h:17">
+        <strong>Xcode build data</strong>
+        <span class="memory">Six projects’ worth of build files.</span><span class="path">~/Library/Developer/Xcode/DerivedData</span><span class="risk" aria-hidden="true">Rebuilds itself</span>
+      </div>
+    </div>
+    <div class="beat" style="--pile:75">
+      <div class="tale"><div><h2>In winter, you change teams and delete Slack.</h2></div></div>
+      <div class="layer slack" style="--at:65;--h:10">
+        <strong>Slack</strong>
+        <span class="memory">The app went. Its files didn’t.</span><span class="path">~/Library/Caches/<wbr>com.tinyspeck.slackmacgap</span><span class="risk" aria-hidden="true">Leftover from a removed app</span>
+      </div>
+    </div>
+    <div class="beat full" style="--pile:75">
+      <div class="tale"><div><h2>No space left on device.</h2><p>It’s Tuesday. Your build just stopped.</p></div></div>
+    </div>
+    <div class="beat lost" style="--pile:75">
+      <div class="tale"><div><h2>Which of these can you delete?</h2><p>The folder names won’t tell you.</p></div></div>
+    </div>
+    <div class="beat named" style="--pile:75">
+      <div class="tale"><div><h2>DevSweep will tell you.</h2><p>Every layer gets its name back, and a reason it’s there.</p></div></div>
+    </div>
   </div>
-  <figure class="disk-hero">
-    <ul class="disk" aria-label="An example disk that is almost full">
-      <li class="seg rest"><b>Your work, your apps, your system</b></li>
-      <li class="seg xcode" style="--n:0"><b>Xcode build data</b><span>Rebuilds itself</span></li>
-      <li class="seg npm" style="--n:1"><b>npm cache</b><span>Rebuilds itself</span></li>
-      <li class="seg android" style="--n:2"><b>Android 11 system image</b><span>Old version</span></li>
-      <li class="seg kotlin" style="--n:3"><b>Old Kotlin/<wbr>Native toolchains</b><span>Old version</span></li>
-      <li class="seg slack" style="--n:4"><b>Slack</b><span>Leftover from a removed app</span></li>
-      <li class="seg free"><b>Free</b></li>
-    </ul>
-    <figcaption>An example disk. Not to scale.</figcaption>
-  </figure>
-</section>
-
-<section class="why wrap" id="why">
-  <h2>Your tools don’t clean up after themselves.</h2>
-  <p>Every update, emulator and finished project leaves something on your disk. General cleaners don’t know what it is. DevSweep does.</p>
 </section>
 
 <section class="band" id="how">
   <div class="wrap">
-    <h2>Look first. Clean second.</h2>
-    <p class="lead">Five things from that disk, and what DevSweep tells you about each one.</p>
+    <h2>This time, you&nbsp;decide.</h2>
+    <p class="lead">Same disk, same five layers. Here’s what DevSweep tells you about each one.</p>
 
     <!-- Without JavaScript this list is the whole story. With it, site.js turns the same items into the demo. -->
     <div class="plain">
@@ -127,7 +164,7 @@
 </section>
 
 <section class="wrap" id="finds">
-  <h2>It knows what developers leave&nbsp;behind.</h2>
+  <h2>That was one disk. What’s&nbsp;on&nbsp;yours?</h2>
   <div class="find" hidden>
     <label for="find-tool">Is your tool on the list?</label>
     <input id="find-tool" type="search" autocomplete="off" spellcheck="false" placeholder="Try Gradle or Cursor">
@@ -149,7 +186,7 @@
 
 <section class="deep" id="safety">
   <div class="wrap">
-    <h2>Careful by&nbsp;design.</h2>
+    <h2>It’s your disk. It asks&nbsp;first.</h2>
     <ul class="rules">
       <li><h3>It never cleans on its own.</h3><p>Scans can run on a schedule and alert you when space runs low. Cleaning always waits for you.</p></li>
       <li><h3>It leaves things in use alone.</h3><p>If a running program has an item open, DevSweep skips it and tells you which program it is.</p></li>
@@ -162,8 +199,8 @@
 </section>
 
 <section class="wrap" id="more">
-  <h2>Space is only the&nbsp;start.</h2>
-  <p class="lead">DevSweep also answers the questions you keep putting off. For example:</p>
+  <h2>A year leaves more than&nbsp;files.</h2>
+  <p class="lead">It leaves questions too. DevSweep answers the ones you keep putting off. For example:</p>
   <div class="asks">
     <div>
       <h3>Can this repo go?</h3>
@@ -287,7 +324,7 @@
 
 <section class="wrap narrow" id="faq">
   <h2>Questions, answered.</h2>
-  <details><summary>Is it really free?</summary><p>Yes. DevSweep is open source under the MIT license. There’s no paid version and no account.</p></details>
+  <details><summary>Is it really free?</summary><p>Yes. It’s free to download and use, with no account. The code is open source under the MIT license.</p></details>
   <details><summary>Can I undo a clean?</summary><p>Anything that went to the Trash or Recycle Bin, yes: restore it from History until you empty the bin. Caches are deleted right away and can’t be restored, but they rebuild when a tool needs them. Some Docker data, such as unused volumes, is gone for good. The review sheet shows which is which before you clean.</p></details>
   <details><summary>Will it touch my code?</summary><p>Only if you choose to. Clean up can offer dependencies and build output, such as <code>node_modules</code>, in projects you haven’t touched for a while. Removing a whole project is a separate step, and DevSweep warns you if any work isn’t on GitHub. The folder goes to the Trash.</p></details>
   <details><summary>Does anything leave my computer?</summary><p>DevSweep sends no information about your computer. It looks up tool support dates on endoflife.date and checks GitHub once a day for a new version, which you can turn off. If you use Projects with GitHub, it connects to GitHub for that too.</p></details>
@@ -296,14 +333,17 @@
   <details><summary>How do I update or remove it?</summary><p>DevSweep tells you when there’s a new version. With Homebrew, run <code>brew upgrade --cask devsweep</code> to update or <code>brew uninstall --cask devsweep</code> to remove it. If you downloaded it for Mac, replace the app or drag it to the Trash. On Windows, run the newer installer, or uninstall it from Settings, Apps.</p></details>
 </section>
 
-<section class="final wrap">
-  <img class="icon" src="img/icon-256.webp" width="88" height="88" alt="" loading="lazy">
-  <h2>Make room for what’s next.</h2>
+<section class="final">
+  <div class="wrap">
+  <h2>Room for the next&nbsp;project.</h2>
+  <p class="lead made" hidden></p>
   <div class="cta">
     <a class="btn" data-dl="mac" href="https://github.com/karuneshpalekar/DevSweep/releases/download/v0.12.1/DevSweep-0.12.1.dmg">Download for Mac</a>
     <a class="btn quiet" data-dl="windows" href="https://github.com/karuneshpalekar/DevSweep/releases/download/windows-v0.4.0/DevSweep-0.4.0-win-x64-setup.exe">Download for Windows</a>
   </div>
-  <p class="fine">Free and open source. macOS 14 or later, or Windows 11 (beta).</p>
+  <p class="fine terms">Free and open source. macOS 14 or later, or Windows 11 (beta).</p>
+  </div>
+  <div class="remains" aria-hidden="true"><div class="layer rest"><strong>macOS, your apps, your work</strong></div></div>
 </section>
 
 </main>
