@@ -52,7 +52,7 @@ internal sealed partial class ScreenshotTour
             model.OpenAttention(security);
             await window.WaitForRenderAsync();
             await Task.Delay(400);
-            Require(model.Current == "health" && window.ActivePanel is { IsOpen: true }, "home: a Security line did not open Health with its side panel");
+            Require(model.Current == "health" && window.ActivePanel is { IsOpen: true }, $"home: a Security line did not open Health with its side panel (on '{model.Current}', tab {model.Health.Tab}, selected '{model.Health.SelectedSecurity}', state {model.Health.State}, panel open {window.ActivePanel?.IsOpen}, on '{window.ActivePanel?.Selected}')");
             await ShotAsync("home-click-health", suffix);
             model.Health.SelectedSecurity = null;
         }
