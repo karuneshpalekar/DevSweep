@@ -45,7 +45,6 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, "Cascadia Code", C
 input { caret-color: var(--link); }
 
 .wrap { width: min(1100px, 100% - 40px); margin-inline: auto; }
-.wrap.narrow { width: min(760px, 100% - 40px); }
 main > section { padding-block: clamp(80px, 12vw, 160px); }
 .band { background: var(--band); }
 .lead { font-size: clamp(1.25rem, 2.2vw, 1.5rem); line-height: 1.4; letter-spacing: -.012em; color: var(--soft); max-width: 40em; }
@@ -219,11 +218,10 @@ section:not(.band) .repos .pill:hover { background: var(--line); }
 .index li:not(:last-child)::after { content: ","; margin-right: .4em; }
 
 /* Safety */
-.sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 48px clamp(32px, 7vw, 96px); align-items: start; }
-.lead-in { position: sticky; top: 100px; }
-.rules { display: grid; gap: clamp(32px, 3.6vw, 44px); }
-.rules h3 { font-size: clamp(1.375rem, 2.2vw, 1.75rem); }
-.rules p { margin-top: 8px; max-width: 34em; color: var(--soft); }
+.rules { margin-top: clamp(36px, 4.5vw, 56px); }
+.rules li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 6px 40px; padding-block: 22px; border-top: 1px solid var(--line); }
+.rules h3 { font-size: 1.375rem; }
+.rules p { max-width: 38em; color: var(--soft); }
 
 /* Mac and Windows */
 .compare { width: 100%; margin-block: clamp(32px, 4vw, 56px) 24px; border-collapse: collapse; text-align: left; table-layout: fixed; }
@@ -287,8 +285,8 @@ main > .final { padding-top: 0; }
 @media (max-width: 1100px) { .ticks span { display: none; } .ticks button { min-height: 32px; } }
 @media (max-width: 860px) {
   .nav ul { display: none; }
-  .sides, .tryit, .inside, .selfcheck { grid-template-columns: minmax(0, 1fr); }
-  .lead-in, .result { position: static; }
+  .rules li, .tryit, .inside, .selfcheck { grid-template-columns: minmax(0, 1fr); }
+  .result { position: static; }
   .selfcheck .cmd { grid-area: auto; margin-top: 8px; }
   .also { grid-template-columns: minmax(0, 1fr); }
   .deck { flex-wrap: wrap; } .ticks { order: -1; flex: 0 0 100%; margin: 0; }
