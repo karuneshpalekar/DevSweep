@@ -87,12 +87,19 @@
       next.disabled = i === last;
       play.textContent = timer ? 'Pause' : i === last ? 'Replay' : 'Play';
     };
-    const stop = () => { clearInterval(timer); timer = 0; tape.querySelector('.beats').setAttribute('aria-live', 'polite'); };
+    const stop = () => { clearTimeout(timer); timer = 0; tape.querySelector('.beats').setAttribute('aria-live', 'polite'); };
     const start = () => {
       stop();
       tape.querySelector('.beats').setAttribute('aria-live', 'off');
-      timer = setInterval(() => { if (at + 1 === last) stop(); show(at + 1); }, 2600);
-      show(at === last ? 0 : at);
+      // Quick while it fills, then a longer hold on the full disk, which has more to read.
+      const step = () => {
+        if (at + 1 === last) stop(); else wait(at + 1);
+        show(at + 1);
+      };
+      const wait = i => { timer = setTimeout(step, i === last - 1 ? 1800 : 900); };
+      const from = at === last ? 0 : at;
+      wait(from);
+      show(from);
     };
     play.addEventListener('click', () => { if (timer) { stop(); show(at); } else start(); });
     back.addEventListener('click', () => { stop(); show(at - 1); if (back.disabled) next.focus(); });
