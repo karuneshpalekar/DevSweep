@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DevSweep: clean up after your tools and coding agents</title>
-<meta name="description" content="DevSweep finds the repo copies your coding agent left behind, checks that no work would be lost, and clears them with the caches, old versions and idle projects filling your disk. Free and open source, for Mac and Windows.">
+<title>DevSweep: what’s filling up your disk?</title>
+<meta name="description" content="Ask what’s filling up your disk. DevSweep tells you what each thing is, how big it is and whether it can go, from caches to the repo copies your coding agent left behind. Free and open source, for Mac and Windows.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#08080c" media="(prefers-color-scheme: dark)">
@@ -12,8 +12,8 @@
 <link rel="canonical" href="https://karuneshpalekar.github.io/DevSweep/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="DevSweep">
-<meta property="og:title" content="DevSweep: clean up after your tools and coding agents">
-<meta property="og:description" content="Find the repo copies your coding agent left behind, and clear them without losing work. Free and open source, for Mac and Windows.">
+<meta property="og:title" content="DevSweep: what’s filling up your disk?">
+<meta property="og:description" content="Ask what’s filling up your disk. DevSweep tells you what each thing is, how big it is and whether it can go, from caches to the repo copies your coding agent left behind. Free and open source, for Mac and Windows.">
 <meta property="og:url" content="https://karuneshpalekar.github.io/DevSweep/">
 <meta property="og:image" content="https://karuneshpalekar.github.io/DevSweep/img/social-preview.png">
 <meta property="og:image:width" content="1280">
@@ -46,8 +46,8 @@
 
 <section class="hero" id="top">
   <div class="wrap">
-    <h1>Find the repo copies your coding agent left&nbsp;behind.</h1>
-    <p class="lead">Claude Code can work in hidden copies of your project, and it doesn’t always remove them. DevSweep finds the idle ones, checks that no work would be lost, and clears them when you say so.</p>
+    <h1>“What’s filling up my&nbsp;disk?”</h1>
+    <p class="lead">Ask Claude Code or Codex, or just open the app. DevSweep tells you what each thing is, how big it is, and whether it can go. You decide what does.</p>
     <div class="cta">
     <a class="btn" data-dl="mac" href="https://github.com/karuneshpalekar/DevSweep/releases/download/v0.13.0/DevSweep-0.13.0.dmg">Download for Mac</a>
     <a class="btn quiet" data-dl="windows" href="https://github.com/karuneshpalekar/DevSweep/releases/download/windows-v0.4.1/DevSweep-0.4.1-win-x64-setup.exe">Download for Windows</a>
@@ -55,18 +55,65 @@
     <p class="fine terms">Free and open source. macOS 14 or later, or Windows 11 (beta).</p>
     <p class="phone-note" hidden>DevSweep runs on a computer. <button class="link" type="button" data-copy-page>Copy this page’s link</button> and open it on your Mac or PC.</p>
   </div>
-  <div class="pile" role="img" aria-label="An example: one repo called web-shop, with four hidden copies of it stacked on top.">
-    <div class="layer copy" style="--n:0"><strong>web-shop</strong><span>.claude/worktrees/payments-v2</span></div>
-    <div class="layer copy" style="--n:1"><strong>web-shop</strong><span>.claude/worktrees/new-search</span></div>
-    <div class="layer copy" style="--n:2"><strong>web-shop</strong><span>.claude/worktrees/dark-mode</span></div>
-    <div class="layer copy" style="--n:3"><strong>web-shop</strong><span>.claude/worktrees/fix-checkout</span></div>
-    <div class="layer base"><strong>web-shop</strong><span>The one you know about</span></div>
+  <ul class="reply" aria-label="An example answer">
+    <li class="xcode" style="--s:8.6"><strong>Xcode build data</strong><span>Rebuilds itself</span><b>8.6 GB</b></li>
+    <li class="android" style="--s:6"><strong>Android 11 system image</strong><span>No emulator uses it</span><b>6 GB</b></li>
+    <li class="chrome" style="--s:4.6"><strong>Chrome’s on-device AI model</strong><span>Downloaded in the background</span><b>4.3 GB</b></li>
+    <li class="npm" style="--s:3.6"><strong>npm cache</strong><span>Rebuilds itself</span><b>2.4 GB</b></li>
+    <li class="trees" style="--s:3.6"><strong>2 agent worktrees</strong><span>Copies of your repo, all pushed</span><b>2.3 GB</b></li>
+  </ul>
+</section>
+
+<section class="band" id="story">
+  <div class="wrap">
+    <h2>It builds up while you&nbsp;work.</h2>
+    <p class="lead">One year on one disk. Watch it fill, or step through it.</p>
+    <!-- Without JavaScript the beats read as a list. site.js turns them into the scene. -->
+    <div class="tape">
+      <ol class="beats">
+      <li class="beat" data-label="Week one" style="--pile:20">
+        <div class="tale"><h3>You install some packages.</h3></div>
+        <div class="stratum base" style="--at:0;--h:10"><strong>macOS, your apps, your work</strong><span class="memory"></span><code></code><span class="can"></span><b></b></div>
+        <div class="stratum npm" style="--at:10;--h:10"><strong>npm cache</strong><span class="memory">npm keeps a copy of each.</span><code>~/.npm/_cacache</code><span class="can">Can go. It rebuilds itself.</span><b>2.4 GB</b></div>
+      </li>
+      <li class="beat" data-label="Spring" style="--pile:33">
+        <div class="tale"><h3>You build an Android app.</h3></div>
+        <div class="stratum android" style="--at:20;--h:13"><strong>Android 11 system image</strong><span class="memory">The emulator’s gone. This isn’t.</span><code>~/Library/Android/sdk/system-images</code><span class="can">Can go. No emulator uses it.</span><b>6 GB</b></div>
+      </li>
+      <li class="beat" data-label="Summer" style="--pile:49">
+        <div class="tale"><h3>You ship it on iPhone.</h3></div>
+        <div class="stratum xcode" style="--at:33;--h:16"><strong>Xcode build data</strong><span class="memory">Six projects’ worth of build files.</span><code>~/Library/Developer/Xcode/<wbr>DerivedData</code><span class="can">Can go. It rebuilds itself.</span><b>8.6 GB</b></div>
+      </li>
+      <li class="beat" data-label="Autumn" style="--pile:61">
+        <div class="tale"><h3>You open Chrome.</h3></div>
+        <div class="stratum chrome" style="--at:49;--h:12"><strong>Chrome’s AI model</strong><span class="memory">It downloaded in the background.</span><code>~/Library/…/Chrome/OptGuide<wbr>OnDeviceModel</code><span class="can">Can go, but may come back.</span><b>4.3 GB</b></div>
+      </li>
+      <li class="beat" data-label="Winter" style="--pile:72">
+        <div class="tale"><h3>You put Claude Code to work.</h3></div>
+        <div class="stratum trees" style="--at:61;--h:11"><strong>2 agent worktrees</strong><span class="memory">It finished. The copies stayed.</span><code>~/Code/web-shop/.claude/worktrees</code><span class="can">Can go. It’s all pushed.</span><b>2.3 GB</b></div>
+      </li>
+      <li class="beat" data-label="Today" style="--pile:72">
+        <div class="tale"><h3>No space left on device.</h3><p>Which of these can you delete? The folder names won’t tell you.</p></div>
+      </li>
+      <li class="beat" data-label="With DevSweep" style="--pile:72">
+        <div class="tale"><h3>DevSweep tells you what can go.</h3><a class="btn small" href="#cleanup">Try clearing it</a></div>
+      </li>
+      </ol>
+      <div class="deck" hidden>
+        <button type="button" class="pill play">Pause</button>
+        <div class="ticks" role="group" aria-label="Go to a moment"></div>
+        <button type="button" class="pill back" aria-label="Previous moment">Back</button>
+        <button type="button" class="pill next">Next</button>
+      </div>
+    </div>
+    <p class="fine">An example disk, not drawn to scale.</p>
   </div>
 </section>
 
-<section class="wrap" id="worktrees">
-  <h2>Which copies can go? DevSweep checks with&nbsp;git.</h2>
-  <p class="lead">These copies are called worktrees. Some are finished with. Some hold work that exists nowhere else. Open one to see how DevSweep tells them apart.</p>
+<section id="worktrees">
+<div class="wrap">
+  <h2>The surprise: copies of your own&nbsp;repo.</h2>
+  <p class="lead">Claude Code can work in hidden copies called worktrees, and doesn’t always remove them. Some are finished with. Some hold work that exists nowhere else. Open one to see how DevSweep tells them apart.</p>
   <div class="copies">
     <details class="copyrow go" name="copies" open>
       <summary><span class="name">fix-checkout<small>Copy of web-shop · 1.2 GB</small></span><span class="verdict">Can go</span></summary>
@@ -103,20 +150,19 @@
     <p>Run this in Terminal, with your own projects folder. It only looks.</p>
     <div class="cmd"><pre tabindex="0"><code>du -sh ~/Code/*/.claude/worktrees/*</code></pre><button type="button" data-copy>Copy</button></div>
   </div>
+</div>
 </section>
 
-<section class="band" id="overview">
+<section class="deep ask" id="agents">
   <div class="wrap">
-    <h2>That’s one thing it finds. Here’s the whole&nbsp;app.</h2>
-    <ul class="parts">
-      <li><a href="#cleanup"><strong>Clean up</strong><span>Clear caches, old versions and leftovers, with a plain reason for each.</span></a></li>
-      <li><a href="#projects"><strong>Projects</strong><span>See every repo you have, and remove the ones you’re done with.</span></a></li>
-      <li><a href="#health"><strong>Health</strong><span>Catch exposed secrets, outdated tools and open ports.</span></a></li>
-    </ul>
+    <h2>Your agent looks. You&nbsp;decide.</h2>
+    <ul class="prompts"><li>“What’s filling up my disk?”</li><li>“Is anything insecure on this Mac?”</li></ul>
+    <p>Add DevSweep’s skill to Claude Code or Codex in Settings, then ask in your own words. The agent runs read-only checks and explains the answer. Cleaning stays with you, in the app.</p>
   </div>
 </section>
 
-<section class="wrap" id="cleanup">
+<section id="cleanup">
+<div class="wrap">
   <h2>Clean up. See what happens before it&nbsp;does.</h2>
   <p class="lead">Tick what you want gone. DevSweep shows how much space you get back, and what you can restore.</p>
   <div class="tryit">
@@ -157,14 +203,14 @@
           </div>
           <details><summary>What is this?</summary><p>Earlier builds of Claude Code, kept next to the one you use. The claude command keeps working. You won’t lose settings, sessions or logins. <strong>It goes to the Trash.</strong></p></details>
         </li>
-        <li class="pick" data-id="history" data-to="trash" data-size="0.7" data-c="violet2">
+        <li class="pick" data-id="chrome" data-to="delete" data-size="4.3" data-c="lime">
           <div class="line">
-            <label class="tick"><input type="checkbox" id="pick-history" aria-label="Claude Code chat history for deleted projects"></label>
-            <label class="name" for="pick-history">Claude Code chat history for deleted projects<small><span class="dot violet2"></span>Leftover</small></label>
-            <span class="size">0.7 GB</span>
-            <button type="button" class="pill restore" aria-label="Restore Claude Code chat history for deleted projects" hidden>Restore</button>
+            <label class="tick"><input type="checkbox" id="pick-chrome" aria-label="Chrome’s on-device AI model"></label>
+            <label class="name" for="pick-chrome">Chrome’s on-device AI model<small><span class="dot lime"></span>Rebuilds itself</small></label>
+            <span class="size">4.3 GB</span>
+            <button type="button" class="pill restore" aria-label="Restore Chrome’s on-device AI model" hidden>Restore</button>
           </div>
-          <details><summary>What is this?</summary><p>Saved sessions for projects whose folder is gone. You can’t resume them after this. Sessions for projects you still have aren’t touched. <strong>It goes to the Trash.</strong></p></details>
+          <details><summary>What is this?</summary><p>Gemini Nano, which Chrome uses for features like Help me write. Chrome downloads it again unless you turn those features off. <strong>It’s deleted right away.</strong></p></details>
         </li>
         <li class="pick" data-id="android" data-to="trash" data-size="6.0" data-c="android">
           <div class="line">
@@ -188,6 +234,7 @@
     </div>
   </div>
   <p class="fine">Try it. This is a demo with example sizes, and it can’t touch your computer.</p>
+</div>
 </section>
 
 <section class="band" id="projects">
@@ -244,7 +291,8 @@
   </div>
 </section>
 
-<section class="wrap" id="health">
+<section id="health">
+<div class="wrap">
   <h2>Health. Know what’s exposed or out of&nbsp;date.</h2>
   <p class="lead">The checks you mean to do and never get round to, in one place.</p>
   <div class="tabs" role="tablist" aria-label="Health checks" hidden><button type="button" role="tab" id="tab-health-security" aria-controls="health-security" aria-selected="true">Security</button><button type="button" role="tab" id="tab-health-tools" aria-controls="health-tools" aria-selected="false" tabindex="-1">Tools</button><button type="button" role="tab" id="tab-health-ports" aria-controls="health-ports" aria-selected="false" tabindex="-1">Ports</button></div>
@@ -266,17 +314,11 @@
     </div>
   </div>
   <p class="fine">Example results.</p>
+</div>
 </section>
 
-<section class="deep ask" id="agents">
-  <div class="wrap">
-    <h2>Your agent can ask DevSweep&nbsp;too.</h2>
-    <p class="quote">“What’s filling up my disk?”</p>
-    <p>Add DevSweep’s skill to Claude Code or Codex in Settings, then ask. The agent runs read-only checks and explains the answer. Cleaning stays with you, in the app.</p>
-  </div>
-</section>
-
-<section class="wrap" id="finds">
+<section class="band" id="finds">
+<div class="wrap">
   <h2>Does it know your&nbsp;tools?</h2>
   <div class="find" hidden>
     <label for="find-tool">Search what DevSweep finds</label>
@@ -290,14 +332,15 @@
       <div><dt>Docker</dt><dd><ul><li>Build cache</li><li>Unused images</li><li>Stopped containers</li><li>Unused volumes</li></ul></dd></div>
       <div><dt>Editors</dt><dd><ul><li>VS Code</li><li>Cursor</li><li>Windsurf</li><li>Antigravity</li><li>Kiro</li><li>Android Studio</li><li>JetBrains IDEs</li><li>Old extension versions</li><li>Data for deleted projects</li></ul></dd></div>
       <div><dt>AI tools</dt><dd><ul><li>Old Claude Code versions</li><li>Old Copilot CLI versions</li><li>Codex runtimes</li><li>Chat history for deleted projects</li><li>Claude Code worktrees</li><li>Hugging Face models</li><li>Whisper models</li><li>PyTorch models</li></ul></dd></div>
-      <div><dt>Browsers</dt><dd><ul><li>Chrome</li><li>Edge</li><li>Brave</li><li>Playwright test browsers</li><li>Puppeteer browsers</li></ul></dd></div>
+      <div><dt>Browsers</dt><dd><ul><li>Chrome</li><li>Edge</li><li>Brave</li><li>Chrome and Edge’s on-device AI models</li><li>Playwright test browsers</li><li>Puppeteer browsers</li></ul></dd></div>
       <div><dt>Idle projects</dt><dd><ul><li>node_modules</li><li>Python virtual environments</li><li>Pods</li><li>Rust and Swift build output</li></ul></dd></div>
       <div><dt>Everything else</dt><dd><ul><li>Leftovers from removed apps</li><li>Old Java versions</li><li>Old Kotlin/Native toolchains</li><li>Old installers</li><li>Large files you haven’t opened</li><li>Old logs</li><li>iPhone and iPad backups</li></ul></dd></div>
   </dl>
   <p class="fine">Part of the Mac list. Windows has its own rules for the same kinds of things. <a href="https://github.com/karuneshpalekar/DevSweep/tree/main/Core/Sources/DevSweepCore/Rules">Read every Mac rule on GitHub</a>.</p>
+</div>
 </section>
 
-<section class="band" id="safety">
+<section id="safety">
   <div class="wrap sides">
     <h2>It’s your disk. It asks&nbsp;first.</h2>
     <ul class="rules">
@@ -311,7 +354,7 @@
   </div>
 </section>
 
-<section id="platforms">
+<section class="band" id="platforms">
   <div class="wrap">
     <h2>At home on Mac. And&nbsp;on&nbsp;Windows.</h2>
     <table class="compare">
@@ -329,7 +372,7 @@
   </div>
 </section>
 
-<section class="band" id="install">
+<section id="install">
   <div class="wrap narrow">
     <h2 id="install-title" tabindex="-1">Install it. Open it. Scan.</h2>
     <p class="status" id="status" role="status"></p>
@@ -407,8 +450,10 @@
   </div>
 </section>
 
-<section class="wrap narrow" id="faq">
+<section class="band" id="faq">
+<div class="wrap narrow">
   <h2>Questions, answered.</h2>
+  <details><summary>Did you know Chrome has its own AI model on your computer?</summary><p>YES.</p></details>
   <details><summary>What is an agent worktree?</summary><p>A git worktree is a second working copy of a repo. Claude Code can make one inside your project, in <code>.claude/worktrees</code>, so it can work without touching your files. Some are left there when it finishes.</p></details>
   <details><summary>Could it delete an agent’s unfinished work?</summary><p>DevSweep never lists an agent worktree with uncommitted files, untracked files or commits that aren’t on a remote. It also leaves alone any that are locked or changed in the last two weeks. The ones you clear go to the Trash, so you can restore them until you empty it.</p></details>
   <details><summary>Is it really free?</summary><p>Yes. It’s free to download and use, with no account. The code is open source under the MIT license.</p></details>
@@ -418,18 +463,19 @@
   <details><summary>Does it need Full Disk Access on a Mac?</summary><p>No, but it helps. Without it, macOS hides some app folders, so DevSweep can miss a few leftovers.</p></details>
   <details><summary>Is it finished?</summary><p>It’s still moving quickly, and both apps carry a Beta label. If something looks wrong, <a href="https://github.com/karuneshpalekar/DevSweep/issues">open an issue on GitHub</a>.</p></details>
   <details><summary>How do I update or remove it?</summary><p>DevSweep tells you when there’s a new version. With Homebrew, run <code>brew upgrade --cask devsweep</code> to update or <code>brew uninstall --cask devsweep</code> to remove it. If you downloaded it for Mac, replace the app or drag it to the Trash. On Windows, run the newer installer, or uninstall it from Settings, Apps.</p></details>
+</div>
 </section>
 
 <section class="final">
   <div class="wrap">
-  <h2>Back to one copy of each&nbsp;repo.</h2>
+  <h2>Go on. Ask&nbsp;it.</h2>
   <div class="cta">
     <a class="btn" data-dl="mac" href="https://github.com/karuneshpalekar/DevSweep/releases/download/v0.13.0/DevSweep-0.13.0.dmg">Download for Mac</a>
     <a class="btn quiet" data-dl="windows" href="https://github.com/karuneshpalekar/DevSweep/releases/download/windows-v0.4.1/DevSweep-0.4.1-win-x64-setup.exe">Download for Windows</a>
   </div>
   <p class="fine terms">Free and open source. macOS 14 or later, or Windows 11 (beta).</p>
   </div>
-  <div class="pile" aria-hidden="true"><div class="layer base"><strong>web-shop</strong><span>Just the one</span></div></div>
+  <ul class="reply" aria-hidden="true"><li class="open" style="--s:6"><strong>Free space</strong><span>Room for the next project</span></li></ul>
 </section>
 
 </main>

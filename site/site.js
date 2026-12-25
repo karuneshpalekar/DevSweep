@@ -54,6 +54,60 @@
   if (!fromHash()) select(windows ? 'windows' : 'mac');
   addEventListener('hashchange', fromHash);
 
+  // The year: a short scene the visitor controls. It plays once when it comes into view.
+  {
+    const tape = document.querySelector('.tape');
+    const beats = [...tape.querySelectorAll('.beat')];
+    const play = tape.querySelector('.play'), back = tape.querySelector('.back'), next = tape.querySelector('.next');
+    const last = beats.length - 1;
+    let at = 0, timer = 0;
+    const ticks = beats.map((b, i) => {
+      const t = document.createElement('button');
+      t.type = 'button';
+      t.setAttribute('aria-label', b.dataset.label);
+      t.innerHTML = '<span></span>';
+      t.firstChild.textContent = b.dataset.label;
+      t.addEventListener('click', () => { stop(); show(i); });
+      return t;
+    });
+    tape.querySelector('.ticks').append(...ticks);
+    const show = i => {
+      at = i;
+      beats.forEach((b, n) => {
+        b.classList.toggle('now', n === i);
+        for (const s of b.querySelectorAll('.stratum')) s.classList.toggle('down', n <= i);
+      });
+      tape.classList.toggle('lost', i === last - 1);
+      tape.classList.toggle('told', i === last);
+      ticks.forEach((t, n) => {
+        t.classList.toggle('past', n < i);
+        if (n === i) t.setAttribute('aria-current', 'step'); else t.removeAttribute('aria-current');
+      });
+      back.disabled = i === 0;
+      next.disabled = i === last;
+      play.textContent = timer ? 'Pause' : i === last ? 'Replay' : 'Play';
+    };
+    const stop = () => { clearInterval(timer); timer = 0; tape.querySelector('.beats').setAttribute('aria-live', 'polite'); };
+    const start = () => {
+      stop();
+      tape.querySelector('.beats').setAttribute('aria-live', 'off');
+      timer = setInterval(() => { if (at + 1 === last) stop(); show(at + 1); }, 2600);
+      show(at === last ? 0 : at);
+    };
+    play.addEventListener('click', () => { if (timer) { stop(); show(at); } else start(); });
+    back.addEventListener('click', () => { stop(); show(at - 1); if (back.disabled) next.focus(); });
+    next.addEventListener('click', () => { stop(); show(at + 1); if (next.disabled) play.focus(); });
+    tape.classList.add('run');
+    tape.querySelector('.deck').hidden = false;
+    stop();
+    show(0);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { seen.disconnect(); start(); } }, { threshold: .6 });
+      seen.observe(tape.querySelector('.beats'));
+      tape.addEventListener('click', () => seen.disconnect(), { once: true });
+    }
+  }
+
   const gb = n => `${+n.toFixed(1)} GB`;
   const sum = list => list.reduce((n, it) => n + it.size, 0);
 
