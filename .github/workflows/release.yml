@@ -3,7 +3,7 @@
 # certificate (an ad-hoc signed DMG, not notarized, with a .sha256). It
 # releases the Mac app only: DevSweep for Windows ships separately through
 # windows-release.yml. The release notes come from docs/release-notes/<version>.md.
-# Afterwards, scripts/update-tap.sh <version> points Homebrew at it.
+# Then it points the Homebrew tap at it (needs the HOMEBREW_TAP_TOKEN secret).
 name: Release
 
 on:
@@ -96,4 +96,27 @@ jobs:
           ls -la
           gh release create "v$VERSION" *.dmg *.sha256 --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "DevSweep $VERSION" --notes-file "../docs/release-notes/$VERSION.md"
-          echo "Published. On a Mac, run scripts/update-tap.sh $VERSION to point Homebrew at it." >> "$GITHUB_STEP_SUMMARY"
+          echo "Published v$VERSION." >> "$GITHUB_STEP_SUMMARY"
+
+  tap:
+    name: Point Homebrew at v${{ inputs.version }}
+    needs: publish
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      # Pushing to karuneshpalekar/homebrew-tap needs a token for that repo:
+      # a fine-grained token with Contents read and write on homebrew-tap only,
+      # saved as the HOMEBREW_TAP_TOKEN secret. Without it this step says what
+      # to run by hand instead of failing the release.
+      - name: Update the cask
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "No HOMEBREW_TAP_TOKEN secret: on a Mac, run scripts/update-tap.sh $VERSION" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh auth setup-git
+          scripts/update-tap.sh "$VERSION"
+          echo "Homebrew now installs $VERSION." >> "$GITHUB_STEP_SUMMARY"
