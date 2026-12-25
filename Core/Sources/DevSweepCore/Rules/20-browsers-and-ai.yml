@@ -39,6 +39,23 @@ rules:
       before: "Quit Chrome."
       better: "To stop it coming back, open chrome://flags, set Enables optimization guide on device to Disabled, then delete it."
 
+  - id: edge-ai-model
+    title: Edge's on-device AI model
+    category: browsers
+    risk: rebuilds
+    minSizeMB: 200
+    blockers: ["Microsoft Edge"]
+    detector:
+      kind: paths
+      paths: ["~/Library/Application Support/Microsoft Edge/OptGuideOnDeviceModel", "~/Library/Application Support/Microsoft Edge/EdgeLLMOnDeviceModel"]
+    actions:
+      - kind: delete
+    explain:
+      what: "The language model Edge downloads for its on-device AI features."
+      why: "{{size}} for a model Edge downloaded in the background."
+      ifDeleted: "Edge downloads it again while those features are on."
+      before: "Quit Microsoft Edge."
+
   - id: edge-cache
     title: Microsoft Edge cache
     category: browsers

@@ -65,15 +65,18 @@ struct DiskBar: View {
             HStack(spacing: 2) {
                 Rectangle().fill(.secondary.opacity(0.6))
                     .frame(width: geo.size.width * (used - clean) / total)
-                Rectangle().fill(Color.accentColor)
-                    .frame(width: geo.size.width * clean / total)
+                if clean > 0 {
+                    Rectangle().fill(Color.accentColor)
+                        .frame(width: geo.size.width * clean / total)
+                }
                 Rectangle().fill(.quaternary)
             }
             .clipShape(RoundedRectangle(cornerRadius: height / 2))
         }
         .frame(height: height)
         .accessibilityElement()
-        .accessibilityLabel("\(SizeFormat.string(cleanable)) can be cleaned, \(SizeFormat.string(disk.free)) free")
+        .accessibilityLabel(cleanable > 0 ? "\(SizeFormat.string(cleanable)) can be cleaned, \(SizeFormat.string(disk.free)) free"
+                            : "\(SizeFormat.string(disk.free)) free of \(SizeFormat.string(disk.total))")
     }
 }
 

@@ -61,6 +61,11 @@ func scan(json: Bool, explain: Bool, report: Bool) async {
             let size = SizeFormat.string(f.size).padding(toLength: 10, withPad: " ", startingAt: 0)
             print("  \(size) \(f.title)")
             print("             \(f.subtitle)  [\(f.defaultAction?.displayLabel ?? "-")]")
+            print("             id: \(f.id)")
+            for p in f.parts ?? [] {
+                let size = SizeFormat.string(p.size).padding(toLength: 10, withPad: " ", startingAt: 0)
+                print("               \(p.selectedByDefault ? "[x]" : "[ ]") \(size) \(p.title)")
+            }
             if explain {
                 print("             why: \(f.explanation.why)")
                 print("             if deleted: \(f.explanation.ifDeleted)")

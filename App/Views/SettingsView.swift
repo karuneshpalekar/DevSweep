@@ -111,7 +111,7 @@ struct UpdateSettings: View {
 
     var body: some View {
         Section {
-            LabeledContent("Installed", value: "DevSweep \(AppModel.currentVersion)")
+            LabeledContent("Installed", value: "DevSweep \(AppModel.currentVersion) (beta)")
             Toggle("Check for updates automatically", isOn: Binding(
                 get: { model.autoUpdateCheck }, set: { model.setAutoUpdateCheck($0) }))
             HStack {

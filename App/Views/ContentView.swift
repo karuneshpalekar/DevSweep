@@ -50,8 +50,9 @@ struct ContentView: View {
             }
             Button("Cancel", role: .cancel) { model.pendingRiskyRemoval = nil }
         } message: { p in
-            let lines = (p.safety ?? GitSafety(hasRemote: false)).lossSummary.map { "• " + $0 }.joined(separator: "\n")
-            Text("\(lines)\n\nDownloading \(p.name) again won't bring this back. The folder goes to the Trash, so you can still restore it from History until you empty the Trash.")
+            let safety = p.safety ?? GitSafety(hasRemote: false)
+            let lines = safety.lossSummary.map { "• " + $0 }.joined(separator: "\n")
+            Text("\(lines)\n\n\(safety.workLost.isEmpty ? "" : "Downloading \(p.name) again won't bring this back. ")The folder goes to the Trash, so you can still restore it from History until you empty the Trash.")
         }
         .alert("Something went wrong", isPresented: Binding(
             get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } }
@@ -67,6 +68,7 @@ struct ContentView: View {
             if model.lastScan == nil { model.scan() }
             if model.versions == nil { model.checkVersions() }
             if model.security.isEmpty { model.checkSecurity() }
+            if !model.hasLoadedPorts { model.refreshPorts() }
             if !model.hasLoadedProjects { model.refreshProjects() }
             model.checkForUpdateIfDue()
         }
@@ -76,6 +78,9 @@ struct ContentView: View {
 extension ContentView {
     fileprivate var riskTitle: String {
         guard let p = model.pendingRiskyRemoval else { return "Remove project?" }
+        if let s = p.safety, s.hasRemote, s.workLost.isEmpty, !s.worktreeWarnings.isEmpty {
+            return s.linkedWorktreeOf != nil ? "\(p.name) is a git worktree" : "Other worktrees need \(p.name)"
+        }
         return "\(p.name) has work that isn't saved anywhere else"
     }
 }
