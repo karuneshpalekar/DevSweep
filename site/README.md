@@ -4,6 +4,11 @@ A static page: `index.html`, `style.css`, `site.js` and `img/`. No build step, n
 
 Preview it: `python3 -m http.server -d site 8000`, then open http://localhost:8000.
 
+## Putting it online
+
+`.github/workflows/pages.yml` deploys this folder to GitHub Pages when `site/` changes on `main`. Turn Pages on once
+(Settings, Pages, Source: GitHub Actions), then run the Website workflow by hand for the first deploy.
+
 ## After a release
 
 The download links name exact versions, because `releases/latest` can point to either the Mac or the Windows
