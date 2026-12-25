@@ -2,7 +2,6 @@
 (() => {
   const root = document.documentElement;
   const ua = navigator.userAgent;
-  const phone = /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const windows = /Windows/i.test(ua);
   root.classList.add('js');
 
@@ -15,7 +14,6 @@
       cta.prepend(cta.querySelector('[data-dl="windows"]')); // keep tab order the same as what's seen
     }
   }
-  if (phone) document.querySelector('.phone-note').hidden = false;
 
   // Tabs, for Health and for the install steps. Without this script every panel shows.
   const tabset = list => {
@@ -356,6 +354,4 @@
     b.setAttribute('aria-live', 'polite');
     b.addEventListener('click', () => copy(b, code.textContent, code));
   }
-  const page = document.querySelector('[data-copy-page]');
-  page.addEventListener('click', () => copy(page, location.href.split('#')[0]));
 })();

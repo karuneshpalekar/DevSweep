@@ -56,7 +56,6 @@ h2 + .lead { margin-top: 20px; }
 .btn.quiet { background: var(--quiet); color: var(--ink); }
 .btn.quiet:hover { background: var(--line); }
 .btn.small { min-height: 44px; padding: 0 20px; font-size: 1rem; }
-.link { border: 0; background: none; margin: -10px 0; padding: 10px 0; font: inherit; color: var(--link); text-decoration: underline; cursor: pointer; }
 
 /* Navigation */
 .nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
@@ -81,7 +80,6 @@ h1 { max-width: 9em; font-size: clamp(2.75rem, 7.6vw, 5.75rem); }
 .hero .lead { margin-top: 20px; max-width: 35em; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .cta + .fine { margin-top: 14px; }
-.phone-note { margin-top: 8px; font-size: 1rem; }
 .stratum :is(strong, b) { font-size: clamp(1.0625rem, 1.6vw, 1.375rem); font-weight: 650; letter-spacing: -.018em; }
 .stratum b { margin-left: auto; font-variant-numeric: tabular-nums; }
 
