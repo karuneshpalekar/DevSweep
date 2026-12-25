@@ -127,8 +127,7 @@ h1 { max-width: 9em; font-size: clamp(2.75rem, 7.6vw, 5.75rem); }
 
 /* Agent worktrees */
 h2 { max-width: 17em; }
-.copies { margin-block: clamp(36px, 5vw, 56px) 20px; border-top: 1px solid var(--line); }
-.copyrow { border-top: 0; border-bottom: 1px solid var(--line); }
+.copies { margin-block: clamp(36px, 5vw, 56px) 20px; }
 .copyrow summary { min-height: 84px; font-size: clamp(1.25rem, 2.2vw, 1.625rem); letter-spacing: -.02em; }
 .name small { display: block; font-size: .9375rem; font-weight: 400; letter-spacing: 0; color: var(--soft); }
 .verdict { margin-left: auto; padding: 6px 14px; border-radius: 999px; background: var(--quiet); font-size: 1rem; letter-spacing: 0; white-space: nowrap; }
@@ -141,8 +140,7 @@ h2 { max-width: 17em; }
 
 /* Clean-up demo */
 .tryit { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); align-items: start; margin-block: clamp(36px, 5vw, 56px) 24px; }
-.picks { border-top: 1px solid var(--line); }
-.pick { border-bottom: 1px solid var(--line); padding-block: 8px; }
+.pick { border-top: 1px solid var(--line); padding-block: 8px; }
 .line { display: flex; align-items: center; gap: 14px; min-height: 56px; }
 .line .name { flex: 1; min-width: 0; font-size: 1.1875rem; font-weight: 600; line-height: 1.3; }
 label.name { cursor: pointer; }
@@ -265,14 +263,16 @@ summary::-webkit-details-marker { display: none; }
 summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: -5px 5px 0 0; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 summary::after { transition: transform .28s, margin .28s; }
 details[open]:not(.closing) > summary::after { margin-top: 5px; transform: rotate(225deg); }
+.drop { display: flow-root; }
+.end { border-top: 1px solid var(--line); }
+[hidden] + .end { display: none; }
 details p { color: var(--soft); max-width: 40em; }
 details p + p { margin-top: 12px; }
-details > :last-child { margin-bottom: 24px; }
+details > :last-child:not(.drop), .drop > :last-child { margin-bottom: 24px; }
 .method details:first-of-type { margin-top: 16px; }
-.method details:last-child > :last-child { margin-bottom: 0; }
+.method details:last-child > :last-child, .method details:last-child > .drop > :last-child { margin-bottom: 0; }
 #faq h2 { margin-bottom: clamp(32px, 4vw, 48px); }
 #faq summary { font-size: 1.25rem; letter-spacing: -.012em; }
-#faq details:last-child { border-bottom: 1px solid var(--line); }
 
 
 footer { padding-block: 40px 56px; border-top: 1px solid var(--line); font-size: .9375rem; color: var(--soft); }
@@ -319,10 +319,6 @@ main > .final { padding-top: 0; }
   .verdict { padding: 5px 12px; font-size: .9375rem; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .copyrow[open] .inside { animation: appear .3s cubic-bezier(.16, 1, .3, 1); }
-  @keyframes appear { from { opacity: 0; transform: translateY(-10px); } }
-}
 @media (prefers-reduced-motion: reduce) {
   .seg, summary::after { transition: none; }
   .run .stratum, .run .stratum.down { transform: none; translate: none; transition: opacity .3s; }

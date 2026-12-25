@@ -259,29 +259,83 @@
     });
   }
 
-  // Questions and other dropdowns open and close smoothly.
-  const calmer = matchMedia('(prefers-reduced-motion: reduce)');
-  for (const box of document.querySelectorAll('details:not([name])')) {
-    const summary = box.querySelector('summary');
-    let run;
-    summary.addEventListener('click', e => {
-      if (calmer.matches) return;
-      e.preventDefault();
-      const from = box.offsetHeight;
-      const opening = !box.open || box.classList.contains('closing');
-      run?.cancel();
-      box.open = true;
-      box.classList.toggle('closing', !opening);
-      const edges = box.offsetHeight - box.clientHeight;
-      const to = opening ? box.offsetHeight : summary.offsetHeight + edges;
-      box.style.overflow = 'hidden';
-      run = box.animate({ height: [from + 'px', to + 'px'] }, { duration: 280, easing: 'cubic-bezier(.16, 1, .3, 1)' });
-      run.onfinish = () => {
-        box.open = opening;
-        box.classList.remove('closing');
-        box.style.overflow = '';
-      };
+  // Dropdowns. The page is laid out once with the answer open, then everything below it slides
+  // with transforms. Animating the height instead would lay out the whole page on every frame.
+  {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const main = document.querySelector('main'), footer = document.querySelector('footer');
+    const timing = { duration: 320, easing: 'cubic-bezier(.3, 0, .1, 1)', fill: 'both' };
+    const drops = [...document.querySelectorAll('main details')].map(box => {
+      const body = document.createElement('div');
+      body.className = 'drop';
+      body.append(...[...box.children].slice(1));
+      box.append(body);
+      const drop = { box, body, group: box.getAttribute('name'), want: box.open, run: null };
+      box.removeAttribute('name'); // the browser would snap the other one shut
+      return drop;
     });
+
+    const below = box => {
+      const list = [footer];
+      for (let el = box; el !== main; el = el.parentElement) {
+        for (let next = el.nextElementSibling; next; next = next.nextElementSibling) list.push(next);
+      }
+      return list;
+    };
+
+    const set = (drop, want) => {
+      if (drop.want === want) return;
+      drop.want = want;
+      const { box, body } = drop;
+      box.classList.toggle('closing', !want);
+      if (drop.run) { drop.run.forEach(a => a.reverse()); return; }
+      if (calm.matches) { box.open = want; box.classList.remove('closing'); return; }
+
+      // How far does each thing below move between closed and open?
+      const things = below(box);
+      const tops = () => things.map(el => el.getBoundingClientRect().top);
+      box.open = false;
+      const shut = tops();
+      box.open = true;
+      const open = tops();
+      const shift = things.map((el, i) => open[i] - shut[i]);
+      const order = frames => want ? frames : frames.reverse();
+      const slide = (el, by) => el.animate(
+        { transform: order([`translateY(${by}px)`, 'translateY(0px)']) }, { ...timing, composite: 'add' });
+      const run = things.flatMap((el, i) => Math.abs(shift[i]) > .1 ? slide(el, -shift[i]) : []);
+      const round = el => getComputedStyle(el).borderRadius;
+      const cover = (el, by) => el.animate(
+        { clipPath: order([`inset(0 0 ${by}px 0 round ${round(el)})`, `inset(0 0 0px 0 round ${round(el)})`]) }, timing);
+      run.push(cover(body, body.offsetHeight));
+      const card = box.closest('.method');
+      if (card) run.push(cover(card, body.offsetHeight));
+      // Closing near the end of the page shortens it, which would pull the page down at the finish.
+      if (!want) {
+        const spare = document.documentElement.scrollHeight - innerHeight - scrollY;
+        const over = Math.max(0, Math.min(scrollY, shift[0] - spare));
+        if (over) run.push(slide(main, over), slide(footer, over));
+      }
+      document.documentElement.style.overflowAnchor = 'none';
+      drop.run = run;
+      Promise.all(run.map(a => a.finished)).then(() => {
+        box.open = drop.want;
+        box.classList.remove('closing');
+        run.forEach(a => a.cancel());
+        drop.run = null;
+        if (!drops.some(d => d.run)) document.documentElement.style.overflowAnchor = '';
+      }, () => {});
+    };
+
+    for (const drop of drops) {
+      drop.box.querySelector('summary').addEventListener('click', e => {
+        e.preventDefault();
+        const want = !drop.want;
+        if (want && drop.group) for (const other of drops) if (other !== drop && other.group === drop.group) set(other, false);
+        set(drop, want);
+      });
+      // Find in page can open one by itself.
+      drop.box.addEventListener('toggle', () => { if (!drop.run) drop.want = drop.box.open; });
+    }
   }
 
   // Copy buttons.
