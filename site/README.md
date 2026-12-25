@@ -7,7 +7,7 @@ Preview it: `python3 -m http.server -d site 8000`, then open http://localhost:80
 ## After a release
 
 The download links name exact versions, because `releases/latest` can point to either the Mac or the Windows
-release. In `index.html`, replace the old version number everywhere (`0.12.1` for Mac, `0.4.0` for Windows).
+release. In `index.html`, replace the old version number everywhere (`0.13.0` for Mac, `0.4.1` for Windows).
 Older links keep working until you do.
 
 ## If the address changes
@@ -15,19 +15,17 @@ Older links keep working until you do.
 Links between files are relative, so the site works under any path. Only the `canonical` and `og:` tags in
 `index.html` need a full address. They assume `https://karuneshpalekar.github.io/DevSweep/`.
 
-## The story and the demo
+## What the page says, and where it comes from
 
-The page has no screenshots. It opens with a story: the screen is a disk, each beat adds a layer, and the words
-keep to the free space that's left. `site.js` moves the story along as you scroll. Without JavaScript, or in a very
-short window, the same beats read top to bottom.
+It leads with agent worktrees, then follows the app: Clean up, Projects, Health. There are no screenshots. The demos
+are HTML, and `site.js` makes them work. Without JavaScript the same content reads as plain lists.
 
-The demo after it uses the same five layers, and the disk at the end of the page keeps what the visitor left. The
-five items live once, in the `.plain` list in `index.html`, and `site.js` builds the demo from it. Without
-JavaScript, visitors get that list. The story is an example, not a real person's disk.
+The examples are made up, but what they say has to match the app. If one of these changes, change the page too:
 
-Names, labels and explanations come from the rules in `Core/Sources/DevSweepCore/Rules/`
-(`xcode-derived-data`, `npm-cache`, `android-system-images`, `kotlin-native-old`, `orphaned-app-data`).
-If those rules change, change the page too. Sizes are made-up examples and are marked as such.
+- Agent worktrees: `Core/Sources/DevSweepCore/Detectors+ClaudeCode.swift`, `Safety.worktreeProblem` and the
+  `agent-worktrees` rule (idle for 14 days, nothing uncommitted or untracked, pushed, not locked).
+- Clean up: the rules in `Core/Sources/DevSweepCore/Rules/`.
+- Projects: the warnings in `Core/Sources/DevSweepCore/Projects/ProjectModels.swift`.
 
 ## Images
 

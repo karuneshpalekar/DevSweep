@@ -17,62 +17,35 @@
   }
   if (phone) document.querySelector('.phone-note').hidden = false;
 
-  // The story. Scrolling through it is a year passing, so position picks the beat.
-  const story = document.querySelector('.story');
-  const beats = [...story.querySelectorAll('.beat')];
-  let beat = -1;
-  const tell = () => {
-    if (!story.classList.contains('live')) return;
-    const at = -(story.getBoundingClientRect().top - 61) / (innerHeight * .72);
-    const now = Math.max(0, Math.min(beats.length - 1, Math.round(at)));
-    if (now === beat) return;
-    beat = now;
-    beats.forEach((b, i) => {
-      b.classList.toggle('now', i === now);
-      b.querySelector('.layer')?.classList.toggle('down', i <= now);
-    });
-    beats[0].querySelector('.tale').inert = now > 0;
-    story.dataset.mode = beats[now].classList.contains('lost') ? 'lost' : beats[now].classList.contains('named') ? 'named' : 'memory';
-  };
-  // A very short window has no room for the scene, so it keeps the plain version.
-  const stageStory = () => {
-    const live = innerHeight >= 600;
-    if (live !== story.classList.contains('live')) {
-      story.classList.toggle('live', live);
-      beats[0].querySelector('.tale').inert = false;
-      beat = -1;
-    }
-    tell();
-  };
-  stageStory();
-  addEventListener('scroll', tell, { passive: true });
-  addEventListener('resize', stageStory);
-
-  // Install tabs.
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  const panel = tab => document.getElementById(tab.getAttribute('aria-controls'));
-  const select = name => {
-    for (const tab of tabs) {
-      const on = tab.id === 'tab-' + name;
+  // Tabs, for Health and for the install steps. Without this script every panel shows.
+  const tabset = list => {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    const panel = tab => document.getElementById(tab.getAttribute('aria-controls'));
+    const show = id => tabs.forEach(tab => {
+      const on = tab.id === id;
       tab.setAttribute('aria-selected', on);
       tab.tabIndex = on ? 0 : -1;
       panel(tab).hidden = !on;
-    }
-  };
-  document.querySelector('.tabs').hidden = false;
-  for (const tab of tabs) {
-    panel(tab).setAttribute('role', 'tabpanel');
-    panel(tab).setAttribute('aria-labelledby', tab.id);
-    tab.addEventListener('click', () => select(tab.id.slice(4)));
-    tab.addEventListener('keydown', e => {
-      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-      e.preventDefault();
-      const i = tabs.indexOf(tab);
-      const to = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + 1) % tabs.length;
-      select(tabs[to].id.slice(4));
-      tabs[to].focus();
     });
-  }
+    tabs.forEach((tab, i) => {
+      panel(tab).setAttribute('role', 'tabpanel');
+      panel(tab).setAttribute('aria-labelledby', tab.id);
+      tab.addEventListener('click', () => show(tab.id));
+      tab.addEventListener('keydown', e => {
+        const to = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        show(tabs[to].id);
+        tabs[to].focus();
+      });
+    });
+    list.hidden = false;
+    show(tabs[0].id);
+    return show;
+  };
+  tabset(document.querySelector('#health .tabs'));
+  const install = tabset(document.querySelector('#install .tabs'));
+  const select = os => install('tab-' + os);
   const fromHash = () => {
     const m = location.hash.match(/^#install-(mac|windows)$/);
     if (m) { select(m[1]); document.getElementById('install').scrollIntoView(); }
@@ -81,185 +54,95 @@
   if (!fromHash()) select(windows ? 'windows' : 'mac');
   addEventListener('hashchange', fromHash);
 
-  // The demo. Its items are read from the plain list in the page, so the words live in one place.
-  const stage = document.querySelector('.stage');
-  const make = (tag, cls, text) => {
-    const el = document.createElement(tag);
-    if (cls) el.className = cls;
-    if (text) el.textContent = text;
-    return el;
-  };
   const gb = n => `${+n.toFixed(1)} GB`;
   const sum = list => list.reduce((n, it) => n + it.size, 0);
-  const FREE = 4;
-  const STEPS = ['scan', 'understand', 'review', 'restore'];
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const narrow = matchMedia('(max-width: 800px)');
-  let step = 0, opened = null, restored = null;
 
-  const explain = make('div', 'explain');
-  explain.id = 'explain';
-  const items = [...document.querySelectorAll('.plain .item')].map(el => {
-    const it = { ...el.dataset, size: +el.dataset.size, words: el.querySelector('dl'), ticked: el.dataset.id !== 'slack', back: false };
-    it.row = make('li', 'row');
-    it.row.style.setProperty('--vt', 'row-' + it.id);
-    const line = make('div', 'line');
-    const label = make('label', 'tick');
-    it.box = make('input');
-    it.box.type = 'checkbox';
-    it.box.id = 'tick-' + it.id;
-    it.box.checked = it.ticked;
-    it.box.setAttribute('aria-label', 'Clean ' + it.name);
-    label.append(it.box);
-    it.tick = label;
-    it.open = make('button', 'open');
-    it.open.type = 'button';
-    it.open.setAttribute('aria-controls', 'explain');
-    const name = make('span', 'name', it.name);
-    name.append(make('small', '', it.risk));
-    it.open.append(make('span', 'swatch ' + it.id), name);
-    it.undo = make('button', 'restore', 'Restore');
-    it.undo.type = 'button';
-    it.undo.setAttribute('aria-label', 'Restore ' + it.name);
-    line.append(label, it.open, make('span', 'size', gb(it.size)), it.undo);
-    it.row.append(line);
-    it.seg = make('div', 'seg ' + it.id);
+  // Clean-up demo: tick, clean, restore, all in one place.
+  {
+    const box = document.querySelector('.result');
+    const $ = s => box.querySelector(s);
+    const picks = [...document.querySelectorAll('.pick')].map(el => {
+      const seg = document.createElement('div');
+      seg.className = 'seg ' + el.dataset.c;
+      return { el, seg, to: el.dataset.to, size: +el.dataset.size, input: el.querySelector('input'), undo: el.querySelector('.restore'), gone: false };
+    });
+    const start = picks.map(it => it.input.checked);
+    const FREE = 4;
+    const rest = document.createElement('div'), free = document.createElement('div');
+    rest.className = 'seg rest';
+    free.className = 'seg free';
+    rest.style.setProperty('--g', 14);
+    $('.disk').append(rest, ...picks.map(it => it.seg), free);
+    let cleaned = false;
 
-    it.box.addEventListener('change', () => { it.ticked = it.box.checked; draw(); });
-    it.open.addEventListener('click', () => {
-      if (step === 0) return go(1, it);
-      opened = opened === it && step !== 1 ? null : it;
+    const draw = () => {
+      const chosen = picks.filter(it => cleaned ? it.gone : it.input.checked);
+      const del = chosen.filter(it => it.to === 'delete'), trash = chosen.filter(it => it.to === 'trash');
+      $('h3').textContent = cleaned ? `You freed ${gb(sum(del))}` : 'Before you clean';
+      $('dt').textContent = cleaned ? 'Deleted' : 'Deleted right away';
+      box.querySelectorAll('dt')[1].textContent = cleaned ? 'In the Trash' : 'Goes to the Trash';
+      $('.r-delete').textContent = gb(sum(del));
+      $('.r-trash').textContent = gb(sum(trash));
+      $('.r-note').textContent = !cleaned ? 'Caches rebuild themselves, so they can’t be restored. Anything in the Trash can.'
+        : trash.length ? 'Changed your mind? Restore anything that’s in the Trash. The rest of the space comes back when you empty it.'
+        : 'Your tools rebuild the caches when they need them.';
+      const go = $('.r-go');
+      go.textContent = cleaned ? 'Start again' : chosen.length ? `Clean ${chosen.length} item${chosen.length > 1 ? 's' : ''}` : 'Tick something to clean';
+      go.disabled = !cleaned && !chosen.length;
+      go.classList.toggle('quiet', cleaned);
+      for (const it of picks) {
+        const deleted = cleaned && it.gone && it.to === 'delete', trashed = cleaned && it.gone && it.to === 'trash';
+        it.input.disabled = cleaned;
+        it.undo.hidden = !trashed;
+        it.el.classList.toggle('done', deleted || trashed);
+        it.seg.style.setProperty('--g', deleted ? 0 : it.size);
+        it.seg.classList.toggle('gone', deleted);
+        it.seg.classList.toggle('trashed', trashed);
+        it.seg.classList.toggle('keep', !cleaned && !it.input.checked);
+      }
+      free.style.setProperty('--g', FREE + (cleaned ? sum(del) : 0));
+    };
+    for (const it of picks) {
+      it.input.addEventListener('change', draw);
+      it.undo.addEventListener('click', () => { it.gone = it.input.checked = false; draw(); $('h3').focus({ preventScroll: true }); });
+    }
+    $('.r-go').addEventListener('click', () => {
+      cleaned = !cleaned;
+      picks.forEach((it, i) => { if (cleaned) it.gone = it.input.checked; else { it.gone = false; it.input.checked = start[i]; } });
       draw();
     });
-    it.undo.addEventListener('click', () => {
-      it.back = true;
-      restored = it;
-      move(() => { draw(); stage.querySelector('.say h3').focus({ preventScroll: true }); });
-    });
-    return it;
-  });
-
-  const desk = stage.querySelector('.desk');
-  const group = (cls, title, note) => {
-    const el = make('section', 'group ' + cls);
-    const list = make('ul');
-    const total = make('span');
-    if (title) {
-      const h = make('h4', '', title);
-      h.append(total);
-      el.append(h, make('p', '', note));
-    }
-    el.append(list);
-    desk.append(el);
-    return { el, list, total };
-  };
-  const groups = {
-    all: group('all'),
-    delete: group('', 'Deleted right away', 'These rebuild on their own, so there’s nothing to restore.'),
-    trash: group('', 'Goes to the Trash', 'Restore these from History until you empty the Trash.'),
-    kept: group('', 'Still on your disk', 'Exactly where it was.'),
-  };
-  const rest = make('div', 'seg rest'), free = make('div', 'seg free');
-  rest.style.setProperty('--g', 14);
-  stage.querySelector('.meter .disk').append(rest, ...items.map(it => it.seg), free);
-  const buttons = [...stage.querySelectorAll('.steps button')];
-  const next = stage.querySelector('.next');
-  const made = document.querySelector('.made'), remains = document.querySelector('.remains');
-
-  const place = it => step < 2 ? 'all' : step === 2 ? it.to : !it.ticked || it.back ? 'kept' : it.to;
-
-  function draw() {
-    const chosen = items.filter(it => it.ticked);
-    const cleaned = step === 3;
-    const deleted = cleaned ? chosen.filter(it => it.to === 'delete') : [];
-    const trashed = cleaned ? chosen.filter(it => it.to === 'trash' && !it.back) : [];
-    desk.className = 'desk at-' + STEPS[step];
-
-    const said = [
-      ['See what’s taking the space.', 'A scan only reads. It changes nothing on your disk.'],
-      ['Every item explains itself.', 'Choose one to see what it is, why it’s here and what happens if it goes.'],
-      ['Nothing happens until you say so.', 'Tick what should go. DevSweep sorts it by what will really happen.'],
-      restored ? ['It’s back.', `${restored.name} is where it was before.`]
-        : trashed.length ? ['Changed your mind? Put it back.', 'Anything in the Trash can return. Caches can’t, but your tools rebuild them.']
-        : ['Done.', 'Your tools rebuild these caches when they need them, so there’s nothing to restore.'],
-    ][step];
-    const [title, text] = stage.querySelector('.say').children;
-    if (title.textContent !== said[0]) title.textContent = said[0];
-    if (text.textContent !== said[1]) text.textContent = said[1];
-
-    buttons.forEach((b, i) => {
-      b.parentElement.classList.toggle('done', i < step);
-      if (i === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-    });
-    buttons[3].disabled = !chosen.length;
-    next.textContent = ['Open an item', 'Review before cleaning', chosen.length ? `Clean ${chosen.length} item${chosen.length > 1 ? 's' : ''}` : 'Tick an item to clean', 'Start again'][step];
-    next.disabled = step === 2 && !chosen.length;
-    next.classList.toggle('quiet', step === 3);
-
-    for (const [key, g] of Object.entries(groups)) {
-      const mine = items.filter(it => place(it) === key);
-      g.el.hidden = !mine.length;
-      // Only move rows that changed group: moving a row would drop keyboard focus.
-      if (mine.some((it, i) => g.list.children[i] !== it.row) || g.list.children.length !== mine.length) g.list.append(...mine.map(it => it.row));
-      g.total.textContent = gb(sum(step === 2 ? mine.filter(it => it.ticked) : mine));
-    }
-    groups.trash.el.querySelector('h4').firstChild.data = cleaned ? 'In the Trash' : 'Goes to the Trash';
-
-    for (const it of items) {
-      const inTrash = trashed.includes(it);
-      it.tick.hidden = step !== 2;
-      it.undo.hidden = !inTrash;
-      it.row.classList.toggle('on', it === opened);
-      it.open.setAttribute('aria-expanded', it === opened);
-      it.seg.style.setProperty('--g', deleted.includes(it) ? 0 : it.size);
-      it.seg.classList.toggle('gone', deleted.includes(it));
-      it.seg.classList.toggle('trashed', inTrash);
-      it.seg.classList.toggle('dim', (step === 1 && opened && it !== opened) || (step === 2 && !it.ticked));
-    }
-    free.style.setProperty('--g', FREE + sum(deleted));
-    stage.querySelector('.free-now').textContent = gb(FREE + sum(deleted)) + ' free';
-    stage.querySelector('.trash-now').textContent = trashed.length ? `${gb(sum(trashed))} more when you empty the Trash` : '';
-
-    // The end of the page keeps what you decided here.
-    if (cleaned) {
-      made.textContent = `In the demo, you made ${gb(sum(deleted) + sum(trashed))} of room` + (trashed.length ? ', once the Trash is empty.' : '.');
-      made.hidden = !deleted.length && !trashed.length;
-      remains.replaceChildren(...items.filter(it => !deleted.includes(it) && !trashed.includes(it)).map(it => {
-        const el = make('div', 'layer ' + it.id);
-        el.append(make('strong', '', it.name));
-        return el;
-      }), remains.lastElementChild);
-    }
-
-    if (opened) {
-      explain.replaceChildren(make('h4', '', opened.name), opened.words.cloneNode(true));
-      (step === 1 && !narrow.matches ? desk : opened.row).append(explain);
-    } else explain.remove();
+    draw();
   }
 
-  // Rows glide to their new group where the browser can do it.
-  const move = change => {
-    if (document.startViewTransition && !still.matches) document.startViewTransition(change); else change();
-  };
-  function go(to, item) {
-    if (to < 3 || step === 3) { restored = null; for (const it of items) it.back = false; }
-    move(() => {
-      step = to;
-      opened = to === 1 ? item || items[0] : null;
-      draw();
-      if (stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ behavior: 'instant' });
-    });
+  // Projects demo: backed-up copies can go and come back, the others say what's in the way.
+  {
+    const repos = [...document.querySelectorAll('.repo')];
+    const tally = document.querySelector('.tally');
+    const count = () => {
+      const here = repos.filter(el => !el.classList.contains('away'));
+      tally.firstElementChild.textContent = gb(here.reduce((n, el) => n + +el.dataset.mb, 0) / 1000);
+      tally.lastElementChild.textContent = `in ${here.length} projects on this computer`;
+    };
+    for (const el of repos) {
+      const button = el.querySelector('.pill'), state = el.querySelector('.state'), warning = el.querySelector('.warnbox');
+      if (warning) button.setAttribute('aria-expanded', false);
+      button.addEventListener('click', () => {
+        if (warning) {
+          warning.hidden = !warning.hidden;
+          button.setAttribute('aria-expanded', !warning.hidden);
+          button.textContent = warning.hidden ? 'Remove…' : 'Keep it';
+          return;
+        }
+        const away = el.classList.toggle('away');
+        state.className = 'state ' + (away ? 'cloud' : 'ok');
+        state.textContent = away ? 'Only on GitHub' : 'Up to date';
+        button.textContent = away ? 'Download' : 'Remove copy';
+        button.setAttribute('aria-label', (away ? 'Download ' : 'Remove the copy of ') + el.dataset.name);
+        count();
+      });
+    }
+    tally.setAttribute('role', 'status');
   }
-  buttons.forEach((b, i) => b.addEventListener('click', () => { if (i !== step) go(i); }));
-  next.addEventListener('click', () => {
-    if (step === 3) for (const it of items) it.box.checked = it.ticked = it.id !== 'slack';
-    go((step + 1) % 4);
-  });
-  narrow.addEventListener('change', draw);
-  document.querySelector('.plain').hidden = true;
-  stage.hidden = false;
-  document.querySelector('#how .lead').textContent = 'It’s the same disk, with the same five layers. Go ahead.';
-  draw();
 
   // Find a tool in the list.
   const find = document.querySelector('.find');
@@ -295,7 +178,7 @@
         if (mac) document.querySelector('#install-mac .platform').after(document.getElementById('mac-download'));
         const title = document.getElementById('install-title');
         title.focus({ preventScroll: true });
-        document.getElementById('install').scrollIntoView();
+        document.getElementById('install').scrollIntoView({ behavior: 'instant' });
       }, 400);
     });
   }
