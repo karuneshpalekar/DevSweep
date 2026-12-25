@@ -107,32 +107,32 @@
   <h2>The surprise: copies of your own&nbsp;repo.</h2>
   <p class="lead">Your AI IDE can work in hidden copies called worktrees, and doesn’t always remove them. Some are finished with. Some hold work that exists nowhere else. Open one to see how DevSweep tells them apart.</p>
   <div class="copies">
-    <details class="copyrow go" name="copies" open>
+    <details class="copyrow go" name="copies">
       <summary><span class="name">fix-checkout<small>Copy of web-shop · 1.2 GB</small></span><span class="verdict">Can go</span></summary>
       <div class="inside">
         <ul class="checks"><li class="ok">Not changed for 3 weeks</li><li class="ok">No uncommitted or untracked files</li><li class="ok">Latest commit is on a remote</li><li class="ok">Not locked in git</li></ul>
-        <p>Nothing here exists only in this copy, so DevSweep offers it. It goes to the Trash, and you can restore it from History.</p>
+        <p>All the work in this copy is already pushed, so it’s safe to delete. It goes to the Trash, so you can still get it back.</p>
       </div>
     </details>
     <details class="copyrow go" name="copies">
       <summary><span class="name">dark-mode<small>Copy of web-shop · 1.1 GB</small></span><span class="verdict">Can go</span></summary>
       <div class="inside">
         <ul class="checks"><li class="ok">Not changed for 5 weeks</li><li class="ok">No uncommitted or untracked files</li><li class="ok">Latest commit is on a remote</li><li class="ok">Not locked in git</li></ul>
-        <p>Same again. If a copy also holds files git ignores, such as a .env, DevSweep points that out first.</p>
+        <p>All the work here is pushed too, so it’s safe to delete. If a copy has files that git ignores, such as a <code>.env</code>, DevSweep warns you first.</p>
       </div>
     </details>
     <details class="copyrow" name="copies">
       <summary><span class="name">new-search<small>Copy of web-shop · 1.3 GB</small></span><span class="verdict">Left alone</span></summary>
       <div class="inside">
         <ul class="checks"><li class="ok">Not changed for 4 weeks</li><li class="bad">2 files were never committed</li><li class="ok">Latest commit is on a remote</li><li class="ok">Not locked in git</li></ul>
-        <p>Those two files exist nowhere else. DevSweep doesn’t list this copy at all.</p>
+        <p>Two files here were never saved to git. Deleting this copy would lose them, so DevSweep leaves it alone.</p>
       </div>
     </details>
     <details class="copyrow" name="copies">
       <summary><span class="name">payments-v2<small>Copy of web-shop · 1.2 GB</small></span><span class="verdict">Left alone</span></summary>
       <div class="inside">
         <ul class="checks"><li class="ok">Not changed for 3 weeks</li><li class="ok">No uncommitted or untracked files</li><li class="bad">Latest commit isn’t on any remote</li><li class="ok">Not locked in git</li></ul>
-        <p>This work was never pushed. DevSweep doesn’t list this copy at all.</p>
+        <p>The work here was never pushed. Deleting this copy would lose it, so DevSweep leaves it alone.</p>
       </div>
     </details>
   </div>
