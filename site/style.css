@@ -64,7 +64,7 @@ h2 + .lead { margin-top: 20px; }
 .brand { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-right: auto; color: var(--ink); font-weight: 650; text-decoration: none; letter-spacing: -.01em; }
 .beta { padding: 3px 10px; border-radius: 999px; background: var(--npm); color: #0b1030; font-size: .8125rem; font-weight: 650; line-height: 1.4; letter-spacing: 0; }
 .nav ul { display: flex; gap: 28px; }
-.nav li a { display: flex; align-items: center; min-height: 44px; color: var(--ink); font-size: 1rem; text-decoration: none; }
+.nav li a { display: flex; white-space: nowrap; align-items: center; min-height: 44px; color: var(--ink); font-size: 1rem; text-decoration: none; }
 .nav li a:hover { color: var(--link); }
 
 /* Status marks */
@@ -277,8 +277,8 @@ footer p { margin-top: 10px; max-width: 42em; }
 main > .final { padding-top: 0; }
 
 @media (max-width: 1100px) { .ticks span { display: none; } .ticks button { min-height: 32px; } }
+@media (max-width: 960px) { .nav ul { display: none; } }
 @media (max-width: 860px) {
-  .nav ul { display: none; }
   .rules li, .tryit, .inside, .selfcheck { grid-template-columns: minmax(0, 1fr); }
   .result { position: static; }
   .selfcheck .cmd { grid-area: auto; margin-top: 8px; }
