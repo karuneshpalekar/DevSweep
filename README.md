@@ -8,7 +8,10 @@
 brew install --cask karuneshpalekar/tap/devsweep
 ```
 
-Or download the `.dmg` from [Releases](https://github.com/karuneshpalekar/DevSweep/releases/latest). macOS 14 or later, free and open source (MIT).
+Or download the `.dmg` from [Releases](https://github.com/karuneshpalekar/DevSweep/releases/latest). macOS 14 or later.
+
+Free during the beta. Released versions are open source (MIT) and stay that way. A paid Pro version
+with new extras may come later; features that are free today will stay free.
 
 On Windows 11? See [DevSweep for Windows (beta)](windows/README.md#install-windows).
 

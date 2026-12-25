@@ -29,6 +29,12 @@ Names, labels and explanations come from the rules in `Core/Sources/DevSweepCore
 (`xcode-derived-data`, `npm-cache`, `android-system-images`, `kotlin-native-old`, `orphaned-app-data`).
 If those rules change, change the page too. Sizes are made-up examples and are marked as such.
 
+## The Pro sign-up
+
+The form is not connected yet: it sends nothing and says so. Before hosting the page, either set `data-endpoint` on
+the form in `index.html` to a mailing list's form address (it gets `email` and `wish`, and must allow requests from
+this site), or remove the section. Add a privacy note naming that service, and make sure its emails can unsubscribe.
+
 ## Images
 
 `img/` holds only the app icon, the favicons and the link-preview picture.

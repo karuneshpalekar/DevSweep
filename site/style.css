@@ -276,6 +276,16 @@ details > :last-child { margin-bottom: 24px; }
 #faq details:last-child { border-bottom: 1px solid var(--line); }
 
 
+/* Pro sign-up */
+.signup { display: grid; gap: 10px; margin-top: 32px; }
+.signup label { font-weight: 600; }
+.signup label:not(:first-child) { margin-top: 12px; }
+.signup label span { font-weight: 400; color: var(--soft); }
+.signup input { width: 100%; min-height: 56px; padding: 0 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); font: inherit; }
+.signup input:focus-visible { border-radius: 16px; }
+.signup .btn { justify-self: start; margin-top: 14px; }
+.said:empty { display: none; }
+
 footer { padding-block: 40px 56px; border-top: 1px solid var(--line); font-size: .9375rem; color: var(--soft); }
 footer ul { display: flex; flex-wrap: wrap; gap: 0 28px; margin-bottom: 12px; }
 footer li a { display: inline-flex; align-items: center; min-height: 44px; }

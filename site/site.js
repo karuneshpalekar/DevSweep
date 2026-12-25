@@ -320,4 +320,27 @@
   }
   const page = document.querySelector('[data-copy-page]');
   page.addEventListener('click', () => copy(page, location.href.split('#')[0]));
+
+  // Pro sign-up. With no data-endpoint set, nothing is sent and the form says so.
+  const signup = document.querySelector('.signup');
+  document.getElementById('pro').hidden = false;
+  signup.addEventListener('submit', async event => {
+    event.preventDefault();
+    const said = signup.querySelector('.said'), send = signup.querySelector('button');
+    if (!signup.dataset.endpoint) {
+      said.textContent = 'This is a preview. Sign-up isn’t connected yet, so nothing was sent.';
+      return;
+    }
+    send.disabled = true;
+    said.textContent = 'Sending…';
+    try {
+      const reply = await fetch(signup.dataset.endpoint, { method: 'POST', body: new FormData(signup) });
+      if (!reply.ok) throw new Error(reply.status);
+      signup.reset();
+      said.textContent = 'You’re on the list.';
+    } catch {
+      said.textContent = 'That didn’t go through. Please try again.';
+    }
+    send.disabled = false;
+  });
 })();
