@@ -5,9 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DevSweep: what’s filling up your disk?</title>
 <meta name="description" content="See what’s filling up your disk, what each thing is and whether it’s safe to delete, from caches to the repo copies your AI IDE left behind. Free and open source, for Mac and Windows.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#08080c" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#08080c">
 <!-- Social tags need absolute URLs. Change these if the site moves (see README.md). -->
 <link rel="canonical" href="https://karuneshpalekar.github.io/DevSweep/">
 <meta property="og:type" content="website">
@@ -138,8 +137,8 @@
     <div class="end"></div>
   </div>
   <div class="selfcheck">
-    <h3>Think you don’t have any?</h3>
-    <p>Run this in Terminal, with your own projects folder. It only looks.</p>
+    <h3>See if you have leftover copies</h3>
+    <p>Paste this in Terminal on a Mac. If your projects aren’t in <code>~/Code</code>, change that part. It lists each copy and its size, and deletes nothing.</p>
     <div class="cmd"><pre tabindex="0"><code>du -sh ~/Code/*/.claude/worktrees/*</code></pre><button type="button" data-copy>Copy</button></div>
   </div>
 </div>

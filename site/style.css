@@ -1,22 +1,13 @@
 /* DevSweep site. System fonts, no build step.
    The example disk keeps the same colours all the way down: greens and lime rebuild
-   themselves, blue is an old version, violet is what a coding agent left. */
+   themselves, blue is an old version, violet is what an AI IDE left. The page is dark only. */
 :root {
-  color-scheme: light dark;
-  --bg: #fff; --band: #f4f4f8; --card: #fff; --ink: #15151a; --soft: #5d5d69; --line: #dcdce4;
-  --blue: #1f5fe8; --blue-hover: #164fc9; --link: #1a55d6; --quiet: #e9e9f0; --on: #fff;
-  --shadow: 0 24px 60px -20px rgb(24 24 60 / .28), 0 0 0 1px rgb(24 24 60 / .08);
-  --radius: 22px; --deep: #17163a;
-  --rest: #d3d3de; --free: #fff;
+  color-scheme: dark;
+  --bg: #08080c; --band: #121218; --card: #1c1c24; --ink: #f4f4f8; --soft: #a4a4b2; --line: #2d2d38;
+  --blue: #1f5fe8; --blue-hover: #164fc9; --link: #83abff; --quiet: #26262f; --on: #4a4a58;
+  --radius: 22px;
+  --rest: #343441; --free: #0c0c12;
   --xcode: #00c9a7; --npm: #5fe0d0; --android: #2f8bff; --kotlin: #8bbcff; --slack: #a277f7; --lime: #c6e75c;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #08080c; --band: #121218; --card: #1c1c24; --ink: #f4f4f8; --soft: #a4a4b2; --line: #2d2d38;
-    --link: #83abff; --quiet: #26262f; --on: #4a4a58;
-    --rest: #343441; --free: #0c0c12;
-    --shadow: 0 30px 80px -20px rgb(0 0 0 / .8), 0 0 0 1px rgb(255 255 255 / .12);
-  }
 }
 
 * { box-sizing: border-box; }
@@ -192,7 +183,10 @@ section:not(.band) .repos .pill:hover { background: var(--line); }
 .state.cloud::before { background: var(--rest); }
 .warnbox { margin-block: 6px 12px; padding: 18px 22px; border-radius: 14px; background: color-mix(in srgb, #ffb84d 20%, var(--card)); }
 .warnbox ul { margin-block: 8px; padding-left: 1.2em; list-style: disc; }
-.also { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(24px, 4vw, 48px); margin-top: clamp(40px, 5vw, 56px); padding-top: clamp(32px, 4vw, 44px); border-top: 1px solid var(--line); }
+.also { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: clamp(40px, 5vw, 56px); padding-top: clamp(32px, 4vw, 44px); border-top: 1px solid var(--line); }
+.also li { padding-inline: clamp(20px, 2.6vw, 36px); border-left: 1px solid var(--line); }
+.also li:first-child { padding-left: 0; border-left: 0; }
+.also li:last-child { padding-right: 0; }
 .also h3 { font-size: 1.375rem; }
 .also p { margin-top: 8px; color: var(--soft); }
 
@@ -288,7 +282,9 @@ main > .final { padding-top: 0; }
   .rules li, .tryit, .inside, .selfcheck { grid-template-columns: minmax(0, 1fr); }
   .result { position: static; }
   .selfcheck .cmd { grid-area: auto; margin-top: 8px; }
-  .also { grid-template-columns: minmax(0, 1fr); }
+  .also { grid-template-columns: minmax(0, 1fr); padding-top: 0; }
+  .also li, .also li:first-child { padding: 22px 0; border-left: 0; }
+  .also li + li { border-top: 1px solid var(--line); }
   .deck { flex-wrap: wrap; } .ticks { order: -1; flex: 0 0 100%; margin: 0; }
   .deck .back { margin-left: auto; }
   .repo .line { flex-wrap: wrap; gap: 6px 14px; }
