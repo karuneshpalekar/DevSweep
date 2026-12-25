@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DevSweep: what’s filling up your disk?</title>
-<meta name="description" content="See what’s filling up your disk, what each thing is and whether it’s safe to delete, from caches to the repo copies your coding agent left behind. Free and open source, for Mac and Windows.">
+<meta name="description" content="See what’s filling up your disk, what each thing is and whether it’s safe to delete, from caches to the repo copies your AI IDE left behind. Free and open source, for Mac and Windows.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#08080c" media="(prefers-color-scheme: dark)">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="DevSweep">
 <meta property="og:title" content="DevSweep: what’s filling up your disk?">
-<meta property="og:description" content="See what’s filling up your disk, what each thing is and whether it’s safe to delete, from caches to the repo copies your coding agent left behind. Free and open source, for Mac and Windows.">
+<meta property="og:description" content="See what’s filling up your disk, what each thing is and whether it’s safe to delete, from caches to the repo copies your AI IDE left behind. Free and open source, for Mac and Windows.">
 <meta property="og:url" content="https://karuneshpalekar.github.io/DevSweep/">
 <meta property="og:image" content="https://karuneshpalekar.github.io/DevSweep/img/social-preview.png">
 <meta property="og:image:width" content="1280">
@@ -82,8 +82,8 @@
         <div class="stratum chrome" style="--at:49;--h:12"><strong>Chrome’s AI model</strong><span class="memory">It downloaded in the background.</span><code>~/Library/…/Chrome/OptGuide<wbr>OnDeviceModel</code><span class="can">Can go, but may come back.</span><b>4.3 GB</b></div>
       </li>
       <li class="beat" data-label="Winter" style="--pile:72">
-        <div class="tale"><h3>You put Claude Code to work.</h3></div>
-        <div class="stratum trees" style="--at:61;--h:11"><strong>2 agent worktrees</strong><span class="memory">It finished. The copies stayed.</span><code>~/Code/web-shop/.claude/worktrees</code><span class="can">Can go. It’s all pushed.</span><b>2.3 GB</b></div>
+        <div class="tale"><h3>You put your AI IDE to work.</h3></div>
+        <div class="stratum trees" style="--at:61;--h:11"><strong>2 AI IDE worktrees</strong><span class="memory">It finished. The copies stayed.</span><code>~/Code/web-shop/.claude/worktrees</code><span class="can">Can go. It’s all pushed.</span><b>2.3 GB</b></div>
       </li>
       <li class="beat" data-label="Today" style="--pile:72">
         <div class="tale"><h3>No space left on device.</h3><p>Which of these can you delete? The folder names won’t tell you.</p></div>
@@ -106,7 +106,7 @@
 <section id="worktrees">
 <div class="wrap">
   <h2>The surprise: copies of your own&nbsp;repo.</h2>
-  <p class="lead">Claude Code can work in hidden copies called worktrees, and doesn’t always remove them. Some are finished with. Some hold work that exists nowhere else. Open one to see how DevSweep tells them apart.</p>
+  <p class="lead">Your AI IDE can work in hidden copies called worktrees, and doesn’t always remove them. Some are finished with. Some hold work that exists nowhere else. Open one to see how DevSweep tells them apart.</p>
   <div class="copies">
     <details class="copyrow go" name="copies" open>
       <summary><span class="name">fix-checkout<small>Copy of web-shop · 1.2 GB</small></span><span class="verdict">Can go</span></summary>
@@ -133,7 +133,7 @@
       <summary><span class="name">payments-v2<small>Copy of web-shop · 1.2 GB</small></span><span class="verdict">Left alone</span></summary>
       <div class="inside">
         <ul class="checks"><li class="ok">Not changed for 3 weeks</li><li class="ok">No uncommitted or untracked files</li><li class="bad">Latest commit isn’t on any remote</li><li class="ok">Not locked in git</li></ul>
-        <p>The agent’s work was never pushed. DevSweep doesn’t list this copy at all.</p>
+        <p>This work was never pushed. DevSweep doesn’t list this copy at all.</p>
       </div>
     </details>
   </div>
@@ -148,9 +148,9 @@
 
 <section class="deep ask" id="agents">
   <div class="wrap">
-    <h2>Your agent looks. You&nbsp;decide.</h2>
+    <h2>Your AI IDE looks. You&nbsp;decide.</h2>
     <ul class="prompts"><li>“What’s filling up my disk?”</li><li>“Is anything insecure on this Mac?”</li></ul>
-    <p>Add DevSweep’s skill to Claude Code or Codex in Settings, then ask in your own words. The agent runs read-only checks and explains the answer. Cleaning stays with you, in the app.</p>
+    <p>Add DevSweep’s skill in Settings, then ask in your own words. Your AI IDE runs read-only checks and explains the answer. It works with Claude Code and Codex today. Cleaning stays with you, in the app.</p>
   </div>
 </section>
 
@@ -162,12 +162,12 @@
     <ul class="picks">
         <li class="pick" data-id="worktrees" data-to="trash" data-size="2.3" data-c="slack">
           <div class="line">
-            <label class="tick"><input type="checkbox" id="pick-worktrees" checked aria-label="Agent worktrees"></label>
-            <label class="name" for="pick-worktrees">Agent worktrees<small><span class="dot slack"></span>2 copies of web-shop</small></label>
+            <label class="tick"><input type="checkbox" id="pick-worktrees" checked aria-label="AI IDE worktrees"></label>
+            <label class="name" for="pick-worktrees">AI IDE worktrees<small><span class="dot slack"></span>2 copies of web-shop</small></label>
             <span class="size">2.3 GB</span>
-            <button type="button" class="pill restore" aria-label="Restore Agent worktrees" hidden>Restore</button>
+            <button type="button" class="pill restore" aria-label="Restore AI IDE worktrees" hidden>Restore</button>
           </div>
-          <details><summary>What is this?</summary><p>Second copies of web-shop that Claude Code made to work in. web-shop itself and its branches aren’t touched. <strong>It goes to the Trash.</strong></p></details>
+          <details><summary>What is this?</summary><p>Second copies of web-shop that your AI IDE made to work in. web-shop itself and its branches aren’t touched. <strong>It goes to the Trash.</strong></p></details>
         </li>
         <li class="pick" data-id="xcode" data-to="delete" data-size="8.6" data-c="xcode">
           <div class="line">
@@ -187,14 +187,14 @@
           </div>
           <details><summary>What is this?</summary><p>Every package npm has downloaded. The next npm install in each project is slower once. You won’t lose your projects or their node_modules. <strong>It’s deleted right away.</strong></p></details>
         </li>
-        <li class="pick" data-id="claude" data-to="trash" data-size="1.4" data-c="kotlin">
+        <li class="pick" data-id="extensions" data-to="trash" data-size="1.4" data-c="kotlin">
           <div class="line">
-            <label class="tick"><input type="checkbox" id="pick-claude" checked aria-label="Old Claude Code versions"></label>
-            <label class="name" for="pick-claude">Old Claude Code versions<small><span class="dot kotlin"></span>Old version</small></label>
+            <label class="tick"><input type="checkbox" id="pick-extensions" checked aria-label="Old editor extension versions"></label>
+            <label class="name" for="pick-extensions">Old editor extension versions<small><span class="dot kotlin"></span>Old version</small></label>
             <span class="size">1.4 GB</span>
-            <button type="button" class="pill restore" aria-label="Restore Old Claude Code versions" hidden>Restore</button>
+            <button type="button" class="pill restore" aria-label="Restore Old editor extension versions" hidden>Restore</button>
           </div>
-          <details><summary>What is this?</summary><p>Earlier builds of Claude Code, kept next to the one you use. The claude command keeps working. You won’t lose settings, sessions or logins. <strong>It goes to the Trash.</strong></p></details>
+          <details><summary>What is this?</summary><p>Extension folders your editor left behind after updating or uninstalling them. It no longer loads them, so nothing changes. <strong>It goes to the Trash.</strong></p></details>
         </li>
         <li class="pick" data-id="chrome" data-to="delete" data-size="4.3" data-c="lime">
           <div class="line">
@@ -324,7 +324,7 @@
       <div><dt>Android</dt><dd><ul><li>System images</li><li>Emulators you no longer start</li><li>Old build tools</li><li>Old platforms</li><li>Old NDKs</li><li>Old Gradle versions</li></ul></dd></div>
       <div><dt>Docker</dt><dd><ul><li>Build cache</li><li>Unused images</li><li>Stopped containers</li><li>Unused volumes</li></ul></dd></div>
       <div><dt>Editors</dt><dd><ul><li>VS Code</li><li>Cursor</li><li>Windsurf</li><li>Antigravity</li><li>Kiro</li><li>Android Studio</li><li>JetBrains IDEs</li><li>Old extension versions</li><li>Data for deleted projects</li></ul></dd></div>
-      <div><dt>AI tools</dt><dd><ul><li>Old Claude Code versions</li><li>Old Copilot CLI versions</li><li>Codex runtimes</li><li>Chat history for deleted projects</li><li>Claude Code worktrees</li><li>Hugging Face models</li><li>Whisper models</li><li>PyTorch models</li></ul></dd></div>
+      <div><dt>AI tools</dt><dd><ul><li>Old Claude Code versions</li><li>Old Copilot CLI versions</li><li>Codex runtimes</li><li>Chat history for deleted projects</li><li>AI IDE worktrees</li><li>Hugging Face models</li><li>Whisper models</li><li>PyTorch models</li></ul></dd></div>
       <div><dt>Browsers</dt><dd><ul><li>Chrome</li><li>Edge</li><li>Brave</li><li>Chrome and Edge’s on-device AI models</li><li>Playwright test browsers</li><li>Puppeteer browsers</li></ul></dd></div>
       <div><dt>Idle projects</dt><dd><ul><li>node_modules</li><li>Python virtual environments</li><li>Pods</li><li>Rust and Swift build output</li></ul></dd></div>
       <div><dt>Everything else</dt><dd><ul><li>Leftovers from removed apps</li><li>Old Java versions</li><li>Old Kotlin/Native toolchains</li><li>Old installers</li><li>Large files you haven’t opened</li><li>Old logs</li><li>iPhone and iPad backups</li></ul></dd></div>
@@ -447,8 +447,8 @@
 <div class="wrap narrow">
   <h2>Questions, answered.</h2>
   <details><summary>Did you know Chrome has its own AI model on your computer?</summary><p>YES.</p></details>
-  <details><summary>What is an agent worktree?</summary><p>A git worktree is a second working copy of a repo. Claude Code can make one inside your project, in <code>.claude/worktrees</code>, so it can work without touching your files. Some are left there when it finishes.</p></details>
-  <details><summary>Could it delete an agent’s unfinished work?</summary><p>DevSweep never lists an agent worktree with uncommitted files, untracked files or commits that aren’t on a remote. It also leaves alone any that are locked or changed in the last two weeks. The ones you clear go to the Trash, so you can restore them until you empty it.</p></details>
+  <details><summary>What is an AI IDE worktree?</summary><p>A git worktree is a second working copy of a repo. An AI IDE can make one inside your project so it can work without touching your files. DevSweep looks for them in <code>.claude/worktrees</code>. Some are left there when it finishes.</p></details>
+  <details><summary>Could it delete my AI IDE’s unfinished work?</summary><p>DevSweep never lists an AI IDE worktree with uncommitted files, untracked files or commits that aren’t on a remote. It also leaves alone any that are locked or changed in the last two weeks. The ones you clear go to the Trash, so you can restore them until you empty it.</p></details>
   <details><summary>Is it really free?</summary><p>Yes. It’s free to download and use, with no account. The code is open source under the MIT license.</p></details>
   <details><summary>Can I undo a clean?</summary><p>Anything that went to the Trash or Recycle Bin, yes: restore it from History until you empty the bin. Caches are deleted right away and can’t be restored, but they rebuild when a tool needs them. Some Docker data, such as unused volumes, is gone for good. The review sheet shows which is which before you clean.</p></details>
   <details><summary>Will it touch my code?</summary><p>Only if you choose to. Clean up can offer dependencies and build output, such as <code>node_modules</code>, in projects you haven’t touched for a while. Removing a whole project is a separate step, and DevSweep warns you if any work isn’t on GitHub. The folder goes to the Trash.</p></details>

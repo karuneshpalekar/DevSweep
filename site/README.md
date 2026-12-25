@@ -18,12 +18,12 @@ Links between files are relative, so the site works under any path. Only the `ca
 ## What the page says, and where it comes from
 
 It opens with the question people ask ("What's filling up my disk?"), shows how a disk fills up over a year, then
-agent worktrees, then follows the app: Clean up, Projects, Health. There are no screenshots. The demos
+AI IDE worktrees, then follows the app: Clean up, Projects, Health. There are no screenshots. The demos
 are HTML, and `site.js` makes them work. Without JavaScript the same content reads as plain lists.
 
 The examples are made up, but what they say has to match the app. If one of these changes, change the page too:
 
-- Agent worktrees: `Core/Sources/DevSweepCore/Detectors+ClaudeCode.swift`, `Safety.worktreeProblem` and the
+- AI IDE worktrees: `Core/Sources/DevSweepCore/Detectors+ClaudeCode.swift`, `Safety.worktreeProblem` and the
   `agent-worktrees` rule (idle for 14 days, nothing uncommitted or untracked, pushed, not locked).
 - Clean up: the rules in `Core/Sources/DevSweepCore/Rules/`.
 - Projects: the warnings in `Core/Sources/DevSweepCore/Projects/ProjectModels.swift`.
