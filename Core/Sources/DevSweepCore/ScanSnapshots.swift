@@ -14,10 +14,18 @@ public struct ScanChanges: Sendable {
         public var title: String
         /// Growth for items that grew; total size for new items.
         public var bytes: Int64
+
+        public init(id: String, title: String, bytes: Int64) {
+            self.id = id; self.title = title; self.bytes = bytes
+        }
     }
     public var since: Date
     public var grew: [Item]
     public var new: [Item]
+
+    public init(since: Date, grew: [Item], new: [Item]) {
+        self.since = since; self.grew = grew; self.new = new
+    }
 
     public var isEmpty: Bool { grew.isEmpty && new.isEmpty }
 }

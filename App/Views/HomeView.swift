@@ -65,7 +65,8 @@ struct HomeView: View {
                         Button("Scan now") { model.scanEverything() }.buttonStyle(.borderedProminent).controlSize(.large)
                     }
                 }
-                DiskBar(disk: d, cleanable: model.hasScanned ? model.totalSize : 0, height: 12)
+                // Used and free only: what can be cleaned is in the headline above.
+                DiskBar(disk: d, cleanable: 0, height: 12)
                 Text("Macintosh HD · \(SizeFormat.string(d.total))").font(.caption).foregroundStyle(.secondary)
             }
             .padding(20)
@@ -107,12 +108,12 @@ struct HomeView: View {
             Text("Since last week").font(.headline).foregroundStyle(.secondary).padding(.bottom, 8)
             let cleaned = model.cleanedThisWeek
             if let c = model.changes {
-                ForEach(c.grew.prefix(3)) { changeRow("Grew", .orange, $0.title, "+" + SizeFormat.string($0.bytes)) }
-                ForEach(c.new.prefix(3)) { changeRow("New", .blue, $0.title, SizeFormat.string($0.bytes)) }
+                ForEach(c.grew.prefix(3)) { item in changeRow("Grew", .orange, item.title, "+" + SizeFormat.string(item.bytes)) { model.showFinding(item.id) } }
+                ForEach(c.new.prefix(3)) { item in changeRow("New", .blue, item.title, SizeFormat.string(item.bytes)) { model.showFinding(item.id) } }
             }
             if cleaned.count > 0 {
                 changeRow("Cleaned", .green, "You cleaned \(cleaned.count) item\(cleaned.count == 1 ? "" : "s")",
-                          SizeFormat.string(cleaned.bytes))
+                          SizeFormat.string(cleaned.bytes)) { model.selection = .history }
             }
             if model.changes == nil && cleaned.count == 0 {
                 Text("This is the first scan. From next week, this shows what grew and what's new.")
@@ -124,16 +125,21 @@ struct HomeView: View {
         }
     }
 
-    private func changeRow(_ tag: String, _ color: Color, _ title: String, _ value: String) -> some View {
+    private func changeRow(_ tag: String, _ color: Color, _ title: String, _ value: String, open: @escaping () -> Void) -> some View {
         VStack(spacing: 0) {
+            Button(action: open) {
             HStack(spacing: 10) {
                 Text(tag).font(.caption).padding(.horizontal, 7).padding(.vertical, 2)
                     .foregroundStyle(color).background(color.opacity(0.13), in: RoundedRectangle(cornerRadius: 5))
                 Text(title).lineLimit(1)
                 Spacer()
                 Text(value).foregroundStyle(.secondary).monospacedDigit()
+                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
             }
             .padding(.vertical, 9)
+            .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
             Divider()
         }
     }
@@ -142,10 +148,11 @@ struct HomeView: View {
 
     @ViewBuilder
     private var attention: some View {
-        let alerts = Array(model.healthAlerts.prefix(4))
+        let alerts = model.homeAlerts
+        let blocked = model.homeBlocked
         VStack(alignment: .leading, spacing: 8) {
             Text("Needs attention").font(.headline).foregroundStyle(.secondary)
-            if alerts.isEmpty {
+            if alerts.isEmpty && blocked == nil {
                 if model.hasCheckedHealth {
                     Label("Nothing needs attention right now.", systemImage: "checkmark.circle").foregroundStyle(.secondary).padding(.vertical, 8)
                 } else if model.isCheckingHealth {
@@ -156,26 +163,43 @@ struct HomeView: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(alerts.enumerated()), id: \.offset) { i, alert in
-                        Button { model.open(alert) } label: {
-                            HStack(alignment: .top, spacing: 10) {
-                                StatusTag(text: alert.tab == .security ? "Security" : "Health", color: alert.critical ? .red : .orange)
-                                Text(alert.text).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                                Spacer(minLength: 0)
-                            }
-                            .padding(12)
-                            .contentShape(Rectangle())
+                        attentionRow(tag(alert.tab), alert.critical ? .red : .orange, alert.text) { model.open(alert) }
+                        if i < alerts.count - 1 || blocked != nil { Divider() }
+                    }
+                    if let f = blocked {
+                        attentionRow("Clean up", .secondary, "\(f.title): quit \(f.blockingApps.joined(separator: ", ")) before cleaning it") {
+                            model.showFinding(f.id)
                         }
-                        .buttonStyle(.plain)
-                        if i < alerts.count - 1 { Divider() }
                     }
                 }
                 .background(.background, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(.separator))
-                if model.healthAlerts.count > alerts.count {
+                if model.healthAlerts.count > alerts.filter({ $0.tab != .ports }).count {
                     Text("Showing the \(alerts.count) most important. Health has the rest.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
         }
+    }
+
+    private func tag(_ tab: HealthTab) -> String {
+        switch tab {
+        case .security: return "Security"
+        case .ports: return "Ports"
+        case .tools: return "Health"
+        }
+    }
+
+    private func attentionRow(_ tag: String, _ color: Color, _ text: String, open: @escaping () -> Void) -> some View {
+        Button(action: open) {
+            HStack(alignment: .top, spacing: 10) {
+                StatusTag(text: tag, color: color)
+                Text(text).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

@@ -46,8 +46,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: DevSweep
-        CFBundleShortVersionString: "0.12.1"
-        CFBundleVersion: "24"
+        CFBundleShortVersionString: "0.13.0"
+        CFBundleVersion: "25"
         LSApplicationCategoryType: public.app-category.developer-tools
         NSHumanReadableCopyright: "MIT License"
 

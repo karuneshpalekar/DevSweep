@@ -38,6 +38,44 @@ final class ProjectTests: XCTestCase {
 
     // MARK: - Safety
 
+    func testWorktreesAreNoticedFromBothSides() throws {
+        let main = try pushedClone("main-copy")
+        XCTAssertTrue(ProjectScanner.safety(of: main).isSafeToRemove)
+        let outside = root.appendingPathComponent("feature-copy")
+        XCTAssertTrue(git(main, "worktree", "add", "-q", "--detach", outside.path).ok)
+        let real = { (u: URL) in u.resolvingSymlinksInPath().standardizedFileURL.path }
+
+        let m = ProjectScanner.safety(of: main)
+        XCTAssertEqual(m.otherWorktrees, [real(outside)])
+        XCTAssertNil(m.linkedWorktreeOf)
+        XCTAssertFalse(m.isSafeToRemove, "removing it would break the worktree")
+        XCTAssertEqual(m.workLost, [])
+        XCTAssertEqual(m.lossSummary.count, 1)
+
+        let l = ProjectScanner.safety(of: outside)
+        XCTAssertEqual(l.linkedWorktreeOf, real(main))
+        XCTAssertEqual(l.otherWorktrees, [])
+        XCTAssertFalse(l.isSafeToRemove)
+
+        // A worktree whose folder is gone doesn't count.
+        try FileManager.default.removeItem(at: outside)
+        XCTAssertTrue(ProjectScanner.safety(of: main).isSafeToRemove)
+    }
+
+    func testWorktreeStatusIsAFewWords() {
+        func status(_ s: GitSafety) -> String {
+            Project(id: "a/b", name: "b", nameWithOwner: "a/b", owner: "a", description: "", isPrivate: nil,
+                    localPath: "/tmp/b", onGitHub: true, safety: s).status.text
+        }
+        XCTAssertEqual(status(GitSafety(otherWorktrees: ["/x"])), "Has 1 other worktree")
+        XCTAssertEqual(status(GitSafety(otherWorktrees: ["/x", "/y", "/z"])), "Has 3 other worktrees")
+        XCTAssertEqual(status(GitSafety(linkedWorktreeOf: "/x")), "A git worktree")
+        XCTAssertEqual(status(GitSafety(unpushedCommits: 1, otherWorktrees: ["/x"])), "1 commit not pushed")
+        XCTAssertEqual(status(GitSafety()), "Up to date")
+        let many = GitSafety(otherWorktrees: ["/a", "/b", "/c", "/d", "/e"]).lossSummary[0]
+        XCTAssertTrue(many.hasSuffix("/a, /b, /c and 2 more"), many)
+    }
+
     func testSafetyNoticesEverythingThatWouldBeLost() throws {
         let work = try pushedClone()
         XCTAssertEqual(ProjectScanner.safety(of: work), GitSafety(unpushedCommits: 0, changedFiles: 0, stashes: 0, hasRemote: true))

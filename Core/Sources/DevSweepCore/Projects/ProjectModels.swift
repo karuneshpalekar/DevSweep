@@ -93,23 +93,49 @@ public struct GitSafety: Codable, Equatable, Sendable {
     public var untrackedFiles: Int
     /// The first few untracked paths, so the panel can name them.
     public var untrackedSample: [String]
+    /// Folders of other git worktrees that use this repository. They stop
+    /// working when it's removed.
+    public var otherWorktrees: [String]
+    /// The main folder of the repository this folder is a git worktree of.
+    public var linkedWorktreeOf: String?
 
     public init(unpushedCommits: Int = 0, changedFiles: Int = 0, stashes: Int = 0, hasRemote: Bool = true,
-                untrackedFiles: Int = 0, untrackedSample: [String] = []) {
+                untrackedFiles: Int = 0, untrackedSample: [String] = [],
+                otherWorktrees: [String] = [], linkedWorktreeOf: String? = nil) {
         self.unpushedCommits = unpushedCommits
         self.changedFiles = changedFiles
         self.stashes = stashes
         self.hasRemote = hasRemote
         self.untrackedFiles = untrackedFiles
         self.untrackedSample = untrackedSample
+        self.otherWorktrees = otherWorktrees
+        self.linkedWorktreeOf = linkedWorktreeOf
     }
 
     /// A project can always be removed; when it isn't safe, the app warns first
     /// and lists `lossSummary`.
     public var canRemove: Bool { true }
 
-    /// What would be lost with the folder, one line each. Empty when it's safe.
-    public var lossSummary: [String] {
+    /// What would be lost or broken with the folder, one line each. Empty when it's safe.
+    public var lossSummary: [String] { workLost + worktreeWarnings }
+
+    /// What removing the folder does to git worktrees, one line each.
+    public var worktreeWarnings: [String] {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        var lines: [String] = []
+        if let main = linkedWorktreeOf {
+            lines.append("It's a git worktree of \(FS.abbreviate(main, home: home)). Removing it there with git worktree remove is cleaner, because git then forgets it too")
+        }
+        if !otherWorktrees.isEmpty {
+            let n = otherWorktrees.count
+            lines.append("\(n) other git worktree\(n == 1 ? " uses" : "s use") this repository and would stop working: "
+                         + otherWorktrees.prefix(3).map { FS.abbreviate($0, home: home) }.joined(separator: ", ") + (n > 3 ? " and \(n - 3) more" : ""))
+        }
+        return lines
+    }
+
+    /// Work that exists only in this folder, one line each.
+    public var workLost: [String] {
         var lines: [String] = []
         if !hasRemote { lines.append("There's no copy on GitHub, so this folder is the only copy") }
         if unpushedCommits > 0 { lines.append(unpushedCommits == 1 ? "1 commit that isn't on GitHub" : "\(unpushedCommits) commits that aren't on GitHub") }
@@ -122,7 +148,8 @@ public struct GitSafety: Codable, Equatable, Sendable {
         return lines
     }
 
-    public var isSafeToRemove: Bool { hasRemote && unpushedCommits == 0 && changedFiles == 0 && untrackedFiles == 0 && stashes == 0 }
+    public var isSafeToRemove: Bool { hasRemote && unpushedCommits == 0 && changedFiles == 0 && untrackedFiles == 0 && stashes == 0
+        && otherWorktrees.isEmpty && linkedWorktreeOf == nil }
 }
 
 /// A git working copy found on this Mac.
@@ -177,6 +204,9 @@ public struct Project: Identifiable, Equatable, Sendable {
         if s.changedFiles > 0 { parts.append("\(s.changedFiles) changed file\(s.changedFiles == 1 ? "" : "s")") }
         if s.untrackedFiles > 0 { parts.append("\(s.untrackedFiles) untracked file\(s.untrackedFiles == 1 ? "" : "s")") }
         if s.stashes > 0 && parts.isEmpty { parts.append("\(s.stashes) stash\(s.stashes == 1 ? "" : "es")") }
+        // A few words only: the panel lists every worktree.
+        if parts.isEmpty, s.linkedWorktreeOf != nil { parts.append("A git worktree") }
+        if parts.isEmpty, !s.otherWorktrees.isEmpty { parts.append("Has \(s.otherWorktrees.count) other worktree\(s.otherWorktrees.count == 1 ? "" : "s")") }
         return parts.isEmpty ? ("Up to date", .ok) : (parts.joined(separator: " · "), .attention)
     }
 

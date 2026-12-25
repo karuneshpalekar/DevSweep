@@ -26,8 +26,37 @@ public enum ProjectScanner {
         let changed = lines.count - untracked.count
         let sample = untracked.prefix(5).map { String($0.dropFirst(3)) }
         let stashes = git(dir, "stash", "list").stdout.split(separator: "\n").count
+        let trees = worktrees(of: dir)
         return GitSafety(unpushedCommits: hasRemote ? unpushed : 0, changedFiles: changed, stashes: stashes, hasRemote: hasRemote,
-                         untrackedFiles: untracked.count, untrackedSample: sample)
+                         untrackedFiles: untracked.count, untrackedSample: sample,
+                         otherWorktrees: trees.others, linkedWorktreeOf: trees.linkedTo)
+    }
+
+    /// The other worktrees that need this folder's repository, and, when this
+    /// folder is itself a linked worktree, where its repository lives.
+    static func worktrees(of dir: URL) -> (others: [String], linkedTo: String?) {
+        func real(_ path: String) -> String {
+            URL(fileURLWithPath: path, relativeTo: dir).resolvingSymlinksInPath().standardizedFileURL.path
+        }
+        let dirs = git(dir, "rev-parse", "--git-dir", "--git-common-dir", "--show-toplevel")
+            .stdout.split(separator: "\n").map { real(String($0)) }
+        guard dirs.count == 3 else { return ([], nil) }
+        let (gitDir, common, top) = (dirs[0], dirs[1], dirs[2])
+        if gitDir != common {
+            // Removing a linked worktree doesn't break the others.
+            let isDotGit = (common as NSString).lastPathComponent == ".git"
+            return ([], isDotGit ? (common as NSString).deletingLastPathComponent : common)
+        }
+        let list = git(dir, "worktree", "list", "--porcelain").stdout
+        let others: [String] = list.components(separatedBy: "\n\n").compactMap { block in
+            let lines = block.split(separator: "\n")
+            guard let first = lines.first(where: { $0.hasPrefix("worktree ") }),
+                  !lines.contains(where: { $0.hasPrefix("prunable") || $0 == "bare" }) else { return nil }
+            let path = real(String(first.dropFirst("worktree ".count)))
+            // Inside this folder (.claude/worktrees) is still another worktree.
+            return path == top || path == common ? nil : path
+        }
+        return (others, nil)
     }
 
     // MARK: - Local scan

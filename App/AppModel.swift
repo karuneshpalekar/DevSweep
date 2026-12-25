@@ -193,7 +193,19 @@ final class AppModel {
         showingIgnored = false
     }
 
+    /// Opens Clean up with this item's details showing, clearing a filter that
+    /// would hide it. Just Clean up when the last scan no longer has it.
+    func showFinding(_ id: String) {
+        showingIgnored = false
+        if let f = findings.first(where: { $0.id == id }) {
+            if let kind = cleanupKind, CleanupKind.of(f) != kind { cleanupKind = nil }
+            inspectedID = id
+        }
+        selection = .cleanUp
+    }
+
     func showIgnored() {
+        broughtBack = nil
         inspectedID = nil
         justIgnored = nil
         showingIgnored = true
@@ -248,6 +260,8 @@ final class AppModel {
     var ignoredIDs: Set<String> = []
     /// The item ignored a moment ago, offered back with Undo in Clean up.
     var justIgnored: Finding?
+    /// What happened to the item that just stopped being ignored.
+    var broughtBack: String?
     /// Items ignored since the last scan, and where they were in the list, so
     /// bringing one back doesn't need a new scan.
     @ObservationIgnored private var hiddenFindings: [String: (finding: Finding, index: Int)] = [:]
@@ -588,6 +602,18 @@ final class AppModel {
         }
         return out.enumerated().sorted { ($0.element.critical ? 0 : 1, $0.offset) < ($1.element.critical ? 0 : 1, $1.offset) }.map(\.element)
     }
+
+    /// Home's short list: the most important alerts, with room kept for a dev
+    /// server other devices can reach, then an item waiting for an app to quit.
+    var homeAlerts: [HealthAlert] {
+        let port = ports.first { $0.isDevelopment && $0.reachableFromNetwork }.map {
+            HealthAlert(tab: .ports, target: $0.id, critical: false,
+                        text: "\($0.label) on port \($0.port) can be reached by other devices on your network")
+        }
+        return Array(healthAlerts.prefix(port == nil ? 4 : 3)) + [port].compactMap { $0 }
+    }
+
+    var homeBlocked: Finding? { findings.first { !$0.blockingApps.isEmpty } }
 
     var healthAttentionCount: Int {
         (versions?.attentionCount ?? 0) + securityAttentionCount
@@ -1283,6 +1309,7 @@ final class AppModel {
             findings.remove(at: i)
         }
         justIgnored = f
+        broughtBack = nil
         checked.remove(f.id)
         if inspectedID == f.id { inspectedID = nil }
     }
@@ -1291,10 +1318,14 @@ final class AppModel {
         ignores.unignore(id)
         ignoredIDs = ignores.ids
         if justIgnored?.id == id { justIgnored = nil }
+        let title = IgnoredItem(id: id, rules: rulesForNames).title
+        broughtBack = nil
         if let hidden = hiddenFindings.removeValue(forKey: id) {
+            broughtBack = "\(hidden.finding.title) is back in Clean up."
             findings.insert(hidden.finding, at: min(hidden.index, findings.count))
         } else if hasScanned, !id.hasPrefix("security:"), !id.hasPrefix(MacSecurityCheck.idPrefix), !useSampleData {
             // Ignored before this scan, so its size isn't known: look again.
+            broughtBack = "Scanning again. \(title) will be in Clean up if it's still there."
             if isScanning { rescanQueued = true } else { scan() }
         }
     }
