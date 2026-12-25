@@ -61,7 +61,7 @@ h2 + .lead { margin-top: 20px; }
 /* Navigation */
 .nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
 .nav nav { display: flex; align-items: center; gap: 28px; height: 60px; }
-.brand { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-right: auto; color: var(--ink); font-weight: 650; text-decoration: none; letter-spacing: -.01em; }
+.brand { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; margin-right: auto; color: var(--ink); font-weight: 650; text-decoration: none; letter-spacing: -.01em; }
 .beta { padding: 3px 10px; border-radius: 999px; background: var(--npm); color: #0b1030; font-size: .8125rem; font-weight: 650; line-height: 1.4; letter-spacing: 0; }
 .nav ul { display: flex; gap: 28px; }
 .nav li a { display: flex; white-space: nowrap; align-items: center; min-height: 44px; color: var(--ink); font-size: .9375rem; text-decoration: none; }
@@ -277,6 +277,7 @@ footer p { margin-top: 10px; max-width: 42em; }
 main > .final { padding-top: 0; }
 
 @media (max-width: 1100px) { .ticks span { display: none; } .ticks button { min-height: 32px; } }
+@media (max-width: 900px) { .nav ul { gap: 18px; } }
 @media (max-width: 800px) { .nav ul { display: none; } }
 @media (max-width: 860px) {
   .rules li, .tryit, .inside, .selfcheck { grid-template-columns: minmax(0, 1fr); }
