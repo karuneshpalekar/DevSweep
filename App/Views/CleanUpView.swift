@@ -120,6 +120,7 @@ struct CleanUpView: View {
                     .frame(maxWidth: .infinity)
                 }
             } else {
+                ScrollViewReader { proxy in
                 List {
                     ForEach(Risk.allCases, id: \.self) { risk in
                         let group = items.filter { $0.risk == risk }
@@ -140,6 +141,14 @@ struct CleanUpView: View {
                     }
                 }
                 .listStyle(.inset)
+                // Opened from Home on one item: bring its row into view.
+                // The list has to be laid out first, or the scroll is ignored.
+                .task {
+                    guard let id = model.inspectedID else { return }
+                    try? await Task.sleep(for: .milliseconds(150))
+                    proxy.scrollTo(id, anchor: .center)
+                }
+                }
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -148,7 +157,7 @@ struct CleanUpView: View {
                 if model.hasScanned && !model.findings.isEmpty && !model.showingIgnored { selectionBar }
             }
         }
-        .onDisappear { model.justIgnored = nil }
+        .onDisappear { model.justIgnored = nil; model.broughtBack = nil }
     }
 
     private var subtitle: String {
@@ -270,6 +279,23 @@ struct IgnoredList: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        VStack(spacing: 0) {
+            if let note = model.broughtBack {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    Text(note).lineLimit(2)
+                    Spacer()
+                    Button("Show Clean up") { model.showCleanup(nil) }.controlSize(.small)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                Divider()
+            }
+            list
+        }
+    }
+
+    @ViewBuilder
+    private var list: some View {
         if model.ignoredIDs.isEmpty {
             ContentUnavailableView("Nothing ignored", systemImage: "eye",
                                    description: Text("To leave something out of every scan, right-click it in Clean up and choose Always ignore. It moves here, so you can bring it back."))

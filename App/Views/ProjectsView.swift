@@ -287,6 +287,15 @@ struct ProjectDetail: View {
                                     + s.untrackedSample.joined(separator: ", ") + (s.untrackedFiles > s.untrackedSample.count ? "…" : "")))
                 CheckRow(check: s.stashes == 0 ? .passed("No stashes")
                          : .warning("\(s.stashes) stash\(s.stashes == 1 ? "" : "es") would be lost"))
+                if let main = s.linkedWorktreeOf {
+                    CheckRow(check: .warning("It's a git worktree of \(FS_abbreviate(main)). To remove it cleanly, run git worktree remove there, so git forgets it too"))
+                } else if s.otherWorktrees.isEmpty {
+                    CheckRow(check: .passed("No other worktrees"))
+                } else {
+                    let n = s.otherWorktrees.count
+                    CheckRow(check: .warning("\(n) other worktree\(n == 1 ? " uses" : "s use") this repository and would stop working:\n"
+                                             + s.otherWorktrees.map { "• " + FS_abbreviate($0) }.joined(separator: "\n")))
+                }
                 Text("Compared with GitHub as of this Mac's last fetch.").font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -295,6 +304,8 @@ struct ProjectDetail: View {
             callout("Safe to remove. It stays in this list with a Download button.", color: .green)
         } else if !s.hasRemote {
             callout("Nothing on GitHub keeps a copy of this folder. Publish it first, or remove it anyway after DevSweep warns you.", color: .orange)
+        } else if s.workLost.isEmpty {
+            callout("Your work is on GitHub, but git worktrees are linked to this folder. You can still remove it, and DevSweep warns you first.", color: .orange)
         } else {
             callout("Not everything is saved on GitHub. You can still remove it, and DevSweep warns you first about what would be lost. Pushing your work avoids that.", color: .orange)
         }

@@ -213,37 +213,63 @@ public sealed partial class MainViewModel : ObservableObject
     public void OpenAttention(AttentionRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
+        if (row.Item is { } finding && finding.StartsWith("finding:", StringComparison.Ordinal))
+        {
+            OpenFinding(finding["finding:".Length..]);
+            return;
+        }
+
+        // Choose the tab and the item before going there, so Health is built on that tab with the panel open. Going first
+        // built it on the old tab, and its tab bar then put the old tab back, which closed the panel.
+        if (row.Place == "health" && row.Item is { } item && Places.Any(p => p.Id == "health"))
+        {
+            string[] parts = item.Split(':', 2);
+            (HealthTab tab, string id) = (parts[0], parts[^1]) switch
+            {
+                ("security", var key) => (HealthTab.Security, key),
+                ("port", var key) => (HealthTab.Ports, key),
+                (_, var key) => (HealthTab.Tools, key),
+            };
+            if (Health.Tabs.Contains(tab))
+            {
+                Health.Tab = tab;
+                switch (tab)
+                {
+                    case HealthTab.Security:
+                        Health.SelectedSecurity = id;
+                        break;
+                    case HealthTab.Ports:
+                        Health.SelectedPort = id;
+                        break;
+                    default:
+                        Health.SelectedTool = id;
+                        break;
+                }
+            }
+        }
+
         Go(row.Place);
-        if (row.Place != "health" || row.Item is not { } item || Current != "health")
-        {
-            return;
-        }
+    }
 
-        string[] parts = item.Split(':', 2);
-        (HealthTab tab, string id) = (parts[0], parts[^1]) switch
+    /// <summary>A Home "Since …" line: Grew and New open the item in Clean up with its details; Cleaned opens History.</summary>
+    public void OpenChange(ChangeRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (row.FindingId is { } id)
         {
-            ("security", var key) => (HealthTab.Security, key),
-            ("port", var key) => (HealthTab.Ports, key),
-            (_, var key) => (HealthTab.Tools, key),
-        };
-        if (!Health.Tabs.Contains(tab))
-        {
-            return;
+            OpenFinding(id);
         }
+        else
+        {
+            Go("history");
+        }
+    }
 
-        Health.Tab = tab;
-        switch (tab)
-        {
-            case HealthTab.Security:
-                Health.SelectedSecurity = id;
-                break;
-            case HealthTab.Ports:
-                Health.SelectedPort = id;
-                break;
-            default:
-                Health.SelectedTool = id;
-                break;
-        }
+    /// <summary>Opens Clean up on one item with its details showing (just Clean up when the last scan no longer has it).</summary>
+    public void OpenFinding(string id)
+    {
+        CleanUp.Reveal(id);
+        Go("cleanup");
     }
 
     /// <summary>Opens Settings at a section (see <see cref="SettingsSections"/>), clearing any search so it is visible.</summary>

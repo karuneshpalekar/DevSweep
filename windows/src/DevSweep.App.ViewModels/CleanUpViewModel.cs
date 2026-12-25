@@ -351,6 +351,32 @@ public sealed partial class CleanUpViewModel : ObservableObject
 
     public void Inspect(FindingViewModel? item) => Inspected = item is not null && Inspected?.Id == item.Id ? null : item;
 
+    /// <summary>
+    /// Shows one item with its details open (a click on Home): leaves Ignored, and clears a filter or search that would hide it.
+    /// Returns false when the last scan no longer has it (cleaned or gone), leaving the list as it is.
+    /// </summary>
+    public bool Reveal(string id)
+    {
+        if (_all.Find(f => f.Id == id) is not { } item)
+        {
+            return false;
+        }
+
+        ShowingIgnored = false;
+        if (SelectedKind is { } kind && kind != item.Kind)
+        {
+            SelectedKind = null;
+        }
+
+        if (Search.Length > 0 && !Groups.Any(g => g.Items.Any(i => i.Id == id)))
+        {
+            Search = string.Empty;
+        }
+
+        Inspected = item;
+        return true;
+    }
+
     [RelayCommand]
     public void ClearSelection()
     {

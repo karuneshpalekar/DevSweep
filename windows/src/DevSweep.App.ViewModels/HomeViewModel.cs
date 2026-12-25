@@ -29,10 +29,11 @@ public sealed record VolumeRow(VolumeSpace Volume, long Cleanable)
 }
 
 /// <summary>A "Grew", "New" or "Cleaned" line.</summary>
-public sealed record ChangeRow(string Tag, Tone Tone, string Title, string Value);
+/// <param name="FindingId">The Clean up item a "Grew" or "New" line is about, so a click opens its details; null for "Cleaned" (opens History).</param>
+public sealed record ChangeRow(string Tag, Tone Tone, string Title, string Value, string? FindingId = null);
 
 /// <summary>Something that needs attention.</summary>
-/// <param name="Item">For Health rows: the item it is about ("tool:node", "security:&lt;id&gt;", "port:&lt;id&gt;"), so a click opens its panel.</param>
+/// <param name="Item">The item it is about ("tool:node", "security:&lt;id&gt;", "port:&lt;id&gt;", or "finding:&lt;id&gt;" for Clean up), so a click opens its panel.</param>
 public sealed record AttentionRow(string Tag, Tone Tone, string Text, string Place, string? Item = null);
 
 /// <summary>What the headline card says: nothing scanned yet, a scan running, or a finished scan.</summary>
@@ -159,12 +160,12 @@ public sealed partial class HomeViewModel : ObservableObject
         {
             foreach (ScanChange grew in changes.Grew.Take(3))
             {
-                Changes.Add(new ChangeRow("Grew", Tone.Caution, grew.Title, "+" + SizeLabels.Size(grew.Bytes)));
+                Changes.Add(new ChangeRow("Grew", Tone.Caution, grew.Title, "+" + SizeLabels.Size(grew.Bytes), grew.Id));
             }
 
             foreach (ScanChange added in changes.New.Take(3))
             {
-                Changes.Add(new ChangeRow("New", Tone.Accent, added.Title, SizeLabels.Size(added.Bytes)));
+                Changes.Add(new ChangeRow("New", Tone.Accent, added.Title, SizeLabels.Size(added.Bytes), added.Id));
             }
         }
 
@@ -233,7 +234,7 @@ public sealed partial class HomeViewModel : ObservableObject
 
             foreach (Finding blocked in _scan.Findings.Where(f => f.BlockingApps.Count > 0).Take(1))
             {
-                Attention.Add(new AttentionRow("Clean up", Tone.Neutral, $"{blocked.Title}: close {string.Join(", ", blocked.BlockingApps)} before cleaning it.", "cleanup"));
+                Attention.Add(new AttentionRow("Clean up", Tone.Neutral, $"{blocked.Title}: close {string.Join(", ", blocked.BlockingApps)} before cleaning it.", "cleanup", "finding:" + blocked.Id));
             }
         }
 

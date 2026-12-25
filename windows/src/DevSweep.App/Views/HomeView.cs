@@ -134,7 +134,7 @@ internal static class HomeView
             changes.Children.Clear();
             if (home.Changes.Count > 0)
             {
-                changes.Children.Add(Ds.RowsCard(home.Changes.Select(Change)));
+                changes.Children.Add(Ds.RowsCard(home.Changes.Select(r => Change(model, r))));
             }
 
             if (home.ChangesEmpty is { } empty)
@@ -164,7 +164,7 @@ internal static class HomeView
         return label;
     }
 
-    private static UIElement Change(ChangeRow row)
+    private static UIElement Change(MainViewModel model, ChangeRow row)
     {
         var grid = new Grid { ColumnSpacing = Tokens.Space3 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(72) });
@@ -183,7 +183,7 @@ internal static class HomeView
             grid.Children.Add(element);
         }
 
-        return new ListRow(grid, automationName: $"{row.Tag}: {row.Title}, {row.Value}").Root;
+        return new ListRow(grid, () => model.OpenChange(row), $"{row.Tag}: {row.Title}, {row.Value}").Root;
     }
 
     private static UIElement Attention(MainViewModel model, AttentionRow row)

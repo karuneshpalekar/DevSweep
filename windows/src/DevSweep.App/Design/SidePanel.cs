@@ -28,6 +28,8 @@ internal sealed partial class SidePanel : IDisposable
     private Control? _opener;
     private MotionHandle? _slide;
     private MotionHandle? _fade;
+    private string? _pending;
+    private bool _waitingForLoad;
 
     public SidePanel(UIElement content, Func<string, Subscriptions, UIElement> build, string automationName, double width = Tokens.PanelWidth)
     {
@@ -91,6 +93,20 @@ internal sealed partial class SidePanel : IDisposable
     /// <summary>Opens the panel on <paramref name="key"/>, switches to it when open, or closes it when null.</summary>
     public void Select(string? key)
     {
+        // A page opened with an item already chosen (a click on Home) asks before it is on screen: open once it is,
+        // so the pane gets its real width and focus can be read.
+        if (!_root.IsLoaded)
+        {
+            _pending = key;
+            if (!_waitingForLoad)
+            {
+                _waitingForLoad = true;
+                _root.Loaded += OnFirstLoaded;
+            }
+
+            return;
+        }
+
         if (key is null)
         {
             Close();
@@ -138,6 +154,7 @@ internal sealed partial class SidePanel : IDisposable
 
     public void Dispose()
     {
+        _root.Loaded -= OnFirstLoaded;
         _slide?.Cancel();
         _fade?.Cancel();
         _subs.Dispose();
@@ -160,6 +177,18 @@ internal sealed partial class SidePanel : IDisposable
 
         _fade?.Cancel();
         Animate(0, Motion.PanelMs);
+    }
+
+    private void OnFirstLoaded(object sender, RoutedEventArgs e)
+    {
+        _root.Loaded -= OnFirstLoaded;
+        _waitingForLoad = false;
+        string? key = _pending;
+        _pending = null;
+        if (key is not null)
+        {
+            Select(key);
+        }
     }
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs e)

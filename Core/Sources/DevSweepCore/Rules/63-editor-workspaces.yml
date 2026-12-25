@@ -233,6 +233,66 @@ rules:
     actions: *trash
     explain: *missingExplain
 
+  - id: kiro-workspaces-idle
+    title: Kiro data for projects not opened lately
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 20
+    blockers: ["Kiro"]
+    detector:
+      kind: workspaceStorage
+      browser: Kiro
+      staleDays: 90
+      requireApps: ["Kiro.app"]
+      paths: ["~/Library/Application Support/Kiro/User/workspaceStorage"]
+    actions: *trash
+    explain: *idleExplain
+
+  - id: trae-workspaces-idle
+    title: Trae data for projects not opened lately
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 20
+    blockers: ["Trae"]
+    detector:
+      kind: workspaceStorage
+      browser: Trae
+      staleDays: 90
+      requireApps: ["Trae.app"]
+      paths: ["~/Library/Application Support/Trae/User/workspaceStorage"]
+    actions: *trash
+    explain: *idleExplain
+
+  - id: void-workspaces-idle
+    title: Void data for projects not opened lately
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 20
+    blockers: ["Void"]
+    detector:
+      kind: workspaceStorage
+      browser: Void
+      staleDays: 90
+      requireApps: ["Void.app"]
+      paths: ["~/Library/Application Support/Void/User/workspaceStorage"]
+    actions: *trash
+    explain: *idleExplain
+
+  - id: vscode-insiders-workspaces-idle
+    title: VS Code Insiders data for projects not opened lately
+    category: ideVersions
+    risk: holdsData
+    minSizeMB: 20
+    blockers: ["Visual Studio Code - Insiders"]
+    detector:
+      kind: workspaceStorage
+      browser: VS Code Insiders
+      staleDays: 90
+      requireApps: ["Visual Studio Code - Insiders.app"]
+      paths: ["~/Library/Application Support/Code - Insiders/User/workspaceStorage"]
+    actions: *trash
+    explain: *idleExplain
+
   # Size only: an editor's global database holds every chat and setting.
   - id: cursor-global-state
     title: Cursor's chat and settings database

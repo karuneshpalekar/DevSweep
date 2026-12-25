@@ -153,6 +153,64 @@ enum ScreenshotTour {
             print("plan after none:", model.plan.count)
             exit(0)
         }
+        if ProcessInfo.processInfo.environment["DEVSWEEP_V013"] != nil {
+            // Home's lines open what they're about, and worktrees in Projects.
+            AppearanceMode.light.apply()
+            model.useSampleData = true
+            if let grew = model.findings.last(where: { $0.blockingApps.isEmpty && $0.parts == nil }), let new = model.findings.first {
+                model.changes = ScanChanges(since: Date().addingTimeInterval(-7 * 86_400),
+                                            grew: [.init(id: grew.id, title: grew.title, bytes: 2_400_000_000)],
+                                            new: [.init(id: new.id, title: new.title, bytes: new.size)])
+                model.selection = .home
+                await pause(1.2)
+                await saveStable(window, "v013-home", dir)
+                model.cleanupKind = CleanupKind.allCases.first { $0 != CleanupKind.of(grew) }
+                model.showFinding(grew.id)
+                await pause(1.5)
+                await saveStable(window, "v013-home-click", dir)
+                print("opened the item:", model.selection == .cleanUp && model.inspected?.id == grew.id && model.cleanupKind == nil)
+                model.inspectedID = nil
+                model.showFinding("gone:item")
+                print("gone item opens Clean up only:", model.selection == .cleanUp && model.inspected == nil)
+            }
+            model.selection = .home
+            await pause(1)
+            for tab in [HealthTab.ports, .security] {
+                guard let alert = model.homeAlerts.first(where: { $0.tab == tab }) else { print("no alert for", tab); continue }
+                model.open(alert)
+                await pause(1.4)
+                await saveStable(window, "v013-home-\(tab.rawValue)", dir)
+                print(tab, "selected:", tab == .ports ? model.selectedPortID ?? "none" : model.selectedSecurityID ?? "none")
+                model.selection = .home
+                await pause(0.6)
+            }
+            let h = NSHomeDirectory()
+            if let i = model.projects.firstIndex(where: { $0.name == "web-app" }), let j = model.projects.firstIndex(where: { $0.name == "design-system" }) {
+                model.projects[i].safety?.otherWorktrees = ["checkout", "dark-mode", "search"].map { h + "/Code/sample-dev/web-app-" + $0 }
+                model.projects[j].safety?.linkedWorktreeOf = h + "/Code/sample-dev/components"
+                model.selection = .projects
+                model.projectFilter = .onMac
+                model.selectedProjectID = model.projects[i].id
+                await pause(1.4)
+                await saveStable(window, "v013-worktrees", dir)
+                model.pendingRiskyRemoval = model.projects[i]
+                await pause(1.2)
+                saveWithSheet(window, "v013-worktree-warning", dir)
+                model.pendingRiskyRemoval = nil
+                model.selectedProjectID = model.projects[j].id
+                await pause(1.2)
+                await saveStable(window, "v013-linked-worktree", dir)
+            }
+            let ignoredIDs = model.ignoredIDs
+            model.ignoredIDs = ["npm-cache:~/.npm/_cacache"]
+            model.selection = .cleanUp
+            model.showIgnored()
+            model.broughtBack = "Chrome cache is back in Clean up."
+            await pause(1)
+            await saveStable(window, "v013-brought-back", dir)
+            model.ignoredIDs = ignoredIDs
+            exit(0)
+        }
         if ProcessInfo.processInfo.environment["DEVSWEEP_V012"] != nil {
             // Shows ignoring and the new Security list. Changes the ignore list
             // only for the moment between Always ignore and Undo.
