@@ -118,58 +118,92 @@
   const gb = n => `${+n.toFixed(1)} GB`;
   const sum = list => list.reduce((n, it) => n + it.size, 0);
 
-  // Clean-up demo: tick, clean, restore, all in one place.
+  // Clean-up demo: cleaned items leave the list. What's in the Trash can come back.
   {
     const box = document.querySelector('.result');
     const $ = s => box.querySelector(s);
-    const picks = [...document.querySelectorAll('.pick')].map(el => {
-      const seg = document.createElement('div');
-      seg.className = 'seg ' + el.dataset.c;
-      return { el, seg, to: el.dataset.to, size: +el.dataset.size, input: el.querySelector('input'), undo: el.querySelector('.restore'), gone: false };
-    });
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const div = cls => Object.assign(document.createElement('div'), { className: cls });
+    const picks = [...document.querySelectorAll('.pick')].map(el => ({
+      el, seg: div('seg ' + el.dataset.c), to: el.dataset.to, size: +el.dataset.size,
+      name: el.querySelector('label.name').firstChild.data, input: el.querySelector('input'), gone: false,
+    }));
     const start = picks.map(it => it.input.checked);
     const FREE = 4;
-    const rest = document.createElement('div'), free = document.createElement('div');
-    rest.className = 'seg rest';
-    free.className = 'seg free';
+    const rest = div('seg rest'), free = div('seg free');
     rest.style.setProperty('--g', 14);
     $('.disk').append(rest, ...picks.map(it => it.seg), free);
-    let cleaned = false;
+
+    // Slide out and close the gap, or the same in reverse.
+    const move = (it, gone, delay = 0) => {
+      const el = it.el;
+      it.gone = gone;
+      el.getAnimations().forEach(a => a.cancel());
+      el.hidden = false;
+      el.parentElement.hidden = false;
+      if (calm.matches) { el.hidden = gone; return; }
+      const height = el.offsetHeight + 'px';
+      const frames = [
+        { height, opacity: 1, transform: 'none', paddingBlock: '8px' },
+        { height, opacity: 0, transform: 'translateX(48px)', paddingBlock: '8px', offset: .5 },
+        { height: 0, opacity: 0, transform: 'translateX(48px)', paddingBlock: 0 },
+      ];
+      el.style.overflow = 'hidden';
+      const run = el.animate(frames, { duration: 460, delay, easing: 'cubic-bezier(.3, .7, .2, 1)', direction: gone ? 'normal' : 'reverse', fill: 'both' });
+      run.finished.then(() => { el.hidden = gone; el.style.overflow = ''; run.cancel(); draw(); }, () => {});
+    };
 
     const draw = () => {
-      const chosen = picks.filter(it => cleaned ? it.gone : it.input.checked);
-      const del = chosen.filter(it => it.to === 'delete'), trash = chosen.filter(it => it.to === 'trash');
-      $('h3').textContent = cleaned ? `You freed ${gb(sum(del))}` : 'Before you clean';
-      $('dt').textContent = cleaned ? 'Deleted' : 'Deleted right away';
-      box.querySelectorAll('dt')[1].textContent = cleaned ? 'In the Trash' : 'Goes to the Trash';
-      $('.r-delete').textContent = gb(sum(del));
-      $('.r-trash').textContent = gb(sum(trash));
-      $('.r-note').textContent = !cleaned ? 'Caches rebuild themselves, so they can’t be restored. Anything in the Trash can.'
-        : trash.length ? 'Changed your mind? Restore anything that’s in the Trash. The rest of the space comes back when you empty it.'
+      const chosen = picks.filter(it => !it.gone && it.input.checked);
+      const gone = picks.filter(it => it.gone);
+      const done = gone.length > 0 && !chosen.length;
+      const list = done ? gone : chosen;
+      const del = sum(list.filter(it => it.to === 'delete')), trash = sum(list.filter(it => it.to === 'trash'));
+      const freed = sum(gone.filter(it => it.to === 'delete')), inTrash = gone.filter(it => it.to === 'trash');
+      $('h3').textContent = done ? `You freed ${gb(freed)}` : 'Before you clean';
+      const [first, second] = box.querySelectorAll('dt');
+      first.textContent = done ? 'Deleted' : 'Deleted right away';
+      second.textContent = done ? 'In the Trash' : 'Goes to the Trash';
+      $('.r-delete').textContent = gb(del);
+      $('.r-trash').textContent = gb(trash);
+      $('.r-note').textContent = !done ? 'Caches rebuild themselves, so they can’t be restored. Anything in the Trash can.'
+        : inTrash.length ? 'Changed your mind? Restore anything here. The rest of the space comes back when you empty the Trash.'
         : 'Your tools rebuild the caches when they need them.';
+      $('.bin').replaceChildren(...inTrash.map(it => {
+        const li = document.createElement('li'), name = document.createElement('span'), undo = document.createElement('button');
+        name.textContent = it.name;
+        undo.type = 'button';
+        undo.className = 'pill';
+        undo.textContent = 'Restore';
+        undo.setAttribute('aria-label', 'Restore ' + it.name);
+        undo.addEventListener('click', () => { it.input.checked = false; move(it, false); draw(); $('h3').focus({ preventScroll: true }); });
+        li.append(name, undo);
+        return li;
+      }));
       const go = $('.r-go');
-      go.textContent = cleaned ? 'Start again' : chosen.length ? `Clean ${chosen.length} item${chosen.length > 1 ? 's' : ''}` : 'Tick something to clean';
-      go.disabled = !cleaned && !chosen.length;
-      go.classList.toggle('quiet', cleaned);
+      go.textContent = done ? 'Start again' : chosen.length ? `Clean ${chosen.length} item${chosen.length > 1 ? 's' : ''}` : 'Tick something to clean';
+      go.disabled = !done && !chosen.length;
+      go.classList.toggle('quiet', done);
+      go.dataset.done = done;
+      const empty = picks.every(it => it.gone && it.el.hidden);
+      document.querySelector('.allclear').hidden = !empty;
+      document.querySelector('.picks').hidden = empty;
       for (const it of picks) {
-        const deleted = cleaned && it.gone && it.to === 'delete', trashed = cleaned && it.gone && it.to === 'trash';
-        it.input.disabled = cleaned;
-        it.undo.hidden = !trashed;
-        it.el.classList.toggle('done', deleted || trashed);
+        const deleted = it.gone && it.to === 'delete';
         it.seg.style.setProperty('--g', deleted ? 0 : it.size);
         it.seg.classList.toggle('gone', deleted);
-        it.seg.classList.toggle('trashed', trashed);
-        it.seg.classList.toggle('keep', !cleaned && !it.input.checked);
+        it.seg.classList.toggle('trashed', it.gone && it.to === 'trash');
+        it.seg.classList.toggle('keep', !it.gone && !it.input.checked);
       }
-      free.style.setProperty('--g', FREE + (cleaned ? sum(del) : 0));
+      free.style.setProperty('--g', FREE + freed);
     };
-    for (const it of picks) {
-      it.input.addEventListener('change', draw);
-      it.undo.addEventListener('click', () => { it.gone = it.input.checked = false; draw(); $('h3').focus({ preventScroll: true }); });
-    }
-    $('.r-go').addEventListener('click', () => {
-      cleaned = !cleaned;
-      picks.forEach((it, i) => { if (cleaned) it.gone = it.input.checked; else { it.gone = false; it.input.checked = start[i]; } });
+    for (const it of picks) it.input.addEventListener('change', draw);
+    $('.r-go').addEventListener('click', e => {
+      if (e.currentTarget.dataset.done === 'true') {
+        picks.forEach((it, i) => { it.input.checked = start[i]; if (it.gone) move(it, false); });
+      } else {
+        picks.filter(it => !it.gone && it.input.checked).forEach((it, n) => move(it, true, n * 80));
+      }
       draw();
     });
     draw();
@@ -182,7 +216,7 @@
     const count = () => {
       const here = repos.filter(el => !el.classList.contains('away'));
       tally.firstElementChild.textContent = gb(here.reduce((n, el) => n + +el.dataset.mb, 0) / 1000);
-      tally.lastElementChild.textContent = `in ${here.length} projects on this computer`;
+      tally.lastElementChild.textContent = `in ${here.length} projects`;
     };
     for (const el of repos) {
       const button = el.querySelector('.pill'), state = el.querySelector('.state'), warning = el.querySelector('.warnbox');
@@ -205,26 +239,6 @@
     tally.setAttribute('role', 'status');
   }
 
-  // Find a tool in the list.
-  const find = document.querySelector('.find');
-  const said = find.querySelector('p');
-  find.hidden = false;
-  find.querySelector('input').addEventListener('input', e => {
-    const q = e.target.value.trim().toLowerCase();
-    let hits = 0;
-    for (const area of document.querySelectorAll('.index > div')) {
-      const whole = q && area.querySelector('dt').textContent.toLowerCase().includes(q);
-      let any = whole;
-      for (const li of area.querySelectorAll('li')) {
-        const hit = Boolean(q && (whole || li.textContent.toLowerCase().includes(q)));
-        li.classList.toggle('hit', hit);
-        if (hit) { hits++; any = true; }
-      }
-      area.classList.toggle('miss', Boolean(q && !any));
-    }
-    said.textContent = !q ? '' : hits ? `Yes. ${hits} match${hits > 1 ? 'es' : ''} below.` : 'Not on this short list. The full rules on GitHub may have it.';
-  });
-
   // After a download starts, show how to open it, warnings included.
   const status = document.getElementById('status');
   for (const link of document.querySelectorAll('[data-dl]')) {
@@ -235,12 +249,38 @@
         status.textContent = mac
           ? 'Your download should be starting. macOS will stop DevSweep the first time you open it. Here’s how to allow it.'
           : 'Your download should be starting. Windows may warn you when you run it. Here’s what to click.';
-        // They chose the download, so its steps come before Homebrew's.
-        if (mac) document.querySelector('#install-mac .platform').after(document.getElementById('mac-download'));
+        // They chose the download, so its steps come before the package manager's.
+        const steps = document.getElementById(link.dataset.dl === 'mac' ? 'mac-download' : 'windows-download');
+        steps.parentElement.querySelector('.platform').after(steps);
         const title = document.getElementById('install-title');
         title.focus({ preventScroll: true });
         document.getElementById('install').scrollIntoView({ behavior: 'instant' });
       }, 400);
+    });
+  }
+
+  // Questions and other dropdowns open and close smoothly.
+  const calmer = matchMedia('(prefers-reduced-motion: reduce)');
+  for (const box of document.querySelectorAll('details:not([name])')) {
+    const summary = box.querySelector('summary');
+    let run;
+    summary.addEventListener('click', e => {
+      if (calmer.matches) return;
+      e.preventDefault();
+      const from = box.offsetHeight;
+      const opening = !box.open || box.classList.contains('closing');
+      run?.cancel();
+      box.open = true;
+      box.classList.toggle('closing', !opening);
+      const edges = box.offsetHeight - box.clientHeight;
+      const to = opening ? box.offsetHeight : summary.offsetHeight + edges;
+      box.style.overflow = 'hidden';
+      run = box.animate({ height: [from + 'px', to + 'px'] }, { duration: 280, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+      run.onfinish = () => {
+        box.open = opening;
+        box.classList.remove('closing');
+        box.style.overflow = '';
+      };
     });
   }
 
