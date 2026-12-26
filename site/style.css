@@ -66,6 +66,9 @@ h2 + .lead { margin-top: 20px; }
 .nav li a { display: flex; white-space: nowrap; align-items: center; min-height: 44px; color: var(--ink); font-size: .9375rem; text-decoration: none; }
 .nav li a:hover { color: var(--link); }
 
+.acts { display: flex; gap: 8px; }
+@media (max-width: 480px) { .acts .quiet { display: none; } }
+
 /* Status marks */
 .checks, .found { list-style: none; padding: 0; }
 .checks li, .found li { position: relative; padding: 8px 0 8px 36px; line-height: 1.4; }
@@ -86,7 +89,16 @@ h1 { max-width: 9em; font-size: clamp(2.75rem, 7.6vw, 5.75rem); }
 /* The year. A disk of fixed height: words sit in the free space, layers land under them. */
 /* The video. site.js swaps the browser's controls for two buttons. */
 .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 40px 48px; align-items: center; }
-.film { position: relative; }
+.film { position: relative; isolation: isolate; }
+/* A thin line in the icon's colours. The bright part travels round until the video plays. */
+@property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.film::before {
+  content: ""; position: absolute; inset: -2px; z-index: -1; border-radius: calc(var(--radius) + 2px);
+  background: conic-gradient(from var(--turn), var(--on) 0 40%, #00d6a8 55%, #00aafa 68%, #5846f5 80%, #963ceb 90%, var(--on));
+  animation: turn 6s linear infinite;
+}
+.film.playing::before { animation-play-state: paused; }
+@keyframes turn { to { --turn: 360deg; } }
 .film video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: var(--radius); background: var(--card); }
 .film button:not(.cover) { position: absolute; bottom: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgb(8 8 12 / .85); color: #fff; cursor: pointer; }
 .film button:not(.cover):hover { background: rgb(8 8 12); }
@@ -295,7 +307,7 @@ main > .final { padding-top: 0; }
 
 @media (max-width: 1100px) { .ticks span { display: none; } .ticks button { min-height: 32px; } }
 @media (max-width: 900px) { .nav ul { gap: 18px; } }
-@media (max-width: 800px) { .nav ul { display: none; } }
+@media (max-width: 840px) { .nav ul { display: none; } }
 @media (max-width: 860px) {
   .hero .wrap { grid-template-columns: minmax(0, 1fr); }
   .film { width: min(280px, 100%); }
@@ -337,6 +349,7 @@ main > .final { padding-top: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .seg, summary::after, .disc { transition: none; }
+  .film::before { animation: none; }
   .run .stratum, .run .stratum.down { transform: none; translate: none; transition: opacity .3s; }
   .run .stratum:not(.down) { opacity: 0; }
 }

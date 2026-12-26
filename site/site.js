@@ -27,6 +27,7 @@
     start.hidden = !waiting;
     play.hidden = mute.hidden = waiting;
     play.classList.toggle('is-on', playing);
+    film.parentElement.classList.toggle('playing', playing);
     play.setAttribute('aria-label', playing ? 'Pause video' : 'Play video');
     mute.classList.toggle('is-on', film.muted);
     mute.setAttribute('aria-label', film.muted ? 'Turn sound on' : 'Mute video');
