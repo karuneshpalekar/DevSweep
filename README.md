@@ -4,7 +4,7 @@
 
 **A disk cleaner for developers, on Mac and Windows, that explains every item before it goes.**
 
-Free and open source (MIT). In beta on both.
+Free and open source (MIT). In beta on both. **[See the website](https://devsweep-tawny.vercel.app/)**, with a two-minute video.
 
 | | Mac | Windows |
 |---|---|---|

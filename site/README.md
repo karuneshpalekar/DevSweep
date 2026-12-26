@@ -6,8 +6,8 @@ Preview it: `python3 -m http.server -d site 8000`, then open http://localhost:80
 
 ## Putting it online
 
-`.github/workflows/pages.yml` deploys this folder to GitHub Pages when `site/` changes on `main`. Turn Pages on once
-(Settings, Pages, Source: GitHub Actions), then run the Website workflow by hand for the first deploy.
+Vercel serves this folder at https://devsweep-tawny.vercel.app/, and updates it when `main` changes. In the Vercel project
+the root directory is `site`, the preset is Other, and there is no build command.
 
 ## After a release
 
@@ -18,7 +18,7 @@ Older links keep working until you do.
 ## If the address changes
 
 Links between files are relative, so the site works under any path. Only the `canonical` and `og:` tags in
-`index.html` need a full address. They assume `https://karuneshpalekar.github.io/DevSweep/`.
+`index.html` need a full address. They assume `https://devsweep-tawny.vercel.app/`.
 
 ## What the page says, and where it comes from
 
