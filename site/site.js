@@ -17,10 +17,15 @@
 
   // The video: play or pause, and sound on or off. It never starts by itself.
   const film = document.getElementById('film');
+  const start = document.querySelector('[data-start]'); // covers the video until it plays, and again when it ends
   const play = document.querySelector('[data-play]');
   const mute = document.querySelector('[data-mute]');
   const mark = () => {
     const playing = !film.paused && !film.ended;
+    const waiting = film.ended || (film.paused && !film.currentTime);
+    if (!waiting && document.activeElement === start) { play.hidden = false; play.focus(); }
+    start.hidden = !waiting;
+    play.hidden = mute.hidden = waiting;
     play.classList.toggle('is-on', playing);
     play.setAttribute('aria-label', playing ? 'Pause video' : 'Play video');
     mute.classList.toggle('is-on', film.muted);
@@ -28,7 +33,8 @@
   };
   const toggle = () => film.paused || film.ended ? film.play().catch(mark) : film.pause();
   film.controls = false;
-  play.hidden = mute.hidden = false;
+  mark();
+  start.addEventListener('click', toggle);
   play.addEventListener('click', toggle);
   film.addEventListener('click', toggle);
   mute.addEventListener('click', () => { film.muted = !film.muted; });
