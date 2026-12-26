@@ -15,6 +15,16 @@
     }
   }
 
+  // A bigger way to start the video. Its own controls work without this.
+  const play = document.querySelector('[data-play]');
+  const film = document.getElementById('film');
+  play.hidden = false;
+  play.addEventListener('click', () => {
+    film.scrollIntoView({ block: 'nearest' });
+    film.focus({ preventScroll: true });
+    film.play().catch(() => {}); // the video's own controls are still there
+  });
+
   // Tabs, for Health and for the install steps. Without this script every panel shows.
   const tabset = list => {
     const tabs = [...list.querySelectorAll('[role="tab"]')];

@@ -84,6 +84,13 @@ h1 { max-width: 9em; font-size: clamp(2.75rem, 7.6vw, 5.75rem); }
 .stratum b { margin-left: auto; font-variant-numeric: tabular-nums; }
 
 /* The year. A disk of fixed height: words sit in the free space, layers land under them. */
+/* The video */
+main > #watch { padding-top: 0; }
+#watch .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 40px 64px; align-items: center; }
+#watch .btn { margin-top: 32px; }
+#film { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: var(--radius); background: var(--card); }
+#film:focus-visible { border-radius: var(--radius); }
+
 .tape { margin-block: clamp(32px, 4vw, 48px) 18px; }
 .beats { list-style: none; padding: 0; }
 .beat { padding-top: 32px; }
@@ -278,6 +285,8 @@ main > .final { padding-top: 0; }
 @media (max-width: 900px) { .nav ul { gap: 18px; } }
 @media (max-width: 800px) { .nav ul { display: none; } }
 @media (max-width: 860px) {
+  #watch .wrap { grid-template-columns: minmax(0, 1fr); }
+  #film { max-width: 420px; }
   .rules li, .tryit, .inside, .selfcheck { grid-template-columns: minmax(0, 1fr); }
   .result { position: static; }
   .selfcheck .cmd { grid-area: auto; margin-top: 8px; }
