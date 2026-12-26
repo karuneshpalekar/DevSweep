@@ -38,5 +38,5 @@ The examples are made up, but what they say has to match the app. If one of thes
 `img/` holds only the app icon, the favicons and the link-preview picture.
 
 `video/` holds the explainer video (720×1280, captions burned in) and the picture shown before it plays. They come from
-`video/web/` on the `feat/explainer-video` branch, where the video's source is. If the story in the video changes, change
-the text beside it in `index.html` too. The video downloads only when someone plays it.
+`video/web/` on the `feat/explainer-video` branch, where the video's source is. It sits beside the opening
+text, never starts by itself, and downloads only when someone plays it.

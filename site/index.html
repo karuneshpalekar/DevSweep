@@ -47,6 +47,7 @@
 
 <section class="hero" id="top">
   <div class="wrap">
+    <div>
     <h1>“What’s filling up my&nbsp;disk?”</h1>
     <p class="lead">DevSweep shows you what’s taking the space, what each thing is, and whether it’s safe to delete. Nothing goes until you say so.</p>
     <div class="cta">
@@ -54,20 +55,20 @@
     <a class="btn quiet" data-dl="windows" href="https://github.com/karuneshpalekar/DevSweep/releases/download/windows-v0.4.1/DevSweep-0.4.1-win-x64-setup.exe">Download for Windows</a>
   </div>
     <p class="fine terms">In beta on Mac and Windows. Free and open source. For macOS 14 or later, or Windows 11.</p>
-  </div>
-</section>
-
-<section id="watch">
-  <div class="wrap">
-    <div>
-      <h2>See it in under two&nbsp;minutes.</h2>
-      <p class="lead">A new tool won’t install because the disk is full. Follow DevSweep in to find out&nbsp;why.</p>
-      <button class="btn quiet" type="button" data-play="film" hidden>Play the video</button>
     </div>
-    <video id="film" controls playsinline preload="none" width="720" height="1280" poster="video/poster.jpg" aria-label="DevSweep explainer video, 1 minute 45 seconds, with captions">
-      <source src="video/devsweep-explainer.mp4" type="video/mp4">
-      <a href="video/devsweep-explainer.mp4">Download the video</a>
-    </video>
+    <div class="film">
+      <video id="film" controls playsinline preload="none" width="720" height="1280" poster="video/poster.jpg" aria-label="How DevSweep works, 1 minute 45 seconds, with captions">
+        <source src="video/devsweep-explainer.mp4" type="video/mp4">
+      </video>
+      <button type="button" data-play aria-label="Play video" hidden>
+        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6c0 .8.9 1.3 1.5.8l10.2-6.8c.6-.4.6-1.2 0-1.6L9.5 4.4C8.900 4 8 4.400 8 5.200z"/></svg>
+        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg>
+      </button>
+      <button type="button" data-mute aria-label="Mute video" hidden>
+        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="stroke" d="M15 9.300a4 4 0 0 1 0 5.400M17.600 6.700a7.600 7.600 0 0 1 0 10.600"/></svg>
+        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="stroke" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg>
+      </button>
+    </div>
   </div>
 </section>
 

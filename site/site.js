@@ -15,15 +15,24 @@
     }
   }
 
-  // A bigger way to start the video. Its own controls work without this.
-  const play = document.querySelector('[data-play]');
+  // The video: play or pause, and sound on or off. It never starts by itself.
   const film = document.getElementById('film');
-  play.hidden = false;
-  play.addEventListener('click', () => {
-    film.scrollIntoView({ block: 'nearest' });
-    film.focus({ preventScroll: true });
-    film.play().catch(() => {}); // the video's own controls are still there
-  });
+  const play = document.querySelector('[data-play]');
+  const mute = document.querySelector('[data-mute]');
+  const mark = () => {
+    const playing = !film.paused && !film.ended;
+    play.classList.toggle('is-on', playing);
+    play.setAttribute('aria-label', playing ? 'Pause video' : 'Play video');
+    mute.classList.toggle('is-on', film.muted);
+    mute.setAttribute('aria-label', film.muted ? 'Turn sound on' : 'Mute video');
+  };
+  const toggle = () => film.paused || film.ended ? film.play().catch(mark) : film.pause();
+  film.controls = false;
+  play.hidden = mute.hidden = false;
+  play.addEventListener('click', toggle);
+  film.addEventListener('click', toggle);
+  mute.addEventListener('click', () => { film.muted = !film.muted; });
+  for (const e of ['play', 'pause', 'ended', 'volumechange']) film.addEventListener(e, mark);
 
   // Tabs, for Health and for the install steps. Without this script every panel shows.
   const tabset = list => {
