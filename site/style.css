@@ -369,6 +369,12 @@ main > .final { padding-top: 0; }
   .verdict { padding: 5px 12px; font-size: .9375rem; }
 }
 
+/* Phones, upright or on their side: DevSweep can't be installed there, so the video leads. */
+@media (max-width: 560px), (max-width: 950px) and (hover: none) and (pointer: coarse) {
+  .hero .cta { display: none; }
+  .watch, .watch:hover:not(:disabled) { margin-top: 24px; background: var(--blue); box-shadow: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .seg, summary::after, .disc { transition: none; }
   .film::before { animation: none; }
