@@ -43,16 +43,14 @@ alone; the command is `scripts\devsweep.exe` inside it. The command line on its 
 covers DevSweep's read-only commands and tells the agent not to delete what they find: cleaning stays in the app,
 where you review it. Remove takes away only the file DevSweep added.
 
-**winget and Scoop (after 0.3.0 is published):**
+**Scoop:**
 
 ```powershell
-winget install KaruneshPalekar.DevSweep
 scoop install https://raw.githubusercontent.com/karuneshpalekar/DevSweep/main/windows/scoop/devsweep.json
 ```
 
-winget uses the installer above; Scoop uses the portable zip and adds the `devsweep` command and a Start
-Menu shortcut. Until 0.3.0 is out and the winget pull request is merged, these commands do not work yet.
-How the manifests are made and submitted: [distribution](docs/distribution.md).
+Scoop uses the portable zip and adds the `devsweep` command and a Start Menu shortcut. How the Scoop and winget
+manifests are made and submitted: [distribution](docs/distribution.md).
 
 ### Build from source
 
