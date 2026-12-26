@@ -2,30 +2,30 @@
 
 # DevSweep
 
-**A disk cleaner for developer Macs that explains every item before it goes.**
+**A disk cleaner for developers, on Mac and Windows, that explains every item before it goes.**
 
-```bash
-brew install --cask karuneshpalekar/tap/devsweep
-```
+Free and open source (MIT). In beta on both.
 
-Or download the `.dmg` from [Releases](https://github.com/karuneshpalekar/DevSweep/releases/latest). macOS 14 or later, free and open source (MIT).
-
-On Windows 11? See [DevSweep for Windows (beta)](windows/README.md#install-windows).
+| | Mac | Windows |
+|---|---|---|
+| **Runs on** | macOS 14 or later | Windows 11 22H2 or later, x64 |
+| **Install with** | Homebrew or a `.dmg` | An installer, Scoop or a portable zip |
+| | [Install on a Mac](#install-on-a-mac) | [Install on Windows](#install-on-windows) |
 
 <p align="center">
-  <img alt="DevSweep walkthrough: scan, explain, review, projects, health" src="docs/demo.gif" width="90%">
+  <img alt="DevSweep on a Mac: scan, explain, review, projects, health" src="docs/demo.gif" width="90%">
 </p>
 
-Developer Macs fill up with things no general cleaner understands: Android
+Developer computers fill up with things no general cleaner understands: Android
 system images no emulator uses, Kotlin/Native compilers from projects you
-finished a year ago, simulator runtimes, settings from three Android Studio
-versions back, npm and Gradle caches, and files from apps you removed long
-ago. DevSweep finds them, tells you what each one is, what was checked, and
-exactly what happens if you remove it.
+finished a year ago, settings from three Android Studio versions back, npm and
+Gradle caches, worktrees your AI IDE left behind, and files from apps you
+removed long ago. DevSweep finds them, tells you what each one is, what was
+checked, and exactly what happens if you remove it.
 
-- **Explains everything.** Every item has a panel: what it is, what was checked on your Mac, what you won't lose, and how to undo it.
-- **Reversible.** Things that matter go to the Trash and can be restored from History. Nothing is cleaned without a review step.
-- **Built for developers.** Caches, old IDE and SDK versions, Docker, simulators, project dependencies, secrets in plain text, open ports, and end-of-life tools.
+- **Explains everything.** Every item has a panel: what it is, what was checked on your computer, what you won't lose, and how to undo it.
+- **Reversible.** Things that matter go to the Trash (on Windows, the Recycle Bin or DevSweep's own quarantine) and can be restored from History. Nothing is cleaned without a review step.
+- **Built for developers.** Caches, old IDE and SDK versions, Docker, simulators, WSL disks, project dependencies, secrets in plain text, open ports, and end-of-life tools.
 - **Private.** No account, no telemetry. The only network requests are public support dates and a daily check for a new release (you can turn it off).
 
 <p align="center">
@@ -33,11 +33,68 @@ exactly what happens if you remove it.
   <img alt="DevSweep Home in dark mode" src="docs/screenshots/home-dark.png" width="49%">
 </p>
 
+## Install
+
+### Install on a Mac
+
+**With Homebrew.** It opens normally, with no extra steps:
+
+```bash
+brew install --cask karuneshpalekar/tap/devsweep
+```
+
+Update with `brew upgrade --cask devsweep`.
+
+**Or with the download:**
+
+1. Get `DevSweep-<version>.dmg` from [Releases](https://github.com/karuneshpalekar/DevSweep/releases). Mac releases are tagged `v<version>`.
+2. Open it and drag DevSweep to Applications.
+3. Allow it once. Downloaded copies aren't notarized by Apple (that needs a paid developer account), so macOS stops it the first time:
+   - **macOS 15 or later:** try to open it, then click **Open Anyway** in System Settings, Privacy & Security.
+   - **macOS 14:** right-click DevSweep in Applications, choose **Open**, then **Open** again.
+   - **Or in Terminal:** `xattr -dr com.apple.quarantine /Applications/DevSweep.app`
+
+For complete results, give DevSweep **Full Disk Access** (System Settings,
+Privacy & Security). Without it macOS hides some app folders.
+
+### Install on Windows
+
+**With Scoop:**
+
+```powershell
+scoop install https://raw.githubusercontent.com/karuneshpalekar/DevSweep/main/windows/scoop/devsweep.json
+```
+
+**Or with the installer:**
+
+1. Get `DevSweep-<version>-win-x64-setup.exe` from [Releases](https://github.com/karuneshpalekar/DevSweep/releases). Windows releases are tagged `windows-v<version>`.
+2. Run it. It installs just for you, so it doesn't ask for an administrator.
+3. If you see "Windows protected your PC", click **More info**, then **Run anyway**. DevSweep isn't code-signed yet, so SmartScreen doesn't recognise it.
+
+To update, run a newer installer over the old one. It keeps your data.
+
+**Or without installing:** get `DevSweep-<version>-win-x64-portable.zip` from the
+same release. Right-click it, choose Properties and tick **Unblock**, then extract it and run `DevSweep.exe`.
+
+### Check a download first
+
+Compare the result with the checksum on the release page: the `.sha256` file for
+Mac, `SHA256SUMS.txt` for Windows.
+
+```bash
+shasum -a 256 ~/Downloads/DevSweep-<version>.dmg
+```
+
+```powershell
+Get-FileHash "$HOME\Downloads\DevSweep-<version>-win-x64-setup.exe"
+```
+
 ## Four places, nothing more
 
 DevSweep keeps the window simple: **Home**, **Clean up**, **Projects** and
-**Health**, plus History and Settings. Light and dark mode follow your Mac, or pick one
-in Settings. The screenshots below are in light mode.
+**Health**, plus History and Settings. Light and dark mode follow your computer, or
+pick one in Settings. Both apps have the same places. The screenshots below are
+from the Mac app, in light mode.
 
 | | |
 |---|---|
@@ -51,11 +108,14 @@ in Settings. The screenshots below are in light mode.
 | **Health: Security.** Recovery codes, private keys, cloud keys, password exports and `.env` files that git would commit. Recognised by name and shape; the secrets themselves are never read into DevSweep. | ![Security, light](docs/screenshots/security-light.png) |
 | **Health: Tools and versions.** Every install of 12 languages and databases, which one your shell runs, whether it's still supported, and what your projects ask for, with fixes you can run in Terminal. | ![Tools and versions, light](docs/screenshots/health-light.png) |
 | **Health: Ports.** What's listening, which project it belongs to, and whether other devices on your network can reach it. | ![Ports, light](docs/screenshots/ports-light.png) |
-| **History and undo.** Everything DevSweep changed, with Restore for anything still in the Trash. | ![History, light](docs/screenshots/history-light.png) |
+| **History and undo.** Everything DevSweep changed, with Restore for anything still in the Trash. | |
 | **First launch.** What DevSweep looks at, what it never does, and the permissions macOS may ask for. | ![Welcome, light](docs/screenshots/welcome-light.png) |
 | **Settings and menu bar.** One page: appearance, open at login, scheduled scans and alerts (nothing is ever cleaned automatically), GitHub accounts, project folders, ignored items and permissions; space, alerts and recent projects at a glance from the menu bar. | <img alt="Settings" src="docs/screenshots/settings-light.png" width="420"> <img alt="Menu bar" src="docs/screenshots/menubar-light.png" width="280"> |
 
 ## How it behaves
+
+This is written for the Mac app. On Windows, read the Recycle Bin or DevSweep's
+quarantine for the Trash, and your user folder for your home folder.
 
 - **Scanning never changes anything.** You pick items, review them, and
   confirm. The review sheet shows the exact commands that will run.
@@ -83,31 +143,49 @@ in Settings. The screenshots below are in light mode.
   release is out. Homebrew installs update with one click in Terminal; others
   open the release page.
 
-## What it finds (v0.1)
+## What it finds
+
+### On both
 
 | Area | Examples |
 |---|---|
-| Leftovers | Files from uninstalled apps, matched by bundle ID across 11 Library folders |
+| Package caches | npm, npx, pnpm, Yarn, Bun, pip, uv, Poetry, conda, Gradle, Go, Cargo, Composer, NuGet, Terraform, Bazel |
+| Android | System images no emulator uses, emulators you no longer start, old build tools, platforms, NDKs and Gradle versions |
+| Editors | Settings from older Android Studio and JetBrains versions, old VS Code and Cursor extensions, data VS Code, Cursor, Windsurf, Antigravity and Kiro keep for deleted projects |
+| AI tools | Worktrees left in `.claude/worktrees`, old Claude Code and Copilot CLI versions, chat history for deleted projects, Hugging Face, Whisper and PyTorch models |
+| Browsers | Chrome, Edge and Brave caches, Chrome and Edge's on-device AI models, Playwright and Puppeteer browsers |
+| Projects | `node_modules`, virtual environments and build output in projects you haven't touched lately |
+| Docker | Build cache, unused images, stopped containers and unused volumes, cleaned with Docker's own prune commands |
+| Large files | Old installers in Downloads, and large files you haven't opened in months |
+| Leftovers | Files from apps you removed, old Java versions and old Kotlin/Native compilers |
+
+### Only on a Mac
+
+| Area | Examples |
+|---|---|
 | Background services | Launch agents and daemons whose program no longer exists |
-| Old IDE versions | Android Studio and JetBrains settings from older versions, stale VS Code/Cursor extensions |
-| Android | System images no emulator uses, old build tools, platforms, NDKs, Gradle versions |
 | Xcode | DerivedData, device support files, superseded simulator runtimes, unavailable simulators |
-| Toolchains | Old Kotlin/Native compilers, Intel builds on Apple silicon, Java versions older than 11 |
-| Package caches | npm, npx, pip, Homebrew, Yarn, CocoaPods, SwiftPM, Gradle, Go, Cargo |
-| Projects | `node_modules`, virtualenvs and Pods in projects untouched for 30 days |
-| Browsers and AI models | Chrome/Edge/Brave caches, Chrome's on-device model, Chrome profiles unused for 6 months, Whisper, Hugging Face, PyTorch |
-| Docker | Build cache, unused images, stopped containers and unused volumes, sized by `docker system df` and cleaned with Docker's own prune commands |
-| Large files | Old installers (.dmg, .pkg, .iso) in Downloads and Desktop, and files over 200 MB nobody has opened in 4 months, judged by Spotlight's last-opened date |
 | Backups | Old or replaced iPhone and iPad backups, and Time Machine local snapshots (run in Terminal) |
+| Package caches | Homebrew, CocoaPods, Swift Package Manager |
+
+### Only on Windows
+
+| Area | Examples |
+|---|---|
+| Windows | Old temporary files, crash dumps, error reports, thumbnail and shader caches, Windows Update downloads, the Recycle Bin |
+| .NET and Visual Studio | Old .NET SDKs and runtimes, Visual Studio component and installer caches, ReSharper caches |
+| Startup | Startup entries and scheduled tasks of apps you removed |
+| WSL and Docker Desktop | The size of each virtual disk |
+| Package caches | winget, Scoop and Chocolatey downloads |
 
 ## Scheduled scans and alerts
 
 DevSweep can check in on its own, and tell you only when something matters.
 
-- **Open at login** puts DevSweep in the menu bar and keeps it there after you
+- **Open at login** puts DevSweep in the menu bar (the tray on Windows) and keeps it there after you
   close its window. Scheduled scans and alerts only run while it's open.
 - **Scheduled scans** run every day or week at a time you pick. They're
-  read-only, like every scan. A Mac that was asleep or off at the scheduled
+  read-only, like every scan. A computer that was asleep or off at the scheduled
   time scans when it wakes.
 - **Alerts** (each one can be switched off): the disk is more than 70 to 95%
   full; something grew by more than 1 to 10 GB in a week; a tool you use is
@@ -129,8 +207,10 @@ related settings.
   listed with a Download button.
 - **Safe removal.** Before a project can leave your Mac, DevSweep checks for
   commits on any branch that aren't on GitHub, uncommitted or untracked files,
-  and stashes. Only a fully backed-up project can be removed, to the Trash,
-  and a removed project downloads back into the folder it came from. **Push**
+  stashes and other git worktrees that depend on it. A fully backed-up project
+  is marked safe to remove; for anything else it says what you'd lose and warns
+  you first. Projects go to the Trash, and one that's on GitHub downloads back
+  into the folder it came from. **Push**
   runs in Terminal so you see it.
 - **Download with a strategy**: blobless (full history, contents on demand),
   shallow (latest commit only) or full, with a size estimate.
@@ -159,7 +239,7 @@ DevSweep imports what RepoShelf remembered (clone strategies, when you last
 opened projects, repos you'd removed, and its activity trail) the first time
 Projects loads.
 
-From the command line: `swift run devsweep projects`.
+From the command line: `devsweep projects`.
 
 ## Health: tools and versions
 
@@ -196,13 +276,15 @@ still supported, and do you have too many copies of them?
 - Apps that are part of macOS or an IDE (like macOS's own Python 3.9) are
   reported but never offered for removal.
 
-From the command line: `swift run devsweep runtimes` (or `--json`).
+From the command line: `devsweep runtimes` (or `--json`).
 
 ## Health: Security and Ports
 
 - **Security** shows whether FileVault, the firewall, Gatekeeper and System
   Integrity Protection are on, and how to turn on one that isn't. DevSweep only
-  reads these settings. It also looks in Downloads, Desktop, Documents and your project folders
+  reads these settings. On Windows it checks device encryption, Windows Firewall,
+  virus protection, Secure Boot, User Account Control, SmartScreen and Windows
+  Update instead. It also looks in Downloads, Desktop, Documents and your project folders
   for recovery codes, private keys outside `~/.ssh`, cloud service-account
   keys (even base64-encoded), AWS access-key CSVs, password-manager exports,
   and `.env` files. For `.env` files it asks git whether the file is
@@ -219,32 +301,13 @@ From the command line: `devsweep security` and `devsweep ports` (or `--json`).
 
 In Settings, AI coding agents, add DevSweep's skill to Claude Code or Codex
 (or run `devsweep skill install`). Then ask "what's filling up my disk?" or
-"is anything insecure on this Mac?". The skill covers DevSweep's read-only
+"is anything insecure on this computer?". The skill covers DevSweep's read-only
 checks and tells the agent not to delete what they find: cleaning stays in the
 app, where you review it.
 
-## Install
+## Build from source
 
-**With Homebrew** (opens normally, no Gatekeeper steps):
-
-```bash
-brew install --cask karuneshpalekar/tap/devsweep
-```
-
-Update with `brew upgrade --cask devsweep`.
-
-**Or download** the latest `.dmg` from [Releases](https://github.com/karuneshpalekar/DevSweep/releases),
-open it, and drag DevSweep to Applications.
-
-Downloaded releases aren't notarized by Apple (that needs a paid developer account), so
-macOS asks you to allow DevSweep the first time:
-
-- **macOS 14:** right-click DevSweep in Applications, choose **Open**, then **Open** again.
-- **macOS 15 and later:** try to open it, then click **Open Anyway** in System
-  Settings, Privacy & Security.
-- **Or:** `xattr -dr com.apple.quarantine /Applications/DevSweep.app`
-
-## Build and run
+### Mac
 
 Requires macOS 14+, Xcode 15.3+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
@@ -255,19 +318,31 @@ brew install xcodegen
 
 Or open the project in Xcode: `./generate.sh && open DevSweep.xcodeproj`.
 
-For complete results, give DevSweep **Full Disk Access** (System Settings,
-Privacy & Security). Without it macOS hides some app folders.
-
 To sign with your own team (so the Full Disk Access grant survives
 rebuilds), copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig`.
 
-### Command line
+### Windows
 
-From 0.12, the app includes the `devsweep` command, and Homebrew puts it on your
-PATH. Without Homebrew, it's at
-`/Applications/DevSweep.app/Contents/Helpers/devsweep-cli`.
+Requires the .NET 10 SDK.
 
-The engine is a Swift package, handy for testing rules:
+```powershell
+cd windows
+dotnet build DevSweep.slnx -c Release
+```
+
+Tests, packaging and how the Windows engine works are in [windows/README.md](windows/README.md).
+
+## Command line
+
+Both apps come with the `devsweep` command. Try `devsweep scan`,
+`devsweep security` or `devsweep ports`.
+
+- **Mac:** Homebrew puts it on your PATH. Without Homebrew, it's at
+  `/Applications/DevSweep.app/Contents/Helpers/devsweep-cli`.
+- **Windows:** the installer and Scoop put it on your PATH. In the portable zip
+  it's `scripts\devsweep.exe`.
+
+The Mac engine is a Swift package, handy for testing rules:
 
 ```bash
 cd Core
@@ -280,7 +355,8 @@ swift test
 
 ## Writing rules
 
-Rules are YAML files in `Core/Sources/DevSweepCore/Rules/`. You can also
+Rules are YAML files. The Mac app's are in `Core/Sources/DevSweepCore/Rules/`,
+and the Windows app's are in `windows/rules/`. This section covers the Mac ones. You can also
 drop your own packs into `~/Library/Application Support/DevSweep/Rules/`
 (a rule with the same `id` overrides the bundled one).
 
@@ -322,6 +398,8 @@ Good rules are conservative. If you're not sure something is safe, label it
 
 ## Releasing
 
+This is the Mac release. Windows ships separately: see [packaging and release](windows/docs/m6-packaging.md).
+
 Write `docs/release-notes/<version>.md`, commit, then run
 `scripts/release.sh <version>`. It builds a Release, packages a DMG with a
 checksum, tags the commit, publishes a GitHub release and updates the
@@ -334,7 +412,7 @@ in the keychain, the script signs with Developer ID and notarizes instead.
 
 ## Updating the screenshots
 
-Debug builds can walk through every screen in light mode (plus a dark Home) and save
+Debug builds of the Mac app can walk through every screen in light mode (plus a dark Home) and save
 the README images. The app captures only its own windows, so no screen
 recording permission is needed:
 
@@ -345,9 +423,7 @@ DEVSWEEP_SHOTS="$PWD/docs/screenshots" \
 
 ## Roadmap
 
-- More runtimes (PHP, Rust toolchains, .NET, Flutter) and conda environments
 - Guided upgrades for MySQL and Redis
-- Scheduled scans and a disk-space alert from the menu bar
 - Running admin commands behind a single password prompt
 
 ## License

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevSweep: what’s filling up your disk?</title>
+<meta name="description" content="See what’s filling up your disk, what each thing is and whether it’s safe to delete, from caches to the repo copies your AI IDE left behind. Free and open source, for Mac and Windows.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#08080c">
+<!-- Social tags need absolute URLs. Change these if the site moves (see README.md). -->
+<link rel="canonical" href="https://karuneshpalekar.github.io/DevSweep/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DevSweep">
+<meta property="og:title" content="DevSweep: what’s filling up your disk?">
+<meta property="og:description" content="See what’s filling up your disk, what each thing is and whether it’s safe to delete, from caches to the repo copies your AI IDE left behind. Free and open source, for Mac and Windows.">
+<meta property="og:url" content="https://karuneshpalekar.github.io/DevSweep/">
+<meta property="og:image" content="https://karuneshpalekar.github.io/DevSweep/img/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="The DevSweep icon beside the words: a disk cleaner for developer Macs that explains every item before it goes.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="48x48" href="img/favicon.png?v=2">
+<link rel="icon" type="image/svg+xml" sizes="any" href="img/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <nav class="wrap" aria-label="Main">
+    <a class="brand" href="#top"><img src="img/icon-256.webp" width="32" height="32" alt="">DevSweep <span class="beta">Beta</span></a>
+    <ul>
+      <li><a href="#worktrees">Leftovers</a></li>
+      <li><a href="#cleanup">Free space</a></li>
+      <li><a href="#projects">Repos</a></li>
+      <li><a href="#health">Security</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <div class="acts"><a class="btn small quiet" href="https://github.com/karuneshpalekar/DevSweep">GitHub</a><a class="btn small" href="#install">Install</a></div>
+  </nav>
+</header>
+
+<main id="main">
+
+<section class="hero" id="top">
+  <div class="wrap">
+    <div>
+    <h1>“What’s filling up my&nbsp;disk?”</h1>
+    <p class="lead">DevSweep shows you what’s taking the space, what each thing is, and whether it’s safe to delete. Nothing goes until you say so.</p>
+    <div class="cta">
+    <a class="btn" data-dl="mac" href="https://github.com/karuneshpalekar/DevSweep/releases/download/v0.13.0/DevSweep-0.13.0.dmg">Download for Mac</a>
+    <a class="btn quiet" data-dl="windows" href="https://github.com/karuneshpalekar/DevSweep/releases/download/windows-v0.4.1/DevSweep-0.4.1-win-x64-setup.exe">Download for Windows</a>
+  </div>
+    <button class="btn watch" type="button" data-watch><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.200v13.600c0 .8.9 1.300 1.500.8l10.200-6.800c.6-.4.6-1.200 0-1.600L9.500 4.400C8.900 4 8 4.400 8 5.200z"/></svg>Watch the video</button>
+    <p class="fine terms">In beta on Mac and Windows. Free and open source. For macOS 14 or later, or Windows 11.</p>
+    </div>
+    <div class="film">
+      <video id="film" controls playsinline preload="none" width="720" height="1280" poster="video/poster.jpg" aria-label="How DevSweep works, 1 minute 45 seconds, with captions">
+        <source src="video/devsweep-explainer.mp4" type="video/mp4">
+      </video>
+      <button class="cover" type="button" data-start hidden>
+        <span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.200v13.600c0 .8.9 1.300 1.500.8l10.200-6.800c.6-.4.6-1.200 0-1.600L9.500 4.400C8.900 4 8 4.400 8 5.200z"/></svg></span>
+        <span>Play the video</span>
+      </button>
+      <button type="button" data-play aria-label="Play video" hidden>
+        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6c0 .8.9 1.3 1.5.8l10.2-6.8c.6-.4.6-1.2 0-1.6L9.5 4.4C8.900 4 8 4.400 8 5.200z"/></svg>
+        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg>
+      </button>
+      <button type="button" data-mute aria-label="Mute video" hidden>
+        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="stroke" d="M15 9.300a4 4 0 0 1 0 5.400M17.600 6.700a7.600 7.600 0 0 1 0 10.600"/></svg>
+        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="stroke" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg>
+      </button>
+      <button type="button" data-full aria-label="Full screen" hidden>
+        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path class="stroke" d="M9 4.500H4.500V9M15 4.500h4.500V9M9 19.500H4.500V15M15 19.500h4.500V15"/></svg>
+        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path class="stroke" d="M4.500 9H9V4.500M19.500 9H15V4.500M4.500 15H9v4.500M19.500 15H15v4.500"/></svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="story">
+  <div class="wrap">
+    <h2>Your tools leave files behind as you&nbsp;work.</h2>
+    <p class="lead">See how one year of normal work can fill up a disk.</p>
+    <!-- Without JavaScript the beats read as a list. site.js turns them into the scene. -->
+    <div class="tape">
+      <ol class="beats">
+      <li class="beat" data-label="Week one" style="--pile:20">
+        <div class="tale"><h3>You install some packages.</h3></div>
+        <div class="stratum base" style="--at:0;--h:10"><strong>macOS, your apps, your work</strong><span class="memory"></span><code></code><span class="can"></span><b></b></div>
+        <div class="stratum npm" style="--at:10;--h:10"><strong>npm cache</strong><span class="memory">npm keeps a copy of each.</span><code>~/.npm/_cacache</code><span class="can">Can go. It rebuilds itself.</span><b>2.4 GB</b></div>
+      </li>
+      <li class="beat" data-label="Spring" style="--pile:33">
+        <div class="tale"><h3>You build an Android app.</h3></div>
+        <div class="stratum android" style="--at:20;--h:13"><strong>Android 11 system image</strong><span class="memory">The emulator’s gone. This isn’t.</span><code>~/Library/Android/sdk/system-images</code><span class="can">Can go. No emulator uses it.</span><b>6 GB</b></div>
+      </li>
+      <li class="beat" data-label="Summer" style="--pile:49">
+        <div class="tale"><h3>You ship it on iPhone.</h3></div>
+        <div class="stratum xcode" style="--at:33;--h:16"><strong>Xcode build data</strong><span class="memory">Six projects’ worth of build files.</span><code>~/Library/Developer/Xcode/<wbr>DerivedData</code><span class="can">Can go. It rebuilds itself.</span><b>8.6 GB</b></div>
+      </li>
+      <li class="beat" data-label="Autumn" style="--pile:61">
+        <div class="tale"><h3>You open Chrome.</h3></div>
+        <div class="stratum chrome" style="--at:49;--h:12"><strong>Chrome’s AI model</strong><span class="memory">It downloaded in the background.</span><code>~/Library/…/Chrome/OptGuide<wbr>OnDeviceModel</code><span class="can">Can go, but may come back.</span><b>4.3 GB</b></div>
+      </li>
+      <li class="beat" data-label="Winter" style="--pile:72">
+        <div class="tale"><h3>You put your AI IDE to work.</h3></div>
+        <div class="stratum trees" style="--at:61;--h:11"><strong>2 AI IDE worktrees</strong><span class="memory">It finished. The copies stayed.</span><code>~/Code/web-shop/.claude/worktrees</code><span class="can">Can go. It’s all pushed.</span><b>2.3 GB</b></div>
+      </li>
+      <li class="beat" data-label="Today" style="--pile:72">
+        <div class="tale"><h3>No space left on device.</h3><p>Which of these can you delete? The folder names won’t tell you.</p></div>
+      </li>
+      <li class="beat" data-label="With DevSweep" style="--pile:72">
+        <div class="tale"><h3>DevSweep tells you what can go.</h3><a class="btn small" href="#cleanup">Try clearing it</a></div>
+      </li>
+      </ol>
+      <div class="deck" hidden>
+        <button type="button" class="pill play">Pause</button>
+        <div class="ticks" role="group" aria-label="Go to a moment"></div>
+        <button type="button" class="pill back" aria-label="Previous moment">Back</button>
+        <button type="button" class="pill next">Next</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="worktrees">
+<div class="wrap">
+  <h2>The surprise: copies of your own&nbsp;repo.</h2>
+  <p class="lead">Your AI IDE can work in hidden copies called worktrees, and doesn’t always remove them. Some are finished with. Some hold work that exists nowhere else. Open one to see how DevSweep tells them apart.</p>
+  <div class="copies">
+    <details class="copyrow go" name="copies">
+      <summary><span class="name">fix-checkout<small>Copy of web-shop · 1.2 GB</small></span><span class="verdict">Can go</span></summary>
+      <div class="inside">
+        <ul class="checks"><li class="ok">Not changed for 3 weeks</li><li class="ok">No uncommitted or untracked files</li><li class="ok">Latest commit is on a remote</li><li class="ok">Not locked in git</li></ul>
+        <p>All the work in this copy is already pushed, so it’s safe to delete. It goes to the Trash, so you can still get it back.</p>
+      </div>
+    </details>
+    <details class="copyrow go" name="copies">
+      <summary><span class="name">dark-mode<small>Copy of web-shop · 1.1 GB</small></span><span class="verdict">Can go</span></summary>
+      <div class="inside">
+        <ul class="checks"><li class="ok">Not changed for 5 weeks</li><li class="ok">No uncommitted or untracked files</li><li class="ok">Latest commit is on a remote</li><li class="ok">Not locked in git</li></ul>
+        <p>All the work here is pushed too, so it’s safe to delete. If a copy has files that git ignores, such as a <code>.env</code>, DevSweep warns you first.</p>
+      </div>
+    </details>
+    <details class="copyrow" name="copies">
+      <summary><span class="name">new-search<small>Copy of web-shop · 1.3 GB</small></span><span class="verdict">Left alone</span></summary>
+      <div class="inside">
+        <ul class="checks"><li class="ok">Not changed for 4 weeks</li><li class="bad">2 files were never committed</li><li class="ok">Latest commit is on a remote</li><li class="ok">Not locked in git</li></ul>
+        <p>Two files here were never saved to git. Deleting this copy would lose them, so DevSweep leaves it alone.</p>
+      </div>
+    </details>
+    <details class="copyrow" name="copies">
+      <summary><span class="name">payments-v2<small>Copy of web-shop · 1.2 GB</small></span><span class="verdict">Left alone</span></summary>
+      <div class="inside">
+        <ul class="checks"><li class="ok">Not changed for 3 weeks</li><li class="ok">No uncommitted or untracked files</li><li class="bad">Latest commit isn’t on any remote</li><li class="ok">Not locked in git</li></ul>
+        <p>The work here was never pushed. Deleting this copy would lose it, so DevSweep leaves it alone.</p>
+      </div>
+    </details>
+    <div class="end"></div>
+  </div>
+  <div class="selfcheck">
+    <h3>See if you have leftover copies</h3>
+    <p>Paste this in Terminal on a Mac. If your projects aren’t in <code>~/Code</code>, change that part. It lists each copy and its size, and deletes nothing.</p>
+    <div class="cmd"><pre tabindex="0"><code>du -sh ~/Code/*/.claude/worktrees/*</code></pre><button type="button" data-copy>Copy</button></div>
+  </div>
+</div>
+</section>
+
+<section class="band" id="cleanup">
+<div class="wrap">
+  <h2>Clean up. See what happens before it&nbsp;does.</h2>
+  <p class="lead">Tick what you want gone. DevSweep shows how much space you get back, and what you can restore.</p>
+  <div class="tryit">
+    <div>
+    <p class="allclear" hidden>All clear.</p>
+    <ul class="picks">
+        <li class="pick" data-id="worktrees" data-to="trash" data-size="2.3" data-c="slack">
+          <div class="line">
+            <label class="tick"><input type="checkbox" id="pick-worktrees" checked aria-label="AI IDE worktrees"></label>
+            <label class="name" for="pick-worktrees">AI IDE worktrees<small><span class="dot slack"></span>2 copies of web-shop</small></label>
+            <span class="size">2.3 GB</span>
+          </div>
+          <details><summary>What is this?</summary><p>Second copies of web-shop that your AI IDE made to work in. web-shop itself and its branches aren’t touched. <strong>It goes to the Trash.</strong></p></details>
+        </li>
+        <li class="pick" data-id="xcode" data-to="delete" data-size="8.6" data-c="xcode">
+          <div class="line">
+            <label class="tick"><input type="checkbox" id="pick-xcode" checked aria-label="Xcode build data"></label>
+            <label class="name" for="pick-xcode">Xcode build data<small><span class="dot xcode"></span>Rebuilds itself</small></label>
+            <span class="size">8.6 GB</span>
+          </div>
+          <details><summary>What is this?</summary><p>Intermediate build files Xcode makes for each project. The next build of each one starts from scratch. You won’t lose source code, schemes or settings. <strong>It’s deleted right away.</strong></p></details>
+        </li>
+        <li class="pick" data-id="npm" data-to="delete" data-size="2.4" data-c="npm">
+          <div class="line">
+            <label class="tick"><input type="checkbox" id="pick-npm" checked aria-label="npm cache"></label>
+            <label class="name" for="pick-npm">npm cache<small><span class="dot npm"></span>Rebuilds itself</small></label>
+            <span class="size">2.4 GB</span>
+          </div>
+          <details><summary>What is this?</summary><p>Every package npm has downloaded. The next npm install in each project is slower once. You won’t lose your projects or their node_modules. <strong>It’s deleted right away.</strong></p></details>
+        </li>
+        <li class="pick" data-id="extensions" data-to="trash" data-size="1.4" data-c="kotlin">
+          <div class="line">
+            <label class="tick"><input type="checkbox" id="pick-extensions" checked aria-label="Old editor extension versions"></label>
+            <label class="name" for="pick-extensions">Old editor extension versions<small><span class="dot kotlin"></span>Old version</small></label>
+            <span class="size">1.4 GB</span>
+          </div>
+          <details><summary>What is this?</summary><p>Extension folders your editor left behind after updating or uninstalling them. It no longer loads them, so nothing changes. <strong>It goes to the Trash.</strong></p></details>
+        </li>
+        <li class="pick" data-id="chrome" data-to="delete" data-size="4.3" data-c="lime">
+          <div class="line">
+            <label class="tick"><input type="checkbox" id="pick-chrome" aria-label="Chrome’s on-device AI model"></label>
+            <label class="name" for="pick-chrome">Chrome’s on-device AI model<small><span class="dot lime"></span>Rebuilds itself</small></label>
+            <span class="size">4.3 GB</span>
+          </div>
+          <details><summary>What is this?</summary><p>Gemini Nano, which Chrome uses for features like Help me write. Chrome downloads it again unless you turn those features off. <strong>It’s deleted right away.</strong></p></details>
+        </li>
+        <li class="pick" data-id="android" data-to="trash" data-size="6.0" data-c="android">
+          <div class="line">
+            <label class="tick"><input type="checkbox" id="pick-android" aria-label="Android 11 system image"></label>
+            <label class="name" for="pick-android">Android 11 system image<small><span class="dot android"></span>Old version</small></label>
+            <span class="size">6 GB</span>
+          </div>
+          <details><summary>What is this?</summary><p>The Android image an emulator boots from. None of your emulators use it. You won’t lose your emulators or their data. <strong>It goes to the Trash.</strong></p></details>
+        </li>
+    </ul>
+    <div class="end"></div>
+    </div>
+    <div class="result" aria-live="polite">
+      <h3 tabindex="-1">Before you clean</h3>
+      <div class="disk" aria-hidden="true"></div>
+      <dl>
+        <div><dt>Deleted right away</dt><dd class="r-delete">11 GB</dd></div>
+        <div><dt>Goes to the Trash</dt><dd class="r-trash">3.7 GB</dd></div>
+      </dl>
+      <p class="r-note">Caches rebuild themselves, so they can’t be restored. Anything in the Trash can.</p>
+      <ul class="bin" aria-label="In the Trash"></ul>
+      <button type="button" class="btn r-go">Clean 4 items</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<section id="projects">
+  <div class="wrap">
+    <h2>Projects. Let go of a repo, not the&nbsp;work.</h2>
+    <p class="lead">Every repo on your computer and on GitHub, in one list. Before a copy leaves your disk, DevSweep checks what isn’t saved anywhere else.</p>
+    <div class="repos">
+      <p class="tally"><strong>3.1 GB</strong> <span>in 4 projects</span></p>
+      <ul>
+      <li class="repo" data-name="old-experiments" data-mb="640" data-safe>
+        <div class="line">
+          <span class="name">old-experiments<small>Opened 3 months ago</small></span>
+          <span class="state ok">Up to date</span>
+          <span class="size">640 MB</span>
+          <button type="button" class="pill" aria-label="Remove the copy of old-experiments">Remove copy</button>
+        </div>
+        
+      </li>
+      <li class="repo" data-name="landing-page" data-mb="150" data-safe>
+        <div class="line">
+          <span class="name">landing-page<small>Opened 2 months ago</small></span>
+          <span class="state ok">Up to date</span>
+          <span class="size">150 MB</span>
+          <button type="button" class="pill" aria-label="Remove the copy of landing-page">Remove copy</button>
+        </div>
+        
+      </li>
+      <li class="repo" data-name="demo-api" data-mb="1100">
+        <div class="line">
+          <span class="name">demo-api<small>Opened yesterday</small></span>
+          <span class="state warn">3 commits not pushed</span>
+          <span class="size">1.1 GB</span>
+          <button type="button" class="pill" aria-label="Try to remove demo-api">Remove…</button>
+        </div>
+        <div class="warnbox" hidden><p><strong>Hold on. This would be lost or broken:</strong></p><ul><li>3 commits aren’t on GitHub</li><li>2 files have changes that aren’t committed</li></ul><p>You can still remove it in the app, but only after this warning.</p></div>
+      </li>
+      <li class="repo" data-name="web-shop" data-mb="1200">
+        <div class="line">
+          <span class="name">web-shop<small>Opened 2 hours ago</small></span>
+          <span class="state warn">Has 4 other worktrees</span>
+          <span class="size">1.2 GB</span>
+          <button type="button" class="pill" aria-label="Try to remove web-shop">Remove…</button>
+        </div>
+        <div class="warnbox" hidden><p><strong>Hold on. This would be lost or broken:</strong></p><ul><li>4 other git worktrees use this repository and would stop working</li></ul><p>You can still remove it in the app, but only after this warning.</p></div>
+      </li>
+      </ul>
+    </div>
+    <ul class="also">
+      <li><h3>Get it back any time</h3><p>The folder goes to the Trash, and the project stays in your list. Download it again into the same place.</p></li>
+      <li><h3>Find the idle ones</h3><p>See what you haven’t opened in one week to three months, biggest first.</p></li>
+      <li><h3>Use all your accounts</h3><p>Work and personal GitHub accounts, side by side. Each keeps its own commit name and email.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="health">
+<div class="wrap">
+  <h2>Machine health. Exposed secrets, old versions, open&nbsp;ports.</h2>
+  <p class="lead">The checks you mean to do and never get round to, in one place.</p>
+  <div class="tabs" role="tablist" aria-label="Health checks" hidden><button type="button" role="tab" id="tab-health-security" aria-controls="health-security" aria-selected="true">Security</button><button type="button" role="tab" id="tab-health-tools" aria-controls="health-tools" aria-selected="false" tabindex="-1">Tools</button><button type="button" role="tab" id="tab-health-ports" aria-controls="health-ports" aria-selected="false" tabindex="-1">Ports</button></div>
+  <div class="panels">
+    <div class="panel" id="health-security">
+      <h3>Is anything sensitive lying around?</h3>
+      <ul class="found"><li class="bad"><span><code>.env</code> is committed to git</span><small>demo-api</small></li><li class="bad"><span>GitHub recovery codes, saved as plain text</span><small>Downloads</small></li><li class="ok"><span>FileVault is on</span><small>This Mac</small></li></ul>
+      <p>DevSweep looks for private keys, cloud keys, recovery codes and <code>.env</code> files, and checks that your computer’s own protections are on. It never keeps, logs or shows secret values.</p>
+    </div>
+    <div class="panel" id="health-tools">
+      <h3>Which versions are out of date?</h3>
+      <ul class="found"><li class="bad"><span>Node.js 23 reached end of life</span><small>The one your shell runs</small></li><li class="warn"><span>PostgreSQL 15 is installed but not running</span><small>Homebrew</small></li><li class="ok"><span>Python 3.13 is supported</span><small>Homebrew</small></li></ul>
+      <p>It finds every install of 12 languages and databases, whoever installed it. Each fix is a command for the right tool, which you can copy or run in Terminal.</p>
+    </div>
+    <div class="panel" id="health-ports">
+      <h3>What’s listening, and who can reach it?</h3>
+      <ul class="found"><li class="warn"><span>8000 can be reached from your network</span><small>Django in demo-api</small></li><li class="ok"><span>3000 is only on this computer</span><small>Next.js in web-shop</small></li><li class="ok"><span>5432 is only on this computer</span><small>PostgreSQL</small></li></ul>
+      <p>Each port shows the project it belongs to, and you can stop it from the app.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section id="finds">
+<div class="wrap">
+  <h2>Tools supported by&nbsp;DevSweep.</h2>
+  <dl class="index">
+      <div><dt>Package caches</dt><dd><ul><li>npm</li><li>pnpm</li><li>Yarn</li><li>Bun</li><li>Deno</li><li>pip</li><li>uv</li><li>Poetry</li><li>conda</li><li>Homebrew</li><li>CocoaPods</li><li>Swift Package Manager</li><li>Gradle</li><li>Go</li><li>Cargo</li><li>RubyGems</li><li>Composer</li><li>NuGet</li><li>Terraform</li><li>Bazel</li></ul></dd></div>
+      <div><dt>Xcode</dt><dd><ul><li>Build data</li><li>iPhone and Apple Watch debug symbols</li><li>Old simulator runtimes</li><li>Unavailable simulators</li><li>Archives</li></ul></dd></div>
+      <div><dt>Android</dt><dd><ul><li>System images</li><li>Emulators you no longer start</li><li>Old build tools</li><li>Old platforms</li><li>Old NDKs</li><li>Old Gradle versions</li></ul></dd></div>
+      <div><dt>Docker</dt><dd><ul><li>Build cache</li><li>Unused images</li><li>Stopped containers</li><li>Unused volumes</li></ul></dd></div>
+      <div><dt>Editors</dt><dd><ul><li>VS Code</li><li>Cursor</li><li>Windsurf</li><li>Antigravity</li><li>Kiro</li><li>Android Studio</li><li>JetBrains IDEs</li><li>Old extension versions</li><li>Data for deleted projects</li></ul></dd></div>
+      <div><dt>AI tools</dt><dd><ul><li>Old Claude Code versions</li><li>Old Copilot CLI versions</li><li>Codex runtimes</li><li>Chat history for deleted projects</li><li>AI IDE worktrees</li><li>Hugging Face models</li><li>Whisper models</li><li>PyTorch models</li></ul></dd></div>
+      <div><dt>Browsers</dt><dd><ul><li>Chrome</li><li>Edge</li><li>Brave</li><li>Chrome and Edge’s on-device AI models</li><li>Playwright test browsers</li><li>Puppeteer browsers</li></ul></dd></div>
+      <div><dt>Idle projects</dt><dd><ul><li>node_modules</li><li>Python virtual environments</li><li>Pods</li><li>Rust and Swift build output</li></ul></dd></div>
+      <div><dt>Everything else</dt><dd><ul><li>Leftovers from removed apps</li><li>Old Java versions</li><li>Old Kotlin/Native toolchains</li><li>Old installers</li><li>Large files you haven’t opened</li><li>Old logs</li><li>iPhone and iPad backups</li></ul></dd></div>
+  </dl>
+</div>
+</section>
+
+<section class="band" id="safety">
+  <div class="wrap">
+    <h2>It never cleans on its&nbsp;own.</h2>
+      <p class="lead">Scans can run on a schedule and alert you when space runs low. Cleaning always waits for you.</p>
+    <ul class="rules">
+      <li><h3>It leaves things in use alone.</h3><p>If a running program has an item open, DevSweep skips it and tells you which program it is.</p></li>
+      <li><h3>It won’t touch protected folders.</h3><p>On a Mac, it refuses to remove <code>~/.ssh</code>, the <code>~/Library</code> folder itself, or anything outside your home folder.</p></li>
+      <li><h3>It checks again before anything goes.</h3><p>If an item has grown well past what you reviewed, you’re asked to scan again.</p></li>
+      <li><h3>It tells you when there’s no way back.</h3><p>Caches are deleted outright. So is data cleaned by a tool’s own command, such as unused Docker volumes. You’ll know before you confirm.</p></li>
+      <li><h3>It keeps your business to itself.</h3><p>No account. No telemetry. DevSweep goes online for public support dates and a daily version check, which you can turn off. Neither sends anything about your computer.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section id="platforms">
+  <div class="wrap">
+    <h2>Works on Mac and&nbsp;Windows.</h2>
+    <table class="compare">
+      <thead><tr><td></td><th scope="col">Mac</th><th scope="col">Windows</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Latest version</th><td>0.13.0, in beta</td><td>0.4.1, in beta</td></tr>
+        <tr><th scope="row">Runs on</th><td>macOS 14 or later</td><td>Windows 11 22H2 or later, x64</td></tr>
+        <tr><th scope="row">Restorable items go to</th><td>The Trash</td><td>The Recycle Bin, or DevSweep’s own quarantine</td></tr>
+        <tr><th scope="row">Caches</th><td>Deleted, then rebuilt by your tools</td><td>Deleted, then rebuilt by your tools</td></tr>
+        <tr><th scope="row">Install with</th><td>Homebrew or a <code>.dmg</code></td><td>An installer, Scoop or a zip</td></tr>
+        <tr><th scope="row">First time you open it</th><td>With the <code>.dmg</code>, macOS asks you to allow it</td><td>SmartScreen may warn you</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="band" id="install">
+  <div class="wrap">
+    <h2 id="install-title" tabindex="-1">Install it. Open it. Scan.</h2>
+    <p class="status" id="status" role="status"></p>
+
+    <div class="tabs" role="tablist" aria-label="Choose your computer" hidden>
+      <button type="button" role="tab" id="tab-mac" aria-controls="install-mac" aria-selected="true">Mac</button>
+      <button type="button" role="tab" id="tab-windows" aria-controls="install-windows" aria-selected="false" tabindex="-1">Windows</button>
+    </div>
+
+    <div class="panel" id="install-mac">
+      <h3 class="platform">Mac <span>Beta</span></h3>
+      <div class="method">
+        <h4>With Homebrew</h4>
+        <p>The quickest way. It opens normally, with no extra steps.</p>
+        <div class="cmd"><pre tabindex="0"><code>brew install --cask karuneshpalekar/tap/devsweep</code></pre><button type="button" data-copy>Copy</button></div>
+      </div>
+      <div class="method" id="mac-download">
+        <h4>With the download</h4>
+        <ol>
+          <li><a data-dl="mac" href="https://github.com/karuneshpalekar/DevSweep/releases/download/v0.13.0/DevSweep-0.13.0.dmg">Download DevSweep 0.13.0</a> and open the <code>.dmg</code>.</li>
+          <li>Drag DevSweep to Applications.</li>
+          <li>Open it. macOS will stop it the first time.</li>
+          <li>Allow it once:
+            <dl class="allow">
+              <div><dt>macOS 15 or later</dt><dd>Go to System Settings, then Privacy &amp; Security. Click <strong>Open Anyway</strong>.</dd></div>
+              <div><dt>macOS 14</dt><dd>Right-click DevSweep in Applications. Choose <strong>Open</strong>, then <strong>Open</strong> again.</dd></div>
+            </dl>
+          </li>
+        </ol>
+        <details>
+          <summary>Why does macOS stop it?</summary>
+          <p>Downloaded copies aren’t notarized by Apple, which takes a paid developer account. So macOS can’t vouch for DevSweep and asks you to decide.</p>
+          <p>To check the file first, run this and compare the result with the <a href="https://github.com/karuneshpalekar/DevSweep/releases/tag/v0.13.0">checksum on the release page</a>:</p>
+          <div class="cmd"><pre tabindex="0"><code>shasum -a 256 ~/Downloads/DevSweep-0.13.0.dmg</code></pre><button type="button" data-copy>Copy</button></div>
+        </details>
+        <details>
+          <summary>Still won’t open?</summary>
+          <p>This command clears the download flag from DevSweep, and only DevSweep. Then open it again.</p>
+          <div class="cmd"><pre tabindex="0"><code>xattr -dr com.apple.quarantine /Applications/DevSweep.app</code></pre><button type="button" data-copy>Copy</button></div>
+        </details>
+      </div>
+      <div class="method">
+        <h4>Your first scan</h4>
+        <p>DevSweep starts by telling you what it looks at. It recommends Full Disk Access, so macOS doesn’t ask about each folder and nothing is missed. You can continue without it.</p>
+      </div>
+    </div>
+
+    <div class="panel" id="install-windows">
+      <h3 class="platform">Windows <span>Beta</span></h3>
+      <div class="method">
+        <h4>With Scoop</h4>
+        <p>One command, if you already use Scoop.</p>
+        <div class="cmd"><pre tabindex="0"><code>scoop install https://raw.githubusercontent.com/karuneshpalekar/DevSweep/main/windows/scoop/devsweep.json</code></pre><button type="button" data-copy>Copy</button></div>
+      </div>
+      <div class="method" id="windows-download">
+        <h4>With the installer</h4>
+        <ol>
+          <li><a data-dl="windows" href="https://github.com/karuneshpalekar/DevSweep/releases/download/windows-v0.4.1/DevSweep-0.4.1-win-x64-setup.exe">Download DevSweep 0.4.1</a> and run it. It installs just for you, so it doesn’t ask for an administrator.</li>
+          <li>If you see “Windows protected your PC”, click <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+          <li>Open DevSweep from the Start menu, and scan.</li>
+        </ol>
+        <details>
+          <summary>Why does Windows warn me?</summary>
+          <p>DevSweep isn’t code-signed yet, so SmartScreen doesn’t recognise it.</p>
+          <p>To check the file first, run this in PowerShell and compare the result with <code>SHA256SUMS.txt</code> on the <a href="https://github.com/karuneshpalekar/DevSweep/releases/tag/windows-v0.4.1">release page</a>:</p>
+          <div class="cmd"><pre tabindex="0"><code>Get-FileHash "$HOME\Downloads\DevSweep-0.4.1-win-x64-setup.exe"</code></pre><button type="button" data-copy>Copy</button></div>
+        </details>
+      </div>
+      <div class="method">
+        <h4>Without installing</h4>
+        <p><a href="https://github.com/karuneshpalekar/DevSweep/releases/download/windows-v0.4.1/DevSweep-0.4.1-win-x64-portable.zip">Download the portable zip</a>. Before you extract it, right-click it, choose Properties and tick <strong>Unblock</strong>. Then run <code>DevSweep.exe</code>.</p>
+      </div>
+    </div>
+
+    <p class="fine">Looking for another version? <a href="https://github.com/karuneshpalekar/DevSweep/releases">See all releases</a>. Mac versions start with v, Windows versions with windows-v.</p>
+  </div>
+</section>
+
+<section id="faq">
+<div class="wrap">
+  <h2>Questions, answered.</h2>
+  <details><summary>Did you know Chrome has its own AI model on your computer?</summary><p>Well, now you know, since DevSweep discovers it for you.</p></details>
+  <details><summary>What is an AI IDE worktree?</summary><p>A git worktree is a second working copy of a repo. An AI IDE can make one inside your project so it can work without touching your files. DevSweep looks for them in <code>.claude/worktrees</code>. Some are left there when it finishes.</p></details>
+  <details><summary>Could it delete my AI IDE’s unfinished work?</summary><p>DevSweep never lists an AI IDE worktree with uncommitted files, untracked files or commits that aren’t on a remote. It also leaves alone any that are locked or changed in the last two weeks. The ones you clear go to the Trash, so you can restore them until you empty it.</p></details>
+  <details><summary>Is it really free?</summary><p>Yes. It’s free to download and use, with no account. The code is open source under the MIT license.</p></details>
+  <details><summary>Can I undo a clean?</summary><p>Anything that went to the Trash or Recycle Bin, yes: restore it from History until you empty the bin. Caches are deleted right away and can’t be restored, but they rebuild when a tool needs them. Some Docker data, such as unused volumes, is gone for good. The review sheet shows which is which before you clean.</p></details>
+  <details><summary>Will it touch my code?</summary><p>Only if you choose to. Clean up can offer dependencies and build output, such as <code>node_modules</code>, in projects you haven’t touched for a while. Removing a whole project is a separate step, and DevSweep warns you if any work isn’t on GitHub. The folder goes to the Trash.</p></details>
+  <details><summary>Does anything leave my computer?</summary><p>DevSweep sends no information about your computer. It looks up tool support dates on endoflife.date and checks GitHub once a day for a new version, which you can turn off. If you use Projects with GitHub, it connects to GitHub for that too.</p></details>
+  <details><summary>Does it need Full Disk Access on a Mac?</summary><p>No, but it helps. Without it, macOS hides some app folders, so DevSweep can miss a few leftovers.</p></details>
+  <details><summary>Is it finished?</summary><p>It’s still moving quickly, and both apps carry a Beta label. If something looks wrong, <a href="https://github.com/karuneshpalekar/DevSweep/issues">open an issue on GitHub</a>.</p></details>
+  <details><summary>How do I update or remove it?</summary><p>DevSweep tells you when there’s a new version. With Homebrew, run <code>brew upgrade --cask devsweep</code> to update or <code>brew uninstall --cask devsweep</code> to remove it. If you downloaded it for Mac, replace the app or drag it to the Trash. On Windows, run the newer installer, or uninstall it from Settings, Apps.</p></details>
+  <div class="end"></div>
+</div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+  <h2>Find out what’s filling&nbsp;yours.</h2>
+  <div class="cta">
+    <a class="btn" data-dl="mac" href="https://github.com/karuneshpalekar/DevSweep/releases/download/v0.13.0/DevSweep-0.13.0.dmg">Download for Mac</a>
+    <a class="btn quiet" data-dl="windows" href="https://github.com/karuneshpalekar/DevSweep/releases/download/windows-v0.4.1/DevSweep-0.4.1-win-x64-setup.exe">Download for Windows</a>
+  </div>
+  <p class="fine terms">In beta on Mac and Windows. Free and open source. For macOS 14 or later, or Windows 11.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <ul>
+      <li><a href="https://github.com/karuneshpalekar/DevSweep">DevSweep on GitHub</a></li>
+      <li><a href="https://github.com/karuneshpalekar/DevSweep/releases">Releases</a></li>
+      <li><a href="https://github.com/karuneshpalekar/DevSweep/issues">Report a problem</a></li>
+      <li><a href="https://github.com/karuneshpalekar/DevSweep/blob/main/LICENSE">MIT license</a></li>
+    </ul>
+    <p>Created by <a href="https://github.com/karuneshpalekar">Karunesh Palekar</a>.</p>
+    <p>This page uses no cookies and no trackers.</p>
+  </div>
+</footer>
+</body>
+</html>
