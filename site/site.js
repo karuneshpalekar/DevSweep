@@ -15,19 +15,23 @@
     }
   }
 
-  // The video: play or pause, and sound on or off. It never starts by itself.
+  // The video: play or pause, sound on or off, and full screen. It never starts by itself.
   const film = document.getElementById('film');
   const start = document.querySelector('[data-start]'); // covers the video until it plays, and again when it ends
   const play = document.querySelector('[data-play]');
   const mute = document.querySelector('[data-mute]');
+  const full = document.querySelector('[data-full]');
+  const box = film.parentElement;
+  const watch = document.querySelector('[data-watch]'); // on narrow screens, in place of the video
   const mark = () => {
     const playing = !film.paused && !film.ended;
     const waiting = film.ended || (film.paused && !film.currentTime);
     if (!waiting && document.activeElement === start) { play.hidden = false; play.focus(); }
     start.hidden = !waiting;
     play.hidden = mute.hidden = waiting;
+    full.hidden = waiting && !box.classList.contains('full');
     play.classList.toggle('is-on', playing);
-    film.parentElement.classList.toggle('playing', playing);
+    box.classList.toggle('playing', playing);
     play.setAttribute('aria-label', playing ? 'Pause video' : 'Play video');
     mute.classList.toggle('is-on', film.muted);
     mute.setAttribute('aria-label', film.muted ? 'Turn sound on' : 'Mute video');
@@ -39,6 +43,39 @@
   play.addEventListener('click', toggle);
   film.addEventListener('click', toggle);
   mute.addEventListener('click', () => { film.muted = !film.muted; });
+  const fill = on => {
+    box.classList.toggle('full', on);
+    full.classList.toggle('is-on', on);
+    full.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+    if (!on && watch.offsetParent) { // closed on a narrow screen: the video is out of sight again
+      film.pause();
+      watch.focus({ preventScroll: true });
+    }
+    mark();
+  };
+  watch.addEventListener('click', () => {
+    if (!box.requestFullscreen) film.removeAttribute('playsinline'); // iPhone: play opens its own full screen player
+    fill(true);
+    film.play().catch(mark);
+    full.hidden = false;
+    full.focus({ preventScroll: true });
+    box.requestFullscreen?.().catch(() => {}); // if refused, it already fills the window
+  });
+  film.addEventListener('webkitendfullscreen', () => fill(false));
+  full.addEventListener('click', async () => {
+    if (document.fullscreenElement) return document.exitFullscreen();
+    if (box.classList.contains('full')) return fill(false);
+    try {
+      if (box.requestFullscreen) await box.requestFullscreen();
+      else film.webkitEnterFullscreen(); // iPhone: its own player
+    } catch {
+      fill(true); // not allowed here, so fill the window instead
+    }
+  });
+  document.addEventListener('fullscreenchange', () => fill(document.fullscreenElement === box));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !document.fullscreenElement && box.classList.contains('full')) fill(false);
+  });
   for (const e of ['play', 'pause', 'ended', 'volumechange']) film.addEventListener(e, mark);
 
   // Tabs, for Health and for the install steps. Without this script every panel shows.

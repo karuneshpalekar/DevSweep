@@ -82,7 +82,7 @@ main > .hero { padding-block: clamp(56px, 9vw, 128px) clamp(56px, 8vw, 112px); }
 h1 { max-width: 9em; font-size: clamp(2.75rem, 7.6vw, 5.75rem); }
 .hero .lead { margin-top: 20px; max-width: 35em; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
-.cta + .fine { margin-top: 14px; }
+:is(.cta, .watch) + .fine { margin-top: 14px; }
 .stratum :is(strong, b) { font-size: clamp(1.0625rem, 1.6vw, 1.375rem); font-weight: 650; letter-spacing: -.018em; }
 .stratum b { margin-left: auto; font-variant-numeric: tabular-nums; }
 
@@ -108,10 +108,29 @@ h1 { max-width: 9em; font-size: clamp(2.75rem, 7.6vw, 5.75rem); }
 .disc { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: #fff; color: #08080c; transition: scale .15s; }
 .cover:hover .disc { scale: 1.06; }
 .film [data-play] { left: 12px; }
-.film [data-mute] { right: 12px; }
+.film [data-mute] { right: 64px; }
+.film [data-full] { right: 12px; }
 .film svg { width: 22px; height: 22px; fill: currentColor; }
 .film .disc svg { width: 34px; height: 34px; }
 .film .stroke { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* On a narrow screen this button stands in for the video, and opens it in full screen. */
+.watch { display: none; gap: 10px; margin-top: 12px; background: none; box-shadow: inset 0 0 0 1.5px var(--on); }
+.watch:hover:not(:disabled) { background: var(--band); }
+.watch svg { width: 20px; height: 20px; fill: currentColor; }
+
+/* Full screen, or the whole window where the browser doesn't allow full screen. */
+.film.full { width: 100%; height: 100%; background: #000; }
+.film.full:not(:fullscreen) { position: fixed; inset: 0; z-index: 100; }
+.film.full::before { display: none; }
+.film.full video { height: 100%; aspect-ratio: auto; object-fit: contain; }
+.film.full :is(video, .cover) { border-radius: 0; background-color: #000; }
+.film.full .cover { background-color: rgb(0 0 0 / .55); }
+.film.full button:not(.cover) { bottom: max(16px, env(safe-area-inset-bottom)); }
+.film.full { --side: max(0px, 50% - 50vh * 9 / 16); } /* keeps the buttons on the picture on wide screens */
+.film.full [data-play] { left: calc(var(--side) + 16px); }
+.film.full [data-mute] { right: calc(var(--side) + 68px); }
+.film.full [data-full] { right: calc(var(--side) + 16px); }
+body:has(.film.full) { overflow: hidden; }
 .film button:not(.is-on) .on, .film .is-on .off { display: none; }
 @media (min-width: 861px) { .hero h1 { font-size: min(8.4vw, 6rem); } }
 
@@ -311,6 +330,8 @@ main > .final { padding-top: 0; }
 @media (max-width: 860px) {
   .hero .wrap { grid-template-columns: minmax(0, 1fr); }
   .film { width: min(280px, 100%); }
+  .js .film:not(.full) { display: none; }
+  .js .watch { display: inline-flex; }
   .rules li, .tryit, .inside, .selfcheck { grid-template-columns: minmax(0, 1fr); }
   .result { position: static; }
   .selfcheck .cmd { grid-area: auto; margin-top: 8px; }
@@ -335,6 +356,7 @@ main > .final { padding-top: 0; }
 @media (max-width: 560px) {
   body { font-size: 1.0625rem; }
   .cta { gap: 8px; margin-top: 22px; }
+  .watch { width: 100%; margin-top: 8px; font-size: 1rem; }
   .cta .btn { flex: 1; padding-inline: 10px; font-size: 1rem; white-space: nowrap; }
   .hero .lead { margin-top: 14px; font-size: 1.125rem; }
   .stratum { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
