@@ -1,0 +1,361 @@
+13:14:45.657 loading: no skeleton style (DsSkeleton is gone)
+13:14:45.713 tray menu: 81 GB free on Windows (C:) (not clickable)
+13:14:45.714 tray menu: 56.9 GB can be cleaned (not clickable)
+13:14:45.714 tray menu: ----
+13:14:45.714 tray menu: Needs attention (2) (not clickable)
+13:14:45.714 tray menu: 2 tools you use are past end of life
+13:14:45.714 tray menu: 5 new files look like secrets
+13:14:45.714 tray menu: ----
+13:14:45.714 tray menu: Recent projects (not clickable)
+13:14:45.714 tray menu: web-shop
+13:14:45.714 tray menu: inventory-api
+13:14:45.714 tray menu: scratch-notes
+13:14:45.714 tray menu: api-experiments
+13:14:45.715 tray menu: some-lib
+13:14:45.715 tray menu: ----
+13:14:45.715 tray menu: Open DevSweep
+13:14:45.715 tray menu: Scan now
+13:14:45.715 tray menu: Settings
+13:14:45.715 tray menu: ----
+13:14:45.715 tray menu: Last scan just now (not clickable)
+13:14:45.715 tray menu: Quit DevSweep
+13:14:48.467 saved nav-minimum.png 984x671 brightness title bar 242 content 242
+13:14:48.468 nav: all 6 places on screen at the minimum window 1000 x 680 with the update card showing (home y=150..182; cleanup y=184..216; projects y=411..443; health y=445..477; history y=479..511; settings y=513..545)
+13:14:49.330 sidepanel: focus on the info button: True, focused element: Button 'Explain pnpm store: what happens if I clean this?'
+13:14:49.551 sidepanel: opens on the item and settles at 777 px with motion off (overlay=True)
+13:14:49.725 sidepanel: Esc closes it, the last item stays until it is gone, focus returned to the info button
+13:14:49.725 motion: off path ok (enabled=False, running=0)
+13:14:50.865 motion: on path ok, the panel slid open, cross-faded to the next item and slid shut
+13:14:50.865 sidepanel: ok
+13:14:51.847 sidebar: health's 3 rows sit directly under it (y=284 to 371), indented 12 px
+13:14:53.209 sidebar motion: ok, Clean up's rows closed, the highlight slid to Health, its tabs opened under it, the tab highlight slid, and back to Home
+13:14:54.213 saved sidebar-closed-narrow.png 744x671 brightness title bar 241 content 241
+13:14:54.884 saved sidebar-overlay-narrow.png 744x671 brightness title bar 241 content 238
+13:14:55.142 sidebar: narrow window (744 px) ok: hidden at first, the toggle opens it over the page, picking a place closes it
+13:14:55.571 theme: setting=Light, requested=Light, actual=Light, caption buttons=#1B1B1B, button "Light" / Theme: Light, click to change
+13:14:56.114 saved welcome-light.png 1028x779 brightness title bar 171 content 213
+13:14:56.750 tab order: home-light: 21 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Rescan > Open Settings > Review 10 items > Security: AWS access keys: Plain text. Store the key in a password manager or the AWS CLI's credentials file, then delete this file. > Security: .env.production with 4 keys is committed in old-web: Committed to git. Stop tracking it and add it to .gitignore. If it was ever pushed, change the keys it holds. > Health: Node.js: 18.20.4 reached end of life on 30 April 2025; old-web still asks for 18. > Ports: Vite dev server in web-shop on port 5173 listens on every network interface, so other devices may reach it. > Scan: 1 check took too long and was skipped: Docker build cache. > Clean up: Chrome cache · Default profile: close chrome before cleaning it. > Home > Clean up > Projects > Health > History > Settings > Open the release page for the new version > Not now: do not offer this version again > Security: AWS access keys: Plain text. Store the key in a password manager or the AWS CLI's credentials file, then delete this file. > Security: .env.production with 4 keys is committed in old-web: Committed to git. Stop tracking it and add it to .gitignore. If it was ever pushed, change the keys it holds.
+13:14:56.750 saved home-light.png 1028x779 brightness title bar 242 content 239
+13:14:57.469 saved home-scanning-light.png 1028x779 brightness title bar 242 content 239
+13:14:58.378 saved home-blocked-light.png 1028x779 brightness title bar 242 content 239
+13:14:59.029 saved home-wide-light.png 1028x779 brightness title bar 242 content 241
+13:14:59.785 saved sidebar-compact-light.png 1028x779 brightness title bar 242 content 247
+13:15:00.641 saved sidebar-wide-light.png 1028x779 brightness title bar 242 content 239
+13:15:01.335 saved home-rule-errors-light.png 1028x779 brightness title bar 242 content 238
+13:15:02.015 saved home-first-scan-light.png 1028x779 brightness title bar 242 content 239
+13:15:02.693 saved home-not-scanned-light.png 1028x779 brightness title bar 242 content 240
+13:15:03.368 saved home-scanning-first-light.png 1028x779 brightness title bar 242 content 240
+13:15:03.631 home: states checked (blocked folders banner, rule errors banner, first scan, not scanned, scanning, wide layout, compact sidebar, next scan in the subtitle)
+13:15:04.511 saved tray-flyout-light.png 320x516
+13:15:04.512 tray flyout: ok (a borderless window with free space, cleanable, alerts, recent projects and the buttons)
+13:15:05.478 tab order: cleanup-light: 50 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Scan again > Show All, 10 > Show Caches, 12.1 GB > Show Old and unused, 7.3 GB > Show Docker and WSL, 38 GB > Show Leftovers, 412 MB > Show Project dependencies, 1 GB > Show Windows, — > Search Clean up > Select or deselect all Rebuilds itself items > Select Gradle caches > Explain Gradle caches: what happens if I clean this? > Select npm cache > What to do with npm cache > Explain npm cache: what happens if I clean this? > Select pnpm store > Explain pnpm store: what happens if I clean this? > Select node_modules in old-web > Explain node_modules in old-web: what happens if I clean this? > Select Chrome cache · Default profile > Explain Chrome cache · Default profile: what happens if I clean this? > Select or deselect all Old version items > Select Android 11 system image (x86_64) > Explain Android 11 system image (x86_64): what happens if I clean this? > Select IntelliJ IDEA 2024.1 settings and caches > Explain IntelliJ IDEA 2024.1 settings and caches: what happens if I clean this? > Select or deselect all Leftover from a removed app items > Select Postman > …
+13:15:05.478 saved cleanup-light.png 1028x779 brightness title bar 242 content 241
+13:15:05.478 sidebar: Clean up shows 7 rows (cleanup:all, cleanup:Caches, cleanup:OldVersions, cleanup:DockerAndWsl, cleanup:Leftovers, cleanup:ProjectFiles, cleanup:WindowsFiles); on 'cleanup', moving to 'cleanup', accent row 'cleanup', open: [cleanup], column 858 px in a viewer 731 px high
+13:15:05.478 sidebar: cleanup's 7 rows sit directly under it (y=216 to 411), indented 12 px
+13:15:05.957 saved sidebar-cleanup-light.png 1028x779 brightness title bar 242 content 241
+13:15:06.196 sidebar: Health shows [health:Tools, health:Security, health:Ports]; on 'health', moving to 'health', accent row 'health', open: [health], column 750 px in a viewer 731 px high
+13:15:06.197 sidebar: health's 3 rows sit directly under it (y=284 to 371), indented 12 px
+13:15:06.866 saved sidebar-subrows-light.png 1028x779 brightness title bar 242 content 243
+13:15:06.866 sidebar: picking health:Ports opens its tab and the quiet highlight moves to it
+13:15:07.678 tab order: inspector-light: 55 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Scan again > Show All, 10 > Show Caches, 12.1 GB > Show Old and unused, 7.3 GB > Show Docker and WSL, 38 GB > Show Leftovers, 412 MB > Show Project dependencies, 1 GB > Show Windows, — > Search Clean up > Select or deselect all Rebuilds itself items > Select Gradle caches > Explain Gradle caches: what happens if I clean this? > Select npm cache > What to do with npm cache > Explain npm cache: what happens if I clean this? > Select pnpm store > Explain pnpm store: what happens if I clean this? > Select node_modules in old-web > Explain node_modules in old-web: what happens if I clean this? > Select Chrome cache · Default profile > Explain Chrome cache · Default profile: what happens if I clean this? > Select or deselect all Old version items > Select Android 11 system image (x86_64) > Explain Android 11 system image (x86_64): what happens if I clean this? > Select IntelliJ IDEA 2024.1 settings and caches > Explain IntelliJ IDEA 2024.1 settings and caches: what happens if I clean this? > Select or deselect all Leftover from a removed app items > Select Postman > …
+13:15:07.678 saved inspector-light.png 1028x779 brightness title bar 242 content 232
+13:15:07.680 pinned: 'Select pnpm store for cleaning' is on screen at 735-767 of 779 (the pinned footer of the inspector)
+13:15:08.174 tab order: inspector-admin-light: 55 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Scan again > Show All, 10 > Show Caches, 12.1 GB > Show Old and unused, 7.3 GB > Show Docker and WSL, 38 GB > Show Leftovers, 412 MB > Show Project dependencies, 1 GB > Show Windows, — > Search Clean up > Select or deselect all Rebuilds itself items > Select Gradle caches > Explain Gradle caches: what happens if I clean this? > Select npm cache > What to do with npm cache > Explain npm cache: what happens if I clean this? > Select pnpm store > Explain pnpm store: what happens if I clean this? > Select node_modules in old-web > Explain node_modules in old-web: what happens if I clean this? > Select Chrome cache · Default profile > Explain Chrome cache · Default profile: what happens if I clean this? > Select or deselect all Old version items > Select Android 11 system image (x86_64) > Explain Android 11 system image (x86_64): what happens if I clean this? > Select IntelliJ IDEA 2024.1 settings and caches > Explain IntelliJ IDEA 2024.1 settings and caches: what happens if I clean this? > Select or deselect all Leftover from a removed app items > Select Postman > …
+13:15:08.174 saved inspector-admin-light.png 1028x779 brightness title bar 242 content 233
+13:15:08.176 pinned: 'Open the command in a PowerShell window that waits for Enter' is on screen at 735-767 of 779 (the pinned footer of the admin inspector)
+13:15:08.677 saved inspector-blocked-light.png 1028x779 brightness title bar 242 content 232
+13:15:08.679 pinned: 'Select Chrome cache · Default profile for cleaning' is on screen at 735-767 of 779 (the pinned footer of the blocked item's inspector)
+13:15:09.185 tab order: selection-light: 52 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Scan again > Show All, 10 > Show Caches, 12.1 GB > Show Old and unused, 7.3 GB > Show Docker and WSL, 38 GB > Show Leftovers, 412 MB > Show Project dependencies, 1 GB > Show Windows, — > Search Clean up > Select or deselect all Rebuilds itself items > Select Gradle caches > Explain Gradle caches: what happens if I clean this? > Select npm cache > What to do with npm cache > Explain npm cache: what happens if I clean this? > Select pnpm store > Explain pnpm store: what happens if I clean this? > Select node_modules in old-web > Explain node_modules in old-web: what happens if I clean this? > Select Chrome cache · Default profile > Explain Chrome cache · Default profile: what happens if I clean this? > Select or deselect all Old version items > Select Android 11 system image (x86_64) > Explain Android 11 system image (x86_64): what happens if I clean this? > Select IntelliJ IDEA 2024.1 settings and caches > Explain IntelliJ IDEA 2024.1 settings and caches: what happens if I clean this? > Select or deselect all Leftover from a removed app items > Select Postman > …
+13:15:09.185 saved selection-light.png 1028x779 brightness title bar 242 content 240
+13:15:09.716 tab order: review-light: 39 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Scan again > Show All, 10 > Show Caches, 12.1 GB > Show Old and unused, 7.3 GB > Show Docker and WSL, 38 GB > Show Leftovers, 412 MB > Show Project dependencies, 1 GB > Show Windows, — > Search Clean up > Select or deselect all Rebuilds itself items > Select Gradle caches > Explain Gradle caches: what happens if I clean this? > Select npm cache > What to do with npm cache > Explain npm cache: what happens if I clean this? > Select pnpm store > Explain pnpm store: what happens if I clean this? > Select node_modules in old-web > Explain node_modules in old-web: what happens if I clean this? > Select Chrome cache · Default profile > Explain Chrome cache · Default profile: what happens if I clean this? > Select or deselect all Old version items > Select Android 11 system image (x86_64) > Explain Android 11 system image (x86_64): what happens if I clean this? > Select IntelliJ IDEA 2024.1 settings and caches > Explain IntelliJ IDEA 2024.1 settings and caches: what happens if I clean this? > Select or deselect all Leftover from a removed app items > Select Postman > …
+13:15:09.716 saved review-light.png 1028x779 brightness title bar 175 content 215
+13:15:10.332 saved review-done-light.png 1028x779 brightness title bar 169 content 212
+13:15:11.365 saved cleanup-scanning-again-light.png 1028x779 brightness title bar 242 content 241
+13:15:12.048 saved cleanup-scanning-first-light.png 1028x779 brightness title bar 242 content 244
+13:15:12.689 saved cleanup-scanning-slow-light.png 1028x779 brightness title bar 242 content 243
+13:15:12.955 loading: Clean up checked in light (first scan: one loading state and one status line; scanning again keeps the results; the slow-check hint; no list of checks)
+13:15:14.066 saved projects-loading-light.png 1028x779 brightness title bar 242 content 243
+13:15:14.335 loading: Projects checked in light (one loading state while looking for the first time)
+13:15:15.211 saved projects-cached-checking-light.png 1028x779 brightness title bar 242 content 240
+13:15:15.911 saved projects-pending-status-light.png 1028x779 brightness title bar 242 content 240
+13:15:15.911 projects staged: the cached list stays on screen with '· Checking…'; 5 rows show a pending ring (light)
+13:15:16.773 saved projects-consent-light.png 1028x779 brightness title bar 242 content 240
+13:15:17.269 tab order: projects-projects-light: 43 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Refresh projects > Projects > Cleanup > Accounts > Activity > All · 14 > On this PC · 11 > On GitHub · 3 > Account > Search projects > Get a project > Show what was searched and skipped > Add a folder to look in > Find all repos on this PC > Details for alex/web-shop > Details for alex/inventory-api > Details for scratch-notes > Details for alex/api-experiments > Details for oss/some-lib > Details for landing-page > Details for acme/payments > Details for alex/ml-notebooks > Details for alex/lfs-assets > Details for acme/design-system > Details for alex/old-web > Download alex/dotfiles > Details for alex/dotfiles > Home > …
+13:15:17.269 saved projects-projects-light.png 1028x779 brightness title bar 242 content 242
+13:15:17.751 saved projects-onpc-light.png 1028x779 brightness title bar 242 content 242
+13:15:18.225 saved projects-github-light.png 1028x779 brightness title bar 242 content 243
+13:15:18.699 saved projects-account-light.png 1028x779 brightness title bar 242 content 243
+13:15:19.584 saved projects-search-light.png 1028x779 brightness title bar 242 content 244
+13:15:21.262 saved projects-search-none-light.png 1028x779 brightness title bar 242 content 244
+13:15:21.646 projects: search filters the list (14 projects, PAY gives 1, nothing gives 0) through the search box
+13:15:21.827 pinned: 'Remove inventory-api from this PC' is on screen at 735-767 of 779 (the pinned footer of the panel of alex/inventory-api)
+13:15:22.307 saved projects-detail-safe-light.png 1028x779 brightness title bar 242 content 236
+13:15:22.489 pinned: 'Push 3 commits in a terminal window' is on screen at 735-767 of 779 (the pinned footer of the panel of alex/web-shop)
+13:15:22.491 pinned: 'Remove web-shop from this PC' is on screen at 735-767 of 779 (the pinned footer of the panel of alex/web-shop)
+13:15:22.975 tab order: projects-detail-unpushed-light: 50 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Refresh projects > Projects > Cleanup > Accounts > Activity > All · 14 > On this PC · 11 > On GitHub · 3 > Account > Search projects > Get a project > Show what was searched and skipped > Add a folder to look in > Find all repos on this PC > Details for alex/web-shop > Details for alex/inventory-api > Details for scratch-notes > Details for alex/api-experiments > Details for oss/some-lib > Details for landing-page > Details for acme/payments > Details for alex/ml-notebooks > Details for alex/lfs-assets > Details for acme/design-system > Details for alex/old-web > Download alex/dotfiles > Details for alex/dotfiles > Close details (Esc) > …
+13:15:22.976 saved projects-detail-unpushed-light.png 1028x779 brightness title bar 242 content 234
+13:15:23.152 pinned: 'Publish scratch-notes to GitHub' is on screen at 735-767 of 779 (the pinned footer of the panel of local:C:\Users\alex\Documents\scratch-notes)
+13:15:23.154 pinned: 'Remove scratch-notes from this PC' is on screen at 735-767 of 779 (the pinned footer of the panel of local:C:\Users\alex\Documents\scratch-notes)
+13:15:23.624 tab order: projects-detail-noremote-light: 48 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Refresh projects > Projects > Cleanup > Accounts > Activity > All · 14 > On this PC · 11 > On GitHub · 3 > Account > Search projects > Get a project > Show what was searched and skipped > Add a folder to look in > Find all repos on this PC > Details for alex/web-shop > Details for alex/inventory-api > Details for scratch-notes > Details for alex/api-experiments > Details for oss/some-lib > Details for landing-page > Details for acme/payments > Details for alex/ml-notebooks > Details for alex/lfs-assets > Details for acme/design-system > Details for alex/old-web > Download alex/dotfiles > Details for alex/dotfiles > Close details (Esc) > …
+13:15:23.624 saved projects-detail-noremote-light.png 1028x779 brightness title bar 242 content 234
+13:15:24.253 saved projects-detail-github-light.png 1028x779 brightness title bar 242 content 236
+13:15:24.435 pinned: 'Remove ml-notebooks from this PC' is on screen at 735-767 of 779 (the pinned footer of the panel of alex/ml-notebooks)
+13:15:24.902 saved projects-detail-onedrive-light.png 1028x779 brightness title bar 242 content 235
+13:15:25.553 saved projects-detail-lfs-light.png 1028x779 brightness title bar 242 content 235
+13:15:26.201 saved projects-detail-wsl-light.png 1028x779 brightness title bar 242 content 235
+13:15:26.864 saved projects-detail-otherhost-light.png 1028x779 brightness title bar 242 content 235
+13:15:27.920 saved projects-sheet-clone-light.png 1028x779 brightness title bar 169 content 196
+13:15:27.923 projects: every action of the panel is on screen for each kind of repo; Fetch now and Download work through UI Automation
+13:15:28.706 tab order: projects-sheet-publish-light: 37 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Refresh projects > Projects > Cleanup > Accounts > Activity > All · 14 > On this PC · 11 > On GitHub · 3 > Account > Search projects > Get a project > Show what was searched and skipped > Add a folder to look in > Find all repos on this PC > Details for alex/web-shop > Details for alex/inventory-api > Details for scratch-notes > Details for alex/api-experiments > Details for oss/some-lib > Details for landing-page > Details for acme/payments > Details for alex/ml-notebooks > Details for alex/lfs-assets > Details for acme/design-system > Details for alex/old-web > Download alex/dotfiles > Details for alex/dotfiles > Choose the folder to publish > …
+13:15:28.706 saved projects-sheet-publish-light.png 1028x779 brightness title bar 171 content 206
+13:15:29.369 saved projects-sheet-url-light.png 1028x779 brightness title bar 169 content 181
+13:15:29.857 saved projects-sheet-url-filled-light.png 1028x779 brightness title bar 169 content 181
+13:15:30.333 saved projects-sheet-account-light.png 1028x779 brightness title bar 169 content 191
+13:15:31.035 saved projects-gh-missing-light.png 1028x779 brightness title bar 242 content 241
+13:15:31.718 saved projects-gh-signedout-light.png 1028x779 brightness title bar 242 content 241
+13:15:32.446 saved projects-deep-running-light.png 1028x779 brightness title bar 242 content 242
+13:15:32.914 saved projects-deep-result-light.png 1028x779 brightness title bar 242 content 242
+13:15:33.124 projects: 5014 projects listed with 12 rows built (205 ms to show them); searching them took 1.0 ms (100 hits)
+13:15:33.599 saved projects-many-light.png 1028x779 brightness title bar 242 content 242
+13:15:34.511 saved projects-cleanup-light.png 1028x779 brightness title bar 242 content 242
+13:15:34.989 saved projects-cleanup-detail-light.png 1028x779 brightness title bar 242 content 236
+13:15:35.485 tab order: projects-accounts-light: 28 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Refresh projects > Projects > Cleanup > Accounts > Activity > Name for commits as alex > Email for commits as alex > Name for commits as alex-acme > Email for commits as alex-acme > Add a GitHub account > Refresh the accounts > Downloads and folders in Settings > Home > Clean up > Projects > Projects > Cleanup > Accounts > Activity > Health > History > Settings > Open the release page for the new version > Not now: do not offer this version again > Security: AWS access keys: Plain text. Store the key in a password manager or the AWS CLI's credentials file, then delete this file. > Security: .env.production with 4 keys is committed in old-web: Committed to git. Stop tracking it and add it to .gitignore. If it was ever pushed, change the keys it holds.
+13:15:35.486 saved projects-accounts-light.png 1028x779 brightness title bar 242 content 242
+13:15:35.975 tab order: projects-activity-light: 31 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Refresh projects > Projects > Cleanup > Accounts > Activity > Show all activity > Show Downloads > Show Removals > Show Publishes > Show Pushes > Show Added > Show Identities > Show Sign-ins > Show Fetches > Show Searches > Home > Clean up > Projects > Projects > Cleanup > Accounts > Activity > Health > History > Settings > Open the release page for the new version > Not now: do not offer this version again > Security: AWS access keys: Plain text. Store the key in a password manager or the AWS CLI's credentials file, then delete this file. > …
+13:15:35.975 saved projects-activity-light.png 1028x779 brightness title bar 242 content 242
+13:15:36.785 tab order: health-tools-light: 31 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Check again > Tools and versions, 5 to look at > Security, 5 to look at > Ports, 5 to look at > Show All, 9 > Show Needs attention, 5 > Show Up to date, 4 > Show details for Node.js > Show details for Python > Show details for .NET SDK > Show details for PostgreSQL > Show details for Java > Show details for Go > Show details for Package managers > Show details for Windows 11 > Show details for Your projects > Home > Clean up > Projects > Health > Tools and versions > Security > Ports > History > Settings > Open the release page for the new version > Not now: do not offer this version again > Security: AWS access keys: Plain text. Store the key in a password manager or the AWS CLI's credentials file, then delete this file. > …
+13:15:36.785 saved health-tools-light.png 1028x779 brightness title bar 242 content 241
+13:15:37.520 tab order: health-tools-node-eol-light: 40 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Check again > Tools and versions, 5 to look at > Security, 5 to look at > Ports, 5 to look at > Show All, 9 > Show Needs attention, 5 > Show Up to date, 4 > Show details for Node.js > Show details for Python > Show details for .NET SDK > Show details for PostgreSQL > Show details for Java > Show details for Go > Show details for Package managers > Show details for Windows 11 > Show details for Your projects > Close details (Esc) > Copy the commands for Remove Node.js 18.20.4 > Open Remove Node.js 18.20.4 in PowerShell > Copy the commands for Update 22.21.0 to 22.21.1 > Open Update 22.21.0 to 22.21.1 in PowerShell > Show 22.21.0 from nvm-windows in File Explorer > Copy the path of 22.21.0 from nvm-windows > Show 18.20.4 from nvm-windows in File Explorer > Copy the path of 18.20.4 from nvm-windows > Home > Clean up > Projects > …
+13:15:37.520 saved health-tools-node-eol-light.png 1028x779 brightness title bar 242 content 236
+13:15:38.244 saved health-tools-python-light.png 1028x779 brightness title bar 242 content 233
+13:15:38.757 saved health-tools-python-notes-light.png 1028x779 brightness title bar 242 content 240
+13:15:39.451 saved health-tools-postgres-light.png 1028x779 brightness title bar 242 content 236
+13:15:40.114 saved health-tools-ok-light.png 1028x779 brightness title bar 242 content 237
+13:15:40.842 saved health-tools-packages-light.png 1028x779 brightness title bar 242 content 235
+13:15:41.347 saved health-tools-packages-scoop-light.png 1028x779 brightness title bar 242 content 236
+13:15:41.872 saved health-tools-packages-more-light.png 1028x779 brightness title bar 242 content 235
+13:15:42.548 saved health-tools-projects-light.png 1028x779 brightness title bar 242 content 238
+13:15:43.041 saved health-tools-filtered-light.png 1028x779 brightness title bar 242 content 242
+13:15:43.550 saved health-security-light.png 1028x779 brightness title bar 242 content 242
+13:15:44.211 saved health-security-aws-light.png 1028x779 brightness title bar 242 content 234
+13:15:44.213 pinned: 'Move AWS access keys to the Recycle Bin' is on screen at 735-767 of 779 (the pinned footer of the security panel)
+13:15:44.893 tab order: health-security-env-light: 31 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Check again > Tools and versions, 5 to look at > Security, 5 to look at > Ports, 5 to look at > Show details for AWS access keys > Show details for .env file > Show details for GitHub recovery codes > Show details for .env.production with 4 keys is committed in old-web > Show details for Password manager export > Show details for SSH private key > Show details for .env with 2 keys in inventory-api > Close details (Esc) > Copy the commands for Fix it in git > Open Fix it in git in PowerShell > Show .env.production with 4 keys is committed in old-web in File Explorer > Ignore .env.production with 4 keys is committed in old-web > Home > Clean up > Projects > Health > Tools and versions > Security > Ports > History > Settings > Open the release page for the new version > Not now: do not offer this version again > Security: AWS access keys: Plain text. Store the key in a password manager or the AWS CLI's credentials file, then delete this file. > …
+13:15:44.893 saved health-security-env-light.png 1028x779 brightness title bar 242 content 233
+13:15:45.383 saved health-security-env-actions-light.png 1028x779 brightness title bar 242 content 233
+13:15:46.032 saved health-security-cloud-light.png 1028x779 brightness title bar 242 content 234
+13:15:46.504 saved health-security-cloud-actions-light.png 1028x779 brightness title bar 242 content 234
+13:15:46.505 health: a OneDrive finding is blocked from the Recycle Bin with a plain reason
+13:15:47.153 saved health-security-fine-light.png 1028x779 brightness title bar 242 content 234
+13:15:47.633 saved health-ports-light.png 1028x779 brightness title bar 242 content 243
+13:15:48.120 tab order: health-ports-selected-light: 32 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Check again > Tools and versions, 5 to look at > Security, 5 to look at > Ports, 5 to look at > Show details for port 5173 > Show details for port 3000 > Show details for port 5432 > Show details for port 8080 > Show details for port 6379 > Show details for port 5040 > Show details for port 49664 > Show details for port 5357 > Close details (Esc) > Open http://localhost:5173 in your browser > Copy http://localhost:5173 > Copy port 5173 > Stop Vite dev server in web-shop > Home > Clean up > Projects > Health > Tools and versions > Security > Ports > History > Settings > Open the release page for the new version > Not now: do not offer this version again > …
+13:15:48.120 saved health-ports-selected-light.png 1028x779 brightness title bar 242 content 233
+13:15:48.121 pinned: 'Stop Vite dev server in web-shop' is on screen at 711-743 of 779 (the pinned footer of the port panel)
+13:15:48.785 saved health-ports-stop-confirm-light.png 1028x779 brightness title bar 242 content 233
+13:15:49.435 saved health-ports-still-running-light.png 1028x779 brightness title bar 242 content 233
+13:15:49.925 saved health-ports-refused-light.png 1028x779 brightness title bar 242 content 235
+13:15:50.626 saved health-checking-again-light.png 1028x779 brightness title bar 242 content 242
+13:15:51.268 saved health-loading-light.png 1028x779 brightness title bar 242 content 243
+13:15:51.741 saved health-notchecked-light.png 1028x779 brightness title bar 242 content 244
+13:15:52.215 saved health-failed-light.png 1028x779 brightness title bar 242 content 243
+13:15:52.691 saved health-off-light.png 1028x779 brightness title bar 242 content 244
+13:15:53.166 saved health-tools-empty-light.png 1028x779 brightness title bar 242 content 243
+13:15:53.630 saved health-security-empty-light.png 1028x779 brightness title bar 242 content 244
+13:15:54.084 saved health-ports-empty-light.png 1028x779 brightness title bar 242 content 244
+13:15:54.112 health: 13 panel actions found through UI Automation names
+13:15:54.309 wide: the window could only reach 1044 x 788 (wanted 1400 x 900), so the wide layout was not shot; it is checked by reading the layout code (see p4-polish.md)
+13:15:55.169 tab order: history-light: 16 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Refresh > Empty quarantine… > Restore PyCharm 2023.3 settings and caches > Restore Old installers in Downloads > Home > Clean up > Projects > Health > History > Settings > Open the release page for the new version > Not now: do not offer this version again > Security: AWS access keys: Plain text. Store the key in a password manager or the AWS CLI's credentials file, then delete this file. > Security: .env.production with 4 keys is committed in old-web: Committed to git. Stop tracking it and add it to .gitignore. If it was ever pushed, change the keys it holds.
+13:15:55.169 saved history-light.png 1028x779 brightness title bar 242 content 243
+13:15:56.378 saved settings-search-light.png 1028x779 brightness title bar 242 content 244
+13:15:57.061 settings: every section and control is reachable, search narrows the sections, the identity editor validates the email
+13:15:57.725 tab order: settings-general-light: 67 stops, 0 unnamed: Hide the sidebar > Theme: Light, click to change > Go to General > Go to Background > Go to Alerts > Go to GitHub > Go to Folders > Go to Privacy > Go to Modules > Go to About > Search settings > Use Windows setting > Light > Dark > Check for updates automatically > Check now > Open the release page for the new version > Open DevSweep at login and keep it in the tray > Scan on a schedule > How often to scan > Day of the week > Time of day ‎9‎:‎00 time picker > Percent full that raises the disk alert Minimum70 Maximum95 > Alert when the disk is nearly full > Gigabytes of growth in a week that raise the growth alert Minimum1 Maximum10 > Alert when something grew a lot > Alert when a tool I use reaches end of life > Alert when a new file looks like a secret > Remind me again after > Send a test notification > …
+13:15:57.725 saved settings-general-light.png 1028x779 brightness title bar 242 content 241
+13:15:58.384 saved settings-background-light.png 1028x779 brightness title bar 242 content 243
+13:15:59.100 saved settings-alerts-light.png 1028x779 brightness title bar 242 content 243
+13:15:59.768 saved settings-github-light.png 1028x779 brightness title bar 242 content 242
+13:16:00.431 saved settings-folders-light.png 1028x779 brightness title bar 242 content 243
+13:16:01.101 saved settings-privacy-light.png 1028x779 brightness title bar 242 content 242
+13:16:01.797 saved settings-modules-light.png 1028x779 brightness title bar 242 content 244
+13:16:02.482 saved settings-about-light.png 1028x779 brightness title bar 242 content 244
+13:16:02.742 theme: setting=Dark, requested=Dark, actual=Dark, caption buttons=#FFFFFF, button "Dark" / Theme: Dark, click to change
+13:16:03.344 saved welcome-dark.png 1028x779 brightness title bar 26 content 40
+13:16:04.068 saved home-dark.png 1028x779 brightness title bar 34 content 54
+13:16:04.815 saved home-scanning-dark.png 1028x779 brightness title bar 34 content 53
+13:16:05.741 saved home-blocked-dark.png 1028x779 brightness title bar 34 content 54
+13:16:06.405 saved home-wide-dark.png 1028x779 brightness title bar 34 content 55
+13:16:07.176 saved sidebar-compact-dark.png 1028x779 brightness title bar 34 content 51
+13:16:08.048 saved sidebar-wide-dark.png 1028x779 brightness title bar 34 content 54
+13:16:08.757 saved home-rule-errors-dark.png 1028x779 brightness title bar 34 content 53
+13:16:09.455 saved home-first-scan-dark.png 1028x779 brightness title bar 34 content 54
+13:16:10.149 saved home-not-scanned-dark.png 1028x779 brightness title bar 34 content 53
+13:16:10.837 saved home-scanning-first-dark.png 1028x779 brightness title bar 34 content 53
+13:16:11.103 home: states checked (blocked folders banner, rule errors banner, first scan, not scanned, scanning, wide layout, compact sidebar, next scan in the subtitle)
+13:16:11.984 saved tray-flyout-dark.png 320x516
+13:16:11.984 tray flyout: ok (a borderless window with free space, cleanable, alerts, recent projects and the buttons)
+13:16:12.966 saved cleanup-dark.png 1028x779 brightness title bar 34 content 52
+13:16:12.967 sidebar: Clean up shows 7 rows (cleanup:all, cleanup:Caches, cleanup:OldVersions, cleanup:DockerAndWsl, cleanup:Leftovers, cleanup:ProjectFiles, cleanup:WindowsFiles); on 'cleanup', moving to 'cleanup', accent row 'cleanup', open: [cleanup], column 858 px in a viewer 731 px high
+13:16:12.967 sidebar: cleanup's 7 rows sit directly under it (y=216 to 411), indented 12 px
+13:16:13.458 saved sidebar-cleanup-dark.png 1028x779 brightness title bar 34 content 52
+13:16:13.701 sidebar: Health shows [health:Tools, health:Security, health:Ports]; on 'health', moving to 'health', accent row 'health', open: [health], column 750 px in a viewer 731 px high
+13:16:13.701 sidebar: health's 3 rows sit directly under it (y=284 to 371), indented 12 px
+13:16:14.385 saved sidebar-subrows-dark.png 1028x779 brightness title bar 34 content 50
+13:16:14.385 sidebar: picking health:Ports opens its tab and the quiet highlight moves to it
+13:16:15.195 saved inspector-dark.png 1028x779 brightness title bar 34 content 40
+13:16:15.196 pinned: 'Select pnpm store for cleaning' is on screen at 735-767 of 779 (the pinned footer of the inspector)
+13:16:15.674 saved inspector-admin-dark.png 1028x779 brightness title bar 34 content 39
+13:16:15.675 pinned: 'Open the command in a PowerShell window that waits for Enter' is on screen at 735-767 of 779 (the pinned footer of the admin inspector)
+13:16:16.184 saved inspector-blocked-dark.png 1028x779 brightness title bar 34 content 41
+13:16:16.187 pinned: 'Select Chrome cache · Default profile for cleaning' is on screen at 735-767 of 779 (the pinned footer of the blocked item's inspector)
+13:16:16.690 saved selection-dark.png 1028x779 brightness title bar 34 content 53
+13:16:17.248 saved review-dark.png 1028x779 brightness title bar 26 content 42
+13:16:17.904 saved review-done-dark.png 1028x779 brightness title bar 24 content 42
+13:16:18.966 saved cleanup-scanning-again-dark.png 1028x779 brightness title bar 34 content 52
+13:16:19.667 saved cleanup-scanning-first-dark.png 1028x779 brightness title bar 34 content 43
+13:16:20.324 saved cleanup-scanning-slow-dark.png 1028x779 brightness title bar 34 content 44
+13:16:20.589 loading: Clean up checked in dark (first scan: one loading state and one status line; scanning again keeps the results; the slow-check hint; no list of checks)
+13:16:21.715 saved projects-loading-dark.png 1028x779 brightness title bar 34 content 43
+13:16:21.982 loading: Projects checked in dark (one loading state while looking for the first time)
+13:16:22.876 saved projects-cached-checking-dark.png 1028x779 brightness title bar 34 content 51
+13:16:23.565 saved projects-pending-status-dark.png 1028x779 brightness title bar 34 content 51
+13:16:23.565 projects staged: the cached list stays on screen with '· Checking…'; 7 rows show a pending ring (dark)
+13:16:24.448 saved projects-consent-dark.png 1028x779 brightness title bar 34 content 51
+13:16:24.927 saved projects-projects-dark.png 1028x779 brightness title bar 34 content 51
+13:16:25.447 saved projects-onpc-dark.png 1028x779 brightness title bar 34 content 51
+13:16:25.940 saved projects-github-dark.png 1028x779 brightness title bar 34 content 50
+13:16:26.426 saved projects-account-dark.png 1028x779 brightness title bar 34 content 50
+13:16:27.335 saved projects-search-dark.png 1028x779 brightness title bar 34 content 49
+13:16:29.005 saved projects-search-none-dark.png 1028x779 brightness title bar 34 content 50
+13:16:29.393 projects: search filters the list (14 projects, PAY gives 1, nothing gives 0) through the search box
+13:16:29.591 pinned: 'Remove inventory-api from this PC' is on screen at 735-767 of 779 (the pinned footer of the panel of alex/inventory-api)
+13:16:30.072 saved projects-detail-safe-dark.png 1028x779 brightness title bar 34 content 40
+13:16:30.254 pinned: 'Push 3 commits in a terminal window' is on screen at 735-767 of 779 (the pinned footer of the panel of alex/web-shop)
+13:16:30.257 pinned: 'Remove web-shop from this PC' is on screen at 735-767 of 779 (the pinned footer of the panel of alex/web-shop)
+13:16:30.751 saved projects-detail-unpushed-dark.png 1028x779 brightness title bar 34 content 42
+13:16:30.933 pinned: 'Publish scratch-notes to GitHub' is on screen at 735-767 of 779 (the pinned footer of the panel of local:C:\Users\alex\Documents\scratch-notes)
+13:16:30.935 pinned: 'Remove scratch-notes from this PC' is on screen at 735-767 of 779 (the pinned footer of the panel of local:C:\Users\alex\Documents\scratch-notes)
+13:16:31.432 saved projects-detail-noremote-dark.png 1028x779 brightness title bar 34 content 42
+13:16:32.082 saved projects-detail-github-dark.png 1028x779 brightness title bar 34 content 38
+13:16:32.263 pinned: 'Remove ml-notebooks from this PC' is on screen at 735-767 of 779 (the pinned footer of the panel of alex/ml-notebooks)
+13:16:32.745 saved projects-detail-onedrive-dark.png 1028x779 brightness title bar 34 content 42
+13:16:33.431 saved projects-detail-lfs-dark.png 1028x779 brightness title bar 34 content 41
+13:16:34.089 saved projects-detail-wsl-dark.png 1028x779 brightness title bar 34 content 39
+13:16:34.757 saved projects-detail-otherhost-dark.png 1028x779 brightness title bar 34 content 41
+13:16:35.872 saved projects-sheet-clone-dark.png 1028x779 brightness title bar 24 content 34
+13:16:35.876 projects: every action of the panel is on screen for each kind of repo; Fetch now and Download work through UI Automation
+13:16:36.679 saved projects-sheet-publish-dark.png 1028x779 brightness title bar 25 content 40
+13:16:37.379 saved projects-sheet-url-dark.png 1028x779 brightness title bar 24 content 36
+13:16:37.857 saved projects-sheet-url-filled-dark.png 1028x779 brightness title bar 24 content 36
+13:16:38.349 saved projects-sheet-account-dark.png 1028x779 brightness title bar 24 content 38
+13:16:39.067 saved projects-gh-missing-dark.png 1028x779 brightness title bar 34 content 51
+13:16:39.759 saved projects-gh-signedout-dark.png 1028x779 brightness title bar 34 content 51
+13:16:40.464 saved projects-deep-running-dark.png 1028x779 brightness title bar 34 content 51
+13:16:40.948 saved projects-deep-result-dark.png 1028x779 brightness title bar 34 content 50
+13:16:41.173 projects: 5014 projects listed with 12 rows built (220 ms to show them); searching them took 1.1 ms (100 hits)
+13:16:41.663 saved projects-many-dark.png 1028x779 brightness title bar 34 content 51
+13:16:42.592 saved projects-cleanup-dark.png 1028x779 brightness title bar 34 content 51
+13:16:43.084 saved projects-cleanup-detail-dark.png 1028x779 brightness title bar 34 content 40
+13:16:43.594 saved projects-accounts-dark.png 1028x779 brightness title bar 34 content 51
+13:16:44.104 saved projects-activity-dark.png 1028x779 brightness title bar 34 content 51
+13:16:44.927 saved health-tools-dark.png 1028x779 brightness title bar 34 content 52
+13:16:45.631 saved health-tools-node-eol-dark.png 1028x779 brightness title bar 34 content 45
+13:16:46.355 saved health-tools-python-dark.png 1028x779 brightness title bar 34 content 46
+13:16:46.884 saved health-tools-python-notes-dark.png 1028x779 brightness title bar 34 content 46
+13:16:47.587 saved health-tools-postgres-dark.png 1028x779 brightness title bar 34 content 45
+13:16:48.272 saved health-tools-ok-dark.png 1028x779 brightness title bar 34 content 37
+13:16:49.019 saved health-tools-packages-dark.png 1028x779 brightness title bar 34 content 42
+13:16:49.537 saved health-tools-packages-scoop-dark.png 1028x779 brightness title bar 34 content 44
+13:16:50.059 saved health-tools-packages-more-dark.png 1028x779 brightness title bar 34 content 46
+13:16:50.775 saved health-tools-projects-dark.png 1028x779 brightness title bar 34 content 44
+13:16:51.296 saved health-tools-filtered-dark.png 1028x779 brightness title bar 34 content 49
+13:16:51.816 saved health-security-dark.png 1028x779 brightness title bar 34 content 50
+13:16:52.494 saved health-security-aws-dark.png 1028x779 brightness title bar 34 content 37
+13:16:52.496 pinned: 'Move AWS access keys to the Recycle Bin' is on screen at 735-767 of 779 (the pinned footer of the security panel)
+13:16:53.192 saved health-security-env-dark.png 1028x779 brightness title bar 34 content 43
+13:16:53.695 saved health-security-env-actions-dark.png 1028x779 brightness title bar 34 content 43
+13:16:54.365 saved health-security-cloud-dark.png 1028x779 brightness title bar 34 content 37
+13:16:54.868 saved health-security-cloud-actions-dark.png 1028x779 brightness title bar 34 content 37
+13:16:54.869 health: a OneDrive finding is blocked from the Recycle Bin with a plain reason
+13:16:55.531 saved health-security-fine-dark.png 1028x779 brightness title bar 34 content 37
+13:16:56.023 saved health-ports-dark.png 1028x779 brightness title bar 34 content 50
+13:16:56.511 saved health-ports-selected-dark.png 1028x779 brightness title bar 34 content 41
+13:16:56.512 pinned: 'Stop Vite dev server in web-shop' is on screen at 711-743 of 779 (the pinned footer of the port panel)
+13:16:57.197 saved health-ports-stop-confirm-dark.png 1028x779 brightness title bar 34 content 42
+13:16:57.861 saved health-ports-still-running-dark.png 1028x779 brightness title bar 34 content 45
+13:16:58.366 saved health-ports-refused-dark.png 1028x779 brightness title bar 34 content 36
+13:16:59.103 saved health-checking-again-dark.png 1028x779 brightness title bar 34 content 51
+13:16:59.744 saved health-loading-dark.png 1028x779 brightness title bar 34 content 43
+13:17:00.227 saved health-notchecked-dark.png 1028x779 brightness title bar 34 content 46
+13:17:00.702 saved health-failed-dark.png 1028x779 brightness title bar 34 content 43
+13:17:01.196 saved health-off-dark.png 1028x779 brightness title bar 34 content 46
+13:17:01.690 saved health-tools-empty-dark.png 1028x779 brightness title bar 34 content 45
+13:17:02.158 saved health-security-empty-dark.png 1028x779 brightness title bar 34 content 45
+13:17:02.633 saved health-ports-empty-dark.png 1028x779 brightness title bar 34 content 45
+13:17:02.662 health: 26 panel actions found through UI Automation names
+13:17:02.859 wide: the window could only reach 1044 x 788 (wanted 1400 x 900), so the wide layout was not shot; it is checked by reading the layout code (see p4-polish.md)
+13:17:03.743 saved history-dark.png 1028x779 brightness title bar 34 content 50
+13:17:04.975 saved settings-search-dark.png 1028x779 brightness title bar 34 content 47
+13:17:05.661 settings: every section and control is reachable, search narrows the sections, the identity editor validates the email
+13:17:06.358 saved settings-general-dark.png 1028x779 brightness title bar 34 content 52
+13:17:07.052 saved settings-background-dark.png 1028x779 brightness title bar 34 content 51
+13:17:07.747 saved settings-alerts-dark.png 1028x779 brightness title bar 34 content 53
+13:17:08.459 saved settings-github-dark.png 1028x779 brightness title bar 34 content 52
+13:17:09.144 saved settings-folders-dark.png 1028x779 brightness title bar 34 content 52
+13:17:09.823 saved settings-privacy-dark.png 1028x779 brightness title bar 34 content 55
+13:17:10.509 saved settings-modules-dark.png 1028x779 brightness title bar 34 content 51
+13:17:11.196 saved settings-about-dark.png 1028x779 brightness title bar 34 content 51
+13:17:11.375 theme check: welcome: brightness light content 213 / title bar 171, dark content 40 / title bar 26
+13:17:11.375 theme check: home: brightness light content 239 / title bar 242, dark content 54 / title bar 34
+13:17:11.375 theme check: home-scanning: brightness light content 239 / title bar 242, dark content 53 / title bar 34
+13:17:11.375 theme check: ok, 96 screens are clearly lighter in Light than in Dark (content and title bar)
+13:17:11.633 theme: setting=System, requested=Default, actual=Light, caption buttons=#1B1B1B, button "System" / Theme: System, click to change
+13:17:12.172 saved theme-button-system.png 1028x779 brightness title bar 242 content 239
+13:17:12.202 theme: setting=Light, requested=Light, actual=Light, caption buttons=#1B1B1B, button "Light" / Theme: Light, click to change
+13:17:12.694 saved theme-button-light.png 1028x779 brightness title bar 242 content 239
+13:17:12.727 theme: setting=Dark, requested=Dark, actual=Dark, caption buttons=#FFFFFF, button "Dark" / Theme: Dark, click to change
+13:17:13.257 saved theme-button-dark.png 1028x779 brightness title bar 34 content 54
+13:17:13.290 theme: setting=System, requested=Default, actual=Light, caption buttons=#1B1B1B, button "System" / Theme: System, click to change
+13:17:15.794 theme: setting=System, requested=Default, actual=Light, caption buttons=#1B1B1B, button "System" / Theme: System, click to change
+13:17:15.795 high contrast: on=True
+13:17:16.461 saved home-highcontrast.png 1028x779 brightness title bar 35 content 44
+13:17:17.339 saved settings-github-highcontrast.png 1028x779 brightness title bar 35 content 45
+13:17:18.011 saved settings-privacy-highcontrast.png 1028x779 brightness title bar 35 content 47
+13:17:19.077 saved cleanup-highcontrast.png 1028x779 brightness title bar 35 content 44
+13:17:19.627 saved review-highcontrast.png 1028x779 brightness title bar 42 content 41
+13:17:20.181 saved inspector-blocked-highcontrast.png 1028x779 brightness title bar 35 content 43
+13:17:21.137 saved cleanup-scanning-again-highcontrast.png 1028x779 brightness title bar 35 content 45
+13:17:21.853 saved cleanup-scanning-first-highcontrast.png 1028x779 brightness title bar 35 content 39
+13:17:22.528 saved cleanup-scanning-slow-highcontrast.png 1028x779 brightness title bar 35 content 39
+13:17:22.808 loading: Clean up checked in highcontrast (first scan: one loading state and one status line; scanning again keeps the results; the slow-check hint; no list of checks)
+13:17:23.829 saved home-scanning-highcontrast.png 1028x779 brightness title bar 35 content 43
+13:17:24.611 saved history-highcontrast.png 1028x779 brightness title bar 35 content 46
+13:17:25.743 saved projects-loading-highcontrast.png 1028x779 brightness title bar 35 content 39
+13:17:26.008 loading: Projects checked in highcontrast (one loading state while looking for the first time)
+13:17:26.884 saved projects-cached-checking-highcontrast.png 1028x779 brightness title bar 35 content 44
+13:17:27.611 saved projects-pending-status-highcontrast.png 1028x779 brightness title bar 35 content 43
+13:17:27.611 projects staged: the cached list stays on screen with '· Checking…'; 7 rows show a pending ring (highcontrast)
+13:17:28.338 saved projects-projects-highcontrast.png 1028x779 brightness title bar 35 content 44
+13:17:28.858 saved projects-detail-unpushed-highcontrast.png 1028x779 brightness title bar 35 content 43
+13:17:29.379 saved projects-search-none-highcontrast.png 1028x779 brightness title bar 35 content 42
+13:17:30.206 saved projects-sheet-publish-highcontrast.png 1028x779 brightness title bar 32 content 39
+13:17:30.763 saved projects-gh-missing-highcontrast.png 1028x779 brightness title bar 35 content 45
+13:17:31.343 saved projects-cleanup-highcontrast.png 1028x779 brightness title bar 35 content 46
+13:17:31.875 saved projects-accounts-highcontrast.png 1028x779 brightness title bar 35 content 45
+13:17:32.403 saved projects-activity-highcontrast.png 1028x779 brightness title bar 35 content 45
+13:17:33.294 saved health-tools-highcontrast.png 1028x779 brightness title bar 35 content 46
+13:17:33.882 saved health-security-highcontrast.png 1028x779 brightness title bar 35 content 41
+13:17:34.445 saved health-ports-highcontrast.png 1028x779 brightness title bar 35 content 43
+13:17:34.964 saved health-ports-refused-highcontrast.png 1028x779 brightness title bar 35 content 41
+13:17:35.763 saved health-tools-node-eol-highcontrast.png 1028x779 brightness title bar 35 content 45
+13:17:36.544 saved health-tools-packages-highcontrast.png 1028x779 brightness title bar 35 content 44
+13:17:37.269 saved health-tools-projects-highcontrast.png 1028x779 brightness title bar 35 content 45
+13:17:38.019 saved health-security-env-highcontrast.png 1028x779 brightness title bar 35 content 45
+13:17:38.800 saved health-checking-again-highcontrast.png 1028x779 brightness title bar 35 content 45
+13:17:39.478 saved health-loading-highcontrast.png 1028x779 brightness title bar 35 content 38
+13:17:39.993 saved health-notchecked-highcontrast.png 1028x779 brightness title bar 35 content 39
+13:17:40.479 saved health-failed-highcontrast.png 1028x779 brightness title bar 35 content 39
+13:17:40.991 saved health-off-highcontrast.png 1028x779 brightness title bar 35 content 39
+13:17:41.515 saved health-tools-empty-highcontrast.png 1028x779 brightness title bar 35 content 40
+13:17:42.004 saved health-security-empty-highcontrast.png 1028x779 brightness title bar 35 content 39
+13:17:42.497 saved health-ports-empty-highcontrast.png 1028x779 brightness title bar 35 content 39
+13:17:42.526 contrast: 33062 texts and icons checked on every shot (light, dark, high contrast), 248 skipped (not a solid colour), 0 distinct offenders (0 occurrences)
+13:17:42.527 tab order: 18 screens dumped, 0 unnamed controls
+13:17:42.527 shots: 238 screenshots saved in D:\a\DevSweep\DevSweep\windows\artifacts\screenshots
