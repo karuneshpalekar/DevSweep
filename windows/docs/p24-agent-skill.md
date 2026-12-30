@@ -1,5 +1,8 @@
 # P24: agent skill and devsweep on PATH
 
+> **Removed in P29.** Windows no longer has the agent skill, its Settings section or `devsweep skill`. Only the part about
+> `devsweep` on PATH still applies.
+
 The Windows side of Mac 0.12.0 (78b7f79): DevSweep's skill for Claude Code and Codex, and the `devsweep` command on
 PATH. Plan: `p24-agent-skill-plan.md`. Branch `windows-p24-agent-skill`.
 

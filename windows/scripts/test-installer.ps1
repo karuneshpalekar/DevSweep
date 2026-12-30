@@ -126,10 +126,9 @@ function Assert-CliOnPath([string] $Why) {
         $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine')
         $found = (Get-Command devsweep -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
         Assert ($found -ieq (Join-Path $cliFolder 'devsweep.exe')) "devsweep resolves to the installed devsweep.exe from a fresh PATH ($found)"
-        $status = & devsweep skill status 2>&1 | Out-String
-        Write-Host ($status.TrimEnd() -replace '(?m)^', '  devsweep skill status: ')
-        Assert ($LASTEXITCODE -eq 0) 'devsweep skill status runs from PATH (exit 0, reads only)'
-        Assert ($status -match [regex]::Escape("devsweep is on PATH: $cliFolder")) 'devsweep says it is on PATH, from the installed folder'
+        $version = & devsweep --version 2>&1 | Out-String
+        Write-Host "  devsweep --version: $($version.Trim())"
+        Assert ($LASTEXITCODE -eq 0 -and $version.Trim()) 'devsweep --version runs by name from PATH (exit 0)'
     }
     finally { $env:Path = $saved }
 }
