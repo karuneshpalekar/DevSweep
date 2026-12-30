@@ -37,12 +37,6 @@ you choose to delete them. Silent install/uninstall switches are in [M6](docs/m6
 alone; the command is `scripts\devsweep.exe` inside it. The command line on its own is
 `devsweep-cli-<version>-win-x64.zip`.
 
-**Ask your coding agent:** in Settings, AI coding agents, add DevSweep's skill to Claude Code
-(`%USERPROFILE%\.claude\skills\devsweep`) or Codex (`%USERPROFILE%\.agents\skills\devsweep`), or run
-`devsweep skill install`. Then ask "what's filling up my disk?" or "is anything insecure on this PC?". The skill
-covers DevSweep's read-only commands and tells the agent not to delete what they find: cleaning stays in the app,
-where you review it. Remove takes away only the file DevSweep added.
-
 **Scoop:**
 
 ```powershell

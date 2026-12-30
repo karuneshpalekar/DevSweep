@@ -24,7 +24,7 @@ phase, open a pull request per phase, merge it when CI is green, no questions). 
   Settings page with `ms-settings:` links), "Couldn't tell" when Windows doesn't answer (never a guess). Optional items
   don't count as problems. `devsweep security` prints them and `--json` covers both secrets and protections; `ports`
   gets `--json` if missing. Tests on fake probes; sample data and tour shots in light/dark/hc.
-- **P24 Agent skill and devsweep on PATH.** A Windows SKILL.md (read-only commands: scan, security, ports, runtimes,
+- **P24 Agent skill and devsweep on PATH** (the skill was removed again in P29; PATH stays)**.** A Windows SKILL.md (read-only commands: scan, security, ports, runtimes,
   projects list; never clean/remove; points the person to the app). Settings, "AI coding agents": install/remove the
   skill for Claude Code (`%USERPROFILE%\.claude\skills\devsweep\SKILL.md`) and Codex (Codex's skills folder, as the Mac
   uses), showing which are installed. The installer adds the folder holding `devsweep.exe` to the user PATH (removed on

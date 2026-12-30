@@ -1,5 +1,8 @@
 # P24 plan: agent skill and devsweep on PATH
 
+> **Removed in P29.** Windows no longer has the agent skill, its Settings section or `devsweep skill`. Only the part about
+> `devsweep` on PATH still applies.
+
 Source: `mac-0.12-parity-plan.md`, milestone P24; the Mac side is commit 78b7f79 (0.12.0). Branch
 `windows-p24-agent-skill` off `main` (P23 and P25 are merged). Only `windows/` changes.
 

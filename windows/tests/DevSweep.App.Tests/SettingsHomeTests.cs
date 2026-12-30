@@ -21,8 +21,8 @@ public sealed class SettingsSectionsTests
     }
 
     [Theory]
-    [InlineData("", 17)]
-    [InlineData("   ", 17)]
+    [InlineData("", 16)]
+    [InlineData("   ", 16)]
     [InlineData("theme", 1)]
     [InlineData("SCHEDULE", 1)]
     [InlineData("identity email", 1)]
