@@ -297,14 +297,6 @@ From the command line: `devsweep runtimes` (or `--json`).
 
 From the command line: `devsweep security` and `devsweep ports` (or `--json`).
 
-## Ask your coding agent
-
-In Settings, AI coding agents, add DevSweep's skill to Claude Code or Codex
-(or run `devsweep skill install`). Then ask "what's filling up my disk?" or
-"is anything insecure on this computer?". The skill covers DevSweep's read-only
-checks and tells the agent not to delete what they find: cleaning stays in the
-app, where you review it.
-
 ## Build from source
 
 ### Mac

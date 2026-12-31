@@ -24,8 +24,6 @@ USAGE
   devsweep include <folder>            Scan it again
   devsweep project-folders [--json] [--set <folder>... | --reset]
                                        Folders searched for idle projects
-  devsweep skill [install | remove]    The skill that lets Claude Code and Codex run these
-                                       read-only checks; no argument prints it
 
 Scanning never changes anything. Cleaning happens in the DevSweep app,
 where every item is explained before you confirm.
@@ -227,22 +225,6 @@ case "project-folders":
     if let i = args.firstIndex(of: "--set") { ProjectFolders().set(args[(i + 1)...].filter { !$0.hasPrefix("--") }.map(tilde)) }
     let shown = projectFolders() ?? RuleLoader.defaultProjectRoots
     if args.contains("--json") { printJSON(shown) } else { shown.forEach { print($0) } }
-case "skill":
-    switch args.dropFirst().first {
-    case nil:
-        print(AgentSkill.text ?? "The skill is missing from this copy of DevSweep.")
-    case "install", "remove":
-        var failed = false
-        for agent in AgentSkill.Agent.allCases {
-            do {
-                if args[1] == "install" { print("\(agent.title): \(try AgentSkill.install(agent).path)") }
-                else { try AgentSkill.remove(agent); print("\(agent.title): removed") }
-            } catch { print("\(agent.title): \(error.localizedDescription)"); failed = true }
-        }
-        if failed { exit(1) }
-    default:
-        print(usage); exit(1)
-    }
 case "version", "--version":
     // Inside DevSweep.app, the app's version is this tool's version too.
     let app = Bundle.main.executableURL?.resolvingSymlinksInPath().deletingLastPathComponent().deletingLastPathComponent()
