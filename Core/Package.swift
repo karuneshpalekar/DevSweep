@@ -15,7 +15,7 @@ let package = Package(
         .target(
             name: "DevSweepCore",
             dependencies: ["Yams"],
-            resources: [.copy("Rules"), .copy("Skill")]
+            resources: [.copy("Rules")]
         ),
         .executableTarget(
             name: "devsweep",
